@@ -5,7 +5,6 @@ import { tareValid, usePort, useStoredState } from '../demo/PortStore';
 import Label from '../components/Label';
 import { usePortRules } from '../demo/portRules';
 import { useStoneShipment } from '../demo/stone';
-import DeckCamera from '../demo/DeckCamera';
 import { billableTonnes, formatBDT, formatDateTime, formatDuration, formatKg, formatTonnes } from '../demo/format';
 import { ActionFoot, Bench, CameraStill, Checklist, Confirmation, Fact, Facts, HoldRow, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SourceMarker, StatusPill, useKeyAction } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
@@ -108,7 +107,7 @@ export default function Weighbridge() {
         ) : <Typography variant="body2" color="text.secondary">{tr("Select a truck from the worklist.")}</Typography>}
         right={v ? (
           <>
-            <CameraStill lane="Scale 2" read={typing ? null : v.plate} expected={v.plate} media={<DeckCamera lane="Scale 2" />} />
+            <CameraStill lane="Scale 2" read={typing ? null : v.plate} expected={v.plate} />
             <Checklist checks={checks} />
             <ActionFoot
               checks={checks}

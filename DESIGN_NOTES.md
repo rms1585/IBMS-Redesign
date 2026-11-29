@@ -665,3 +665,8 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
     - Only 0:02 to 0:13 loops, where a decorated truck drives into the weighing station. It plays muted and inline,
       under the CAM, DEMO and time-stamp labels, with a credit line below.
     - With reduced motion it holds one frame (0:12). If the file cannot load, the drawn animation stands in.
+  - Since 2026-11-29 (product owner), every camera box plays the same clip at the same 16:9 size: border gate
+    entry and exit, weighbridge, inland gate entry, exit and other exits, and the Inbox typed-plate review. At
+    1366×768 that is 260×146 in a bench, and on a phone the full width (about 303×170).
+    - `CameraStill` shows the feed by default; the old 84px grey placeholder is gone.
+    - The overlay reads "CAM · <lane>", with long lane names cut short.

@@ -6,6 +6,7 @@ import { CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, Inf
 import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
+import DeckCamera from './DeckCamera';
 
 // A status word in its one tone (Annex 24.5). Never a dot alone.
 export function StatusPill({ word, sx }) {
@@ -358,16 +359,12 @@ export function ApprovalRow({ title, approval, action }) {
 }
 
 // Camera still and plate read for a bench's right column. Grey surface: colour is kept for state.
-// `media` replaces the placeholder with a camera view, such as the weighbridge's deck camera.
+// Every camera box shows the demo camera feed (16:9, the column's width); `media` can replace it.
 export function CameraStill({ lane, read, expected, label = 'Plate read', media }) {
   const match = read && expected ? read === expected : null;
   return (
     <Box sx={{ mb: 2 }}>
-      {media ?? (
-        <Box sx={{ height: 84, borderRadius: 1, bgcolor: 'background.neutral', display: 'grid', placeItems: 'center', border: 1, borderColor: 'divider' }}>
-          <Typography variant="caption" color="text.secondary">Camera still · {lane}</Typography>
-        </Box>
-      )}
+      {media ?? <DeckCamera lane={lane} />}
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
         <Typography variant="caption" color="text.secondary">{label}</Typography>
         {read ? <Plate>{read}</Plate> : <Typography variant="body2" color="text.secondary">No read</Typography>}

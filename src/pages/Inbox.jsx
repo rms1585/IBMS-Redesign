@@ -111,7 +111,7 @@ function TypedPlateReview({ onDone }) {
       <Stack spacing={2}>
         {today.map((e) => (
           <Stack key={e.id} direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ pb: 2, borderBottom: 1, borderColor: 'divider' }}>
-            <Box sx={{ width: { md: 180 }, flexShrink: 0 }}><CameraStill lane={e.lane} read={null} expected={e.plate} label={e.still} /></Box>
+            <Box sx={{ width: { md: 260 }, flexShrink: 0 }}><CameraStill lane={e.lane} read={null} expected={e.plate} label={e.still} /></Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2">{tr('Typed')} <Plate>{e.typed}</Plate> · {tr('expected')} <Plate>{e.plate}</Plate></Typography>
               <Typography variant="body2" color="text.secondary">{e.reason} · {e.operator}, {formatDateTime(e.at)} · {e.still}</Typography>

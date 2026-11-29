@@ -3,10 +3,10 @@ import { Box, Typography } from '@mui/material';
 import { alpha, keyframes, useTheme } from '@mui/material/styles';
 import { tr } from '../i18n/LanguageContext';
 
-// The weighbridge's camera view of the deck (M2 Annex 9: the live reading is shown beside the camera view). The demo
-// plays real footage: a free Pexels clip by Suraphat Nuea-on (Pexels licence, credit given), of which only 0:02 to
-// 0:13 loops, where a truck drives into the weighing station. With reduced motion it holds one frame; if the video
-// cannot load, the drawn animation below stands in.
+// A camera view at a lane or the weighbridge deck (M2: plate cameras at every lane, a camera view of the deck beside
+// the live reading). Every camera box in the demo plays the same real footage: a free Pexels clip by Suraphat
+// Nuea-on (Pexels licence, credit given), of which only 0:02 to 0:13 loops, where a truck drives in. With reduced
+// motion it holds one frame; if the video cannot load, the drawn animation below stands in.
 const driveOn = keyframes`
   0% { transform: translateX(-210px); opacity: 0; }
   6% { opacity: 1; }
@@ -112,10 +112,10 @@ export default function DeckCamera({ lane }) {
           autoPlay={!still}
           preload="auto"
           onError={() => setFailed(true)}
-          aria-label={`${tr('Demo video of the deck camera')}, ${lane}: ${tr('a truck drives into the weighing station')}`}
+          aria-label={`${tr('Demo video from the camera')}, ${lane}: ${tr('a truck drives in')}`}
           sx={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
         />
-        <Box sx={{ ...label, top: 6, left: 6 }}>CAM 2 · {lane.toUpperCase()}</Box>
+        <Box sx={{ ...label, top: 6, left: 6, maxWidth: '62%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>CAM · {lane.toUpperCase()}</Box>
         <Box sx={{ ...label, top: 6, right: 6, display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'error.main' }} />DEMO
         </Box>

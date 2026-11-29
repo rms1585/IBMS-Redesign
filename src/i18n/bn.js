@@ -1175,6 +1175,8 @@ const bn = {
   'Demo video of the deck camera': 'ডেক ক্যামেরার ডেমো ভিডিও',
   'a truck drives into the weighing station': 'একটি ট্রাক ওজন স্টেশনে ঢোকে',
   'Demo video': 'ডেমো ভিডিও',
+  'Demo video from the camera': 'ক্যামেরার ডেমো ভিডিও',
+  'a truck drives in': 'একটি ট্রাক ঢুকছে',
 };
 
 export default bn;
