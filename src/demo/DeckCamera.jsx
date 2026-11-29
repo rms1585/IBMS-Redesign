@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Box } from '@mui/material';
-import { keyframes, useTheme } from '@mui/material/styles';
+import { useEffect, useRef, useState } from 'react';
+import { Box, Typography } from '@mui/material';
+import { alpha, keyframes, useTheme } from '@mui/material/styles';
 import { tr } from '../i18n/LanguageContext';
 
-// The weighbridge's camera view of the deck (M2 Annex 9: the live reading is shown beside the camera view). In the
-// demo it is a looping illustration, not footage: a truck drives onto the deck and stops fully on the scale. With
-// reduced motion the truck simply stands on the deck.
+// The weighbridge's camera view of the deck (M2 Annex 9: the live reading is shown beside the camera view). The demo
+// plays real footage: a free Pexels clip by Suraphat Nuea-on (Pexels licence, credit given), of which only 0:02 to
+// 0:13 loops, where a truck drives into the weighing station. With reduced motion it holds one frame; if the video
+// cannot load, the drawn animation below stands in.
 const driveOn = keyframes`
   0% { transform: translateX(-210px); opacity: 0; }
   6% { opacity: 1; }
@@ -23,15 +24,10 @@ const blink = keyframes`
 
 const LOOP = '7s';
 
-export default function DeckCamera({ lane }) {
+function DeckAnimation({ lane }) {
   const theme = useTheme();
   const g = theme.palette.grey;
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const stamp = new Date(now.getTime() + 6 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  const stamp = useStamp();
   return (
     <Box
       role="img"
@@ -68,6 +64,64 @@ export default function DeckCamera({ lane }) {
           <text x="254" y="171" textAnchor="middle" fontSize="8" fill={theme.palette.common.white} fontFamily="monospace">FULLY ON THE SCALE</text>
         </g>
       </Box>
+    </Box>
+  );
+}
+
+const CLIP = `${import.meta.env.BASE_URL}media/weighbridge-demo.mp4`;
+const LOOP_FROM = 2;
+const LOOP_TO = 13;
+
+function useStamp() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return new Date(now.getTime() + 6 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+}
+
+export default function DeckCamera({ lane }) {
+  const theme = useTheme();
+  const video = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const stamp = useStamp();
+  const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return undefined;
+    // Loop only the stretch where the truck drives in; hold one frame for reduced motion.
+    const start = () => { v.currentTime = still ? 12 : LOOP_FROM; if (!still) v.play().catch(() => {}); };
+    const wrap = () => { if (v.currentTime >= LOOP_TO) v.currentTime = LOOP_FROM; };
+    v.addEventListener('loadedmetadata', start);
+    v.addEventListener('timeupdate', wrap);
+    if (v.readyState >= 1) start();
+    return () => { v.removeEventListener('loadedmetadata', start); v.removeEventListener('timeupdate', wrap); };
+  }, [still, failed]);
+  if (failed) return <DeckAnimation lane={lane} />;
+  const label = { position: 'absolute', px: 0.75, py: 0.25, borderRadius: 0.5, bgcolor: alpha(theme.palette.common.black, 0.55), color: theme.palette.common.white, fontFamily: 'monospace', fontSize: 10, lineHeight: 1.4 };
+  return (
+    <Box>
+      <Box sx={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 1, overflow: 'hidden', bgcolor: theme.palette.grey[800] }}>
+        <Box
+          component="video"
+          ref={video}
+          src={CLIP}
+          muted
+          playsInline
+          autoPlay={!still}
+          preload="auto"
+          onError={() => setFailed(true)}
+          aria-label={`${tr('Demo video of the deck camera')}, ${lane}: ${tr('a truck drives into the weighing station')}`}
+          sx={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+        <Box sx={{ ...label, top: 6, left: 6 }}>CAM 2 · {lane.toUpperCase()}</Box>
+        <Box sx={{ ...label, top: 6, right: 6, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <Box component="span" sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: 'error.main' }} />DEMO
+        </Box>
+        <Box sx={{ ...label, bottom: 6, left: 6 }}>{stamp}</Box>
+      </Box>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>{tr('Demo video')}: Suraphat Nuea-on, Pexels</Typography>
     </Box>
   );
 }

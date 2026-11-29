@@ -659,3 +659,9 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
   - It is drawn in SVG, not stock footage: no download or licence, and nothing added to the build. With reduced
     motion the truck simply stands on the deck.
   - Other camera stills keep their 84px placeholder.
+  - Since 2026-11-29 (product owner approved the download), the deck camera plays real footage:
+    `public/media/weighbridge-demo.mp4`. It is "Commercial Trucks Lining Up On A Weighing Scale" by Suraphat
+    Nuea-on (Pexels 3817901, Pexels licence), SD 426×240, 3.1 MB.
+    - Only 0:02 to 0:13 loops, where a decorated truck drives into the weighing station. It plays muted and inline,
+      under the CAM, DEMO and time-stamp labels, with a credit line below.
+    - With reduced motion it holds one frame (0:12). If the file cannot load, the drawn animation stands in.

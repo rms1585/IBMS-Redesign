@@ -1172,6 +1172,9 @@ const bn = {
   'Plate reader failed: type the plate': 'প্লেট রিডার ব্যর্থ: প্লেট টাইপ করুন',
   'Demo animation of the deck camera': 'ডেক ক্যামেরার ডেমো অ্যানিমেশন',
   'a truck drives onto the weighbridge and stops fully on the scale': 'একটি ট্রাক ওজন স্কেলে উঠে পুরোপুরি স্কেলের ওপর থামে',
+  'Demo video of the deck camera': 'ডেক ক্যামেরার ডেমো ভিডিও',
+  'a truck drives into the weighing station': 'একটি ট্রাক ওজন স্টেশনে ঢোকে',
+  'Demo video': 'ডেমো ভিডিও',
 };
 
 export default bn;
