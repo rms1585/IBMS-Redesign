@@ -358,13 +358,16 @@ export function ApprovalRow({ title, approval, action }) {
 }
 
 // Camera still and plate read for a bench's right column. Grey surface: colour is kept for state.
-export function CameraStill({ lane, read, expected, label = 'Plate read' }) {
+// `media` replaces the placeholder with a camera view, such as the weighbridge's deck camera.
+export function CameraStill({ lane, read, expected, label = 'Plate read', media }) {
   const match = read && expected ? read === expected : null;
   return (
     <Box sx={{ mb: 2 }}>
-      <Box sx={{ height: 84, borderRadius: 1, bgcolor: 'background.neutral', display: 'grid', placeItems: 'center', border: 1, borderColor: 'divider' }}>
-        <Typography variant="caption" color="text.secondary">Camera still · {lane}</Typography>
-      </Box>
+      {media ?? (
+        <Box sx={{ height: 84, borderRadius: 1, bgcolor: 'background.neutral', display: 'grid', placeItems: 'center', border: 1, borderColor: 'divider' }}>
+          <Typography variant="caption" color="text.secondary">Camera still · {lane}</Typography>
+        </Box>
+      )}
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
         <Typography variant="caption" color="text.secondary">{label}</Typography>
         {read ? <Plate>{read}</Plate> : <Typography variant="body2" color="text.secondary">No read</Typography>}

@@ -652,3 +652,10 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
     width. M2 did not ask for that; it asks for the live reading beside a camera view of the deck.
   - The driver mobile field is removed. M2 limits driver data to the name and NID number from the Car Pass. Truck
     colour and seal number stay as switched-off examples, labelled in Port setup as demo fields, not M2 fields.
+- **Weighbridge deck camera (2026-11-29, product owner):**
+  - The weighbridge camera view is taller: 16:9, 146px at 1366×768 (it was 84px).
+  - It shows a looping demo animation (`src/demo/DeckCamera.jsx`): a truck drives onto the deck and stops, then
+    "FULLY ON THE SCALE" appears. The overlay shows the camera name, a time stamp and a DEMO tag.
+  - It is drawn in SVG, not stock footage: no download or licence, and nothing added to the build. With reduced
+    motion the truck simply stands on the deck.
+  - Other camera stills keep their 84px placeholder.

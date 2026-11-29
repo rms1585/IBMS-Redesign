@@ -1170,6 +1170,8 @@ const bn = {
   'No bill unpaid': 'কোনো বিল অপরিশোধিত নেই',
   'M2 lets each port switch screen fields on or off but names none. These two are demo examples, not M2 fields.': 'এম২ প্রতিটি বন্দরকে স্ক্রিনের ঘর চালু বা বন্ধ করতে দেয়, তবে কোনো ঘরের নাম দেয় না। এই দুটি ডেমো উদাহরণ, এম২-এর ঘর নয়।',
   'Plate reader failed: type the plate': 'প্লেট রিডার ব্যর্থ: প্লেট টাইপ করুন',
+  'Demo animation of the deck camera': 'ডেক ক্যামেরার ডেমো অ্যানিমেশন',
+  'a truck drives onto the weighbridge and stops fully on the scale': 'একটি ট্রাক ওজন স্কেলে উঠে পুরোপুরি স্কেলের ওপর থামে',
 };
 
 export default bn;
