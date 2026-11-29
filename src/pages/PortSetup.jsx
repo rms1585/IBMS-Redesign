@@ -207,6 +207,8 @@ function StepRules({ port }) {
         </Stack>
       ))}
       {block('Optional fields on screens', (
+        <>
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>{tr('M2 lets each port switch screen fields on or off but names none. These two are demo examples, not M2 fields.')}</Typography>
         <Stack divider={<Divider sx={{ borderStyle: 'dashed' }} />}>
           {SCREEN_FIELDS.map(([k, label, screen]) => (
             <Stack key={k} direction="row" spacing={2} alignItems="center" sx={{ py: 1 }}>
@@ -215,6 +217,7 @@ function StepRules({ port }) {
             </Stack>
           ))}
         </Stack>
+        </>
       ))}
       <Grid container spacing={2.5}>
         <Grid size={{ xs: 12, md: 6 }}>{block('Holding area', (

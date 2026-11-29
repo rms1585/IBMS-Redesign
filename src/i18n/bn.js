@@ -1168,6 +1168,8 @@ const bn = {
   'No release on record': 'রেকর্ডে কোনো ছাড় নেই',
   'Truck not in the record': 'ট্রাক রেকর্ডে নেই',
   'No bill unpaid': 'কোনো বিল অপরিশোধিত নেই',
+  'M2 lets each port switch screen fields on or off but names none. These two are demo examples, not M2 fields.': 'এম২ প্রতিটি বন্দরকে স্ক্রিনের ঘর চালু বা বন্ধ করতে দেয়, তবে কোনো ঘরের নাম দেয় না। এই দুটি ডেমো উদাহরণ, এম২-এর ঘর নয়।',
+  'Plate reader failed: type the plate': 'প্লেট রিডার ব্যর্থ: প্লেট টাইপ করুন',
 };
 
 export default bn;

@@ -123,12 +123,7 @@ function EntryBench({ onDone }) {
               ))}
             </Box>
           ))}
-          {(rules.fields.driverMobile || rules.fields.truckColour) && (
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-              {rules.fields.driverMobile && <TextField size="small" label={tr("Driver mobile")} inputMode="tel" value={extraOf('driverMobile')} onChange={setExtraOf('driverMobile')} />}
-              {rules.fields.truckColour && <TextField size="small" label={tr("Truck colour")} value={extraOf('truckColour')} onChange={setExtraOf('truckColour')} />}
-            </Stack>
-          )}
+          {rules.fields.truckColour && <TextField size="small" label={tr("Truck colour")} value={extraOf('truckColour')} onChange={setExtraOf('truckColour')} sx={{ maxWidth: 280 }} />}
           {needKeyed && !otherOff && (
             <Box>
               <SectionTitle>{tr("Manifest lines keyed from the Car Pass (BNSW down)")}</SectionTitle>

@@ -642,3 +642,13 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
   - **IS-3, events in order:** holds already apply at once, because there is one shared record. The BNSW simulator
     can now send two amendments of a manifest out of order. The later version wins, and the manifest record lists
     every version with its arrival time, including the one not applied.
+- **Bench columns and screen fields (2026-11-29, product owner):**
+  - The queue column and the checks column (with the camera view) are fixed: 340px, or 300px on windows narrower
+    than 1440px. The record in the middle takes the rest. At 1366×768 that is 300 | 363 | 300px, and the camera
+    view is 260px wide (it was 229px).
+  - Three columns start at 900px of content (1280×800 with the menu open gives 300 | 277 | 300px). Below that,
+    tablets keep the earlier two-column layout and phones stack.
+  - The weighbridge camera had shrunk on 2026-11-25 (bf76440), when bench columns started following the content
+    width. M2 did not ask for that; it asks for the live reading beside a camera view of the deck.
+  - The driver mobile field is removed. M2 limits driver data to the name and NID number from the Car Pass. Truck
+    colour and seal number stay as switched-off examples, labelled in Port setup as demo fields, not M2 fields.

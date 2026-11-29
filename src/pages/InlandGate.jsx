@@ -8,7 +8,7 @@ import { useTransferRequests } from '../demo/transfers';
 import { useTypedPlates } from '../demo/typedPlates';
 import { dayKey, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
 import { ActionFoot, ApprovalRow, Bench, CameraStill, Checklist, Confirmation, Fact, Facts, Id, Plate, QueueList, Refusal, SectionTitle, StatusPill, useKeyAction } from '../demo/ui';
-import { useT } from '../i18n/LanguageContext';
+import { tr, useT } from '../i18n/LanguageContext';
 
 // M-10: local trucks enter on an Entry Pass against a paid Delivery Request slot and leave on one automated check.
 
@@ -208,7 +208,7 @@ function OtherExitsBench({ onDone }) {
               <TextField label="Why the reader failed" placeholder="Mud on the plate" value={reason} onChange={(e) => setReason(e.target.value)} />
             </Stack>
           ) : (
-            <Box><Button size="small" variant="outlined" color="inherit" onClick={() => setReaderFailed(true)}>Plate reader failed: type the plate</Button></Box>
+            <Box><Button size="small" variant="outlined" color="inherit" onClick={() => setReaderFailed(true)} sx={{ whiteSpace: 'normal', textAlign: 'left' }}>{tr("Plate reader failed: type the plate")}</Button></Box>
           )}
         </Stack>
       ) : <Typography variant="body2" color="text.secondary">No vehicle at this lane.</Typography>}

@@ -4,7 +4,7 @@ import { useStoredState } from './PortStore';
 // so a change in Port setup shows at the bench straight away.
 export const DEFAULT_RULES = {
   otherManifest: true,
-  fields: { driverMobile: true, sealNumber: false, truckColour: false },
+  fields: { sealNumber: false, truckColour: false },
   holdingPlaces: '40',
   callMinutes: '20',
   agingFlag: '30',
@@ -21,8 +21,9 @@ export const DEFAULT_RULES = {
   ],
 };
 
+// M2 lets a port switch screen fields on or off but names none, so these two are demo examples, not M2 fields.
+// No personal data: M2 limits driver data to the name and NID number from the Car Pass.
 export const SCREEN_FIELDS = [
-  ['driverMobile', 'Driver mobile number', 'Border gate'],
   ['sealNumber', 'Seal number', 'Weighbridge'],
   ['truckColour', 'Truck colour', 'Border gate'],
 ];

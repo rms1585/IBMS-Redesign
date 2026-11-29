@@ -80,12 +80,13 @@ export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, ext
 }
 
 // Bench: context strip, then queue (oldest first, never paginated) | the subject | checks and the action.
-// Columns follow the content area (the `main` container), not the window, so an open navigation counts:
-// three columns from 860px of content, with the side columns giving up width first so the record keeps
-// room for the plate and its facts; below that the checks card moves under queue and record; on a phone
-// everything stacks.
+// Three columns: the queue and the checks (with the camera view) keep a fixed width, 340px, or 300px on windows
+// narrower than 1440px such as 1366x768 (product owner, 2026-11-29); the record takes the rest. Columns follow the
+// content area (the `main` container), so three columns start where the record keeps about 270px; below
+// that the checks card moves under queue and record, and on a phone everything stacks.
 const BENCH_TWO = '@container main (min-width: 600px)';
-const BENCH_THREE = '@container main (min-width: 860px)';
+const BENCH_THREE = '@container main (min-width: 900px)';
+const BENCH_SIDE = { '--bench-side': '340px', '@media (max-width: 1439.95px)': { '--bench-side': '300px' } };
 export function Bench({ context, queue, center, right }) {
   const t = useT();
   return (
@@ -104,9 +105,9 @@ export function Bench({ context, queue, center, right }) {
       )}
       <Box
         sx={{
-          display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr)',
+          display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr)', ...BENCH_SIDE,
           [BENCH_TWO]: { gridTemplateColumns: 'clamp(220px, 30cqi, 260px) minmax(0,1fr)' },
-          [BENCH_THREE]: { gridTemplateColumns: 'clamp(200px, 22cqi, 280px) minmax(0,1fr) clamp(240px, 27cqi, 340px)' },
+          [BENCH_THREE]: { gridTemplateColumns: 'var(--bench-side) minmax(0,1fr) var(--bench-side)' },
         }}
       >
         <Card sx={{ p: 2, minWidth: 0 }}>{queue}</Card>
