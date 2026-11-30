@@ -55,7 +55,7 @@ function EntryBench({ onDone }) {
   }, [item, checks, p, onDone, admitReceiving]);
   useKeyAction('a', admit, Boolean(item));
   return (
-    <Bench
+    <Bench fill
       context={[{ label: 'Port', value: 'Benapole' }, { label: 'Gate', value: 'Inland gate 1' }, { label: 'Lane', value: 'Lane 1 (entry)' }, { label: 'Expected local trucks', value: slots.length }]}
       queue={
         <Stack spacing={2}>
@@ -105,7 +105,7 @@ function ExitBench({ onDone }) {
   }, [pass, blocked, p, onDone]);
   useKeyAction('e', run, Boolean(pass) && !blocked);
   return (
-    <Bench
+    <Bench fill
       context={[{ label: 'Port', value: 'Benapole' }, { label: 'Gate', value: 'Inland gate 1' }, { label: 'Lane', value: 'Lane 3 (exit, automated)' }, { label: 'Loaded trucks inside', value: queue.length }]}
       queue={<QueueList title="At the exit lane" items={queue} selected={pass?.id} onSelect={setSel} empty="No loaded truck is waiting to leave." render={(x) => <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.id}</Typography></>} />}
       center={pass ? (
@@ -197,7 +197,7 @@ function OtherExitsBench({ onDone }) {
   }, [x, blocked, setDone, onDone, readerFailed, reason, typed, typedPlates]);
   useKeyAction('e', run, Boolean(x) && !blocked);
   return (
-    <Bench
+    <Bench fill
       context={[{ label: 'Port', value: 'Benapole' }, { label: 'Gate', value: 'Inland gate 1' }, { label: 'Lane', value: 'Lane 4 (exit, automated)' }, { label: 'Waiting', value: queue.length }]}
       queue={<QueueList title="Other exits" items={queue} selected={x?.id} onSelect={(id) => { setSel(id); setReaderFailed(false); setTyped(''); setReason(''); }} empty="No other vehicle is waiting to leave." render={(q) => <><Plate>{q.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{q.title}</Typography></>} />}
       center={x ? (

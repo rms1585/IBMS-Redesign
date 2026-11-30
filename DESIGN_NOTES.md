@@ -719,3 +719,8 @@ sections were deleted, and nothing else in the app replaces them:
 - Stone route (preview): top-up bills and exit locks
 The bank counter role still has its own Take payment page. `src/data/finance.js` is no longer used. To bring any of
 these back, restore them from commit 5796530.
+
+## Inland gate: full-height cards (2026-11-30)
+
+The Entry, Exit lanes and Other exits benches use the same fill mode as the border gate: the three cards share one
+height that fills the window, and each scrolls inside. Phones keep normal page scrolling.
