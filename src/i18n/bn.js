@@ -1053,7 +1053,6 @@ const bn = {
   'Reset demo data?': 'ডেমো ডেটা রিসেট করবেন?',
   'Every change made in this browser is removed and the starting demo data comes back. This cannot be undone.': 'এই ব্রাউজারে করা সব পরিবর্তন মুছে যাবে এবং শুরুর ডেমো ডেটা ফিরে আসবে। এটি আর ফেরানো যাবে না।',
   'Reset demo data': 'ডেমো ডেটা রিসেট করুন',
-  'Swipe the map sideways to see every bay.': 'সব বে দেখতে নকশাটি পাশে সরান।',
   // Annex 9 batch A (2026-11-26).
   'A head-office approver decides it in the Inbox. The person who sent it cannot approve it.': 'প্রধান কার্যালয়ের একজন অনুমোদনকারী ইনবক্সে সিদ্ধান্ত নেন। যিনি পাঠিয়েছেন তিনি অনুমোদন করতে পারেন না।',
   'Add an extra truck': 'একটি অতিরিক্ত ট্রাক যোগ করুন',
@@ -1170,13 +1169,19 @@ const bn = {
   'No bill unpaid': 'কোনো বিল অপরিশোধিত নেই',
   'M2 lets each port switch screen fields on or off but names none. These two are demo examples, not M2 fields.': 'এম২ প্রতিটি বন্দরকে স্ক্রিনের ঘর চালু বা বন্ধ করতে দেয়, তবে কোনো ঘরের নাম দেয় না। এই দুটি ডেমো উদাহরণ, এম২-এর ঘর নয়।',
   'Plate reader failed: type the plate': 'প্লেট রিডার ব্যর্থ: প্লেট টাইপ করুন',
-  'Demo animation of the deck camera': 'ডেক ক্যামেরার ডেমো অ্যানিমেশন',
-  'a truck drives onto the weighbridge and stops fully on the scale': 'একটি ট্রাক ওজন স্কেলে উঠে পুরোপুরি স্কেলের ওপর থামে',
   'Demo video of the deck camera': 'ডেক ক্যামেরার ডেমো ভিডিও',
-  'a truck drives into the weighing station': 'একটি ট্রাক ওজন স্টেশনে ঢোকে',
+  'See the keyed values': 'কি-করা মানগুলো দেখুন',
+  'Camera still': 'ক্যামেরার স্থির ছবি',
+  'a truck on the deck': 'ডেকে একটি ট্রাক',
+  'Play camera clip': 'ক্যামেরার ক্লিপ চালান',
+  'Stop camera clip': 'ক্যামেরার ক্লিপ থামান',
+  'Demo drawing of the deck camera': 'ডেক ক্যামেরার ডেমো ছবি',
+  'a truck fully on the scale': 'পুরোপুরি স্কেলের ওপর একটি ট্রাক',
+  'Row of bays': 'বে-র সারি',
+  'Row': 'সারি',
+  'bays': 'বে',
+  'Select a bay to see what it holds.': 'কোন বে-তে কী আছে দেখতে একটি বে বেছে নিন।',
   'Demo video': 'ডেমো ভিডিও',
-  'Demo video from the camera': 'ক্যামেরার ডেমো ভিডিও',
-  'a truck drives in': 'একটি ট্রাক ঢুকছে',
 };
 
 export default bn;

@@ -561,9 +561,11 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
   - C6, phone touch targets:
     - Toggle buttons are 44px.
     - The cargo vehicle terminal reflows into 44px slots, each still labelled with its slot code.
-    - Warehouse layout bays are 44px squares on a phone. The bay map pans sideways inside its card with a "Swipe"
-      hint, keeping its rows and columns (product owner's choice, 2026-11-26). The page itself never scrolls
-      sideways. The facility buttons above the map wrap.
+    - Warehouse layout bay map (M2 Annex 24.8, 2026-11-30, replacing the product owner's 2026-11-26 pan): nothing
+      scrolls sideways, inside or outside the card. On a phone it shows one row at a time, picked with 48px row
+      buttons, as wrapping 48px bays each labelled with its column code; wider screens show the whole grid with
+      the bays sharing the card's width. Bay details show in the line under the map, not only on hover. The
+      facility buttons above the map wrap.
   - Not changed, because they conflict with later product-owner decisions:
     - The drawers (D1): kept on 2026-11-25, after the M2 ruling.
     - Lookup and port on the left (C1): asked for on 2026-11-25, after the M2 ruling.
@@ -652,21 +654,16 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
     width. M2 did not ask for that; it asks for the live reading beside a camera view of the deck.
   - The driver mobile field is removed. M2 limits driver data to the name and NID number from the Car Pass. Truck
     colour and seal number stay as switched-off examples, labelled in Port setup as demo fields, not M2 fields.
-- **Weighbridge deck camera (2026-11-29, product owner):**
-  - The weighbridge camera view is taller: 16:9, 146px at 1366×768 (it was 84px).
-  - It shows a looping demo animation (`src/demo/DeckCamera.jsx`): a truck drives onto the deck and stops, then
-    "FULLY ON THE SCALE" appears. The overlay shows the camera name, a time stamp and a DEMO tag.
-  - It is drawn in SVG, not stock footage: no download or licence, and nothing added to the build. With reduced
-    motion the truck simply stands on the deck.
-  - Other camera stills keep their 84px placeholder.
-  - Since 2026-11-29 (product owner approved the download), the deck camera plays real footage:
-    `public/media/weighbridge-demo.mp4`. It is "Commercial Trucks Lining Up On A Weighing Scale" by Suraphat
-    Nuea-on (Pexels 3817901, Pexels licence), SD 426×240, 3.1 MB.
-    - Only 0:02 to 0:13 loops, where a decorated truck drives into the weighing station. It plays muted and inline,
-      under the CAM, DEMO and time-stamp labels, with a credit line below.
-    - With reduced motion it holds one frame (0:12). If the file cannot load, the drawn animation stands in.
-  - Since 2026-11-29 (product owner), every camera box plays the same clip at the same 16:9 size: border gate
-    entry and exit, weighbridge, inland gate entry, exit and other exits, and the Inbox typed-plate review. At
-    1366×768 that is 260×146 in a bench, and on a phone the full width (about 303×170).
-    - `CameraStill` shows the feed by default; the old 84px grey placeholder is gone.
-    - The overlay reads "CAM · <lane>", with long lane names cut short.
+- **Camera boxes (2026-11-30, M2 Annex 24.3 and 24.8, replacing the product owner's 2026-11-29 autoplay):**
+  - Every camera box shows a still at the same 16:9 size: border gate entry and exit, weighbridge, inland gate
+    entry, exit and other exits, and the Inbox typed-plate review. At 1366×768 that is 260×146 in a bench; on a
+    phone the full width. `CameraStill` uses `src/demo/DeckCamera.jsx` by default.
+  - The still is the 0:12 frame of `public/media/weighbridge-demo.mp4`, "Commercial Trucks Lining Up On A
+    Weighing Scale" by Suraphat Nuea-on (Pexels 3817901, Pexels licence), SD 426×240, 3.1 MB. The overlay shows
+    "CAM · <lane>", a DEMO tag and the time the still was taken (it does not tick).
+  - Nothing plays on its own. "Play camera clip" under each box plays 0:02 to 0:13 once, muted, then returns to
+    the still; "Stop camera clip" stops it. The Pexels credit sits beside the button.
+  - If the file cannot load, a still SVG drawing of the deck stands in.
+- **Keyed-values strip (2026-11-30, M2 Annex 24.10, replacing the closable notice of 2026-11-26):** "N keyed
+  values waiting to be checked against BNSW" shows in amber under the top bar on every screen while any keyed
+  value waits. It cannot be closed; "See the keyed values" opens External status.

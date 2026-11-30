@@ -46,7 +46,7 @@ function ZoneCard({ zone, onAction }) {
           <MenuItem onClick={() => act('Remove zone')} sx={{ color: 'error.text' }}>Remove zone</MenuItem>
         </Menu>
       </Stack>
-      <Box sx={{ overflowX: 'auto' }}><BayGrid zone={zone} size={40} /></Box>
+      <BayGrid zone={zone} size={40} />
     </Card>
   );
 }
