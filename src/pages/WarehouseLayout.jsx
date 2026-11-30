@@ -7,7 +7,7 @@ import { useStoredState } from '../demo/PortStore';
 import { BayGrid, BayLegend } from '../components/BayGrid';
 import Label from '../components/Label';
 import { facilities, bayState } from '../data/mock';
-import { AddRoundedIcon, MoreHorizRoundedIcon, WarehouseRoundedIcon } from '../components/icons';
+import { AddRoundedIcon, MoreHorizRoundedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
 
 function zoneStats(z) {
@@ -150,9 +150,6 @@ export default function WarehouseLayout() {
                 onClick={() => setSel(x.id)}
                 sx={{ width: '100%', justifyContent: 'flex-start', gap: 1.5, p: 1.5, borderRadius: 1.5, textAlign: 'left', ...(x.id === sel && { bgcolor: (t) => alpha(t.palette.primary.main, 0.08) }) }}
               >
-                <Box sx={{ width: 40, height: 40, borderRadius: 1.25, display: 'grid', placeItems: 'center', bgcolor: 'background.neutral', color: x.id === sel ? 'primary.main' : 'text.secondary' }}>
-                  <WarehouseRoundedIcon fontSize="small" />
-                </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="subtitle2" noWrap>{x.name}</Typography>
                   <Typography variant="caption" color="text.secondary">{x.kind} · {x.zones.length} zones · {x.zones.reduce((s, z) => s + z.rows * z.cols, 0)} bays</Typography>
