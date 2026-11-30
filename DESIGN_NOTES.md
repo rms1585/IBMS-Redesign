@@ -724,3 +724,14 @@ these back, restore them from commit 5796530.
 
 The Entry, Exit lanes and Other exits benches use the same fill mode as the border gate: the three cards share one
 height that fills the window, and each scrolls inside. Phones keep normal page scrolling.
+
+## Inland gate: Entry only (2026-11-30)
+
+Product owner's decision, made knowing it departs from M2 (M-10). The view switch is gone and the page shows only the
+Entry bench. Deleted, with nothing in the app replacing them:
+- Exit lanes: the one automated exit check for loaded local trucks
+- Other exits: empty trucks and other vehicles leaving
+- Exit Passes: the register with the three named approvals (shed in-charge, Customs ARO, C&F authorized signer)
+- Export: outgoing cargo
+Local trucks can enter but the demo has no way for them to leave. The old `/export` link now opens the inland gate.
+`src/pages/ExportCargo.jsx` is no longer used. To bring any view back, restore it from commit e1aa848.

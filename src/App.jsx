@@ -79,7 +79,7 @@ export default function App() {
         {/* Folded into their parent modules (M2 Annex 24.12); old links open the matching view. */}
         <Route path="vehicle-terminal" element={<Navigate to="/posting?view=terminal" replace />} />
         <Route path="auction" element={<Navigate to="/warehousing?view=aging" replace />} />
-        <Route path="export" element={<Navigate to="/inland-gate?view=export" replace />} />
+        <Route path="export" element={<Navigate to="/inland-gate" replace />} />
         <Route path="rail" element={<RailCargo />} />
         <Route path="passenger" element={<Passenger />} />
         <Route path="exceptions" element={<Exceptions />} />
