@@ -5,6 +5,8 @@ import ExportCargo from './ExportCargo';
 import { PageHeader } from '../components/common';
 import { agencyName, usePort, useStoredState } from '../demo/PortStore';
 import { useTransferRequests } from '../demo/transfers';
+import { usePortRules } from '../demo/portRules';
+import { fitnessCheck } from '../demo/fitness';
 import { useTypedPlates } from '../demo/typedPlates';
 import { dayKey, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
 import { ActionFoot, ApprovalRow, Bench, CameraStill, Checklist, Confirmation, Fact, Facts, Id, Plate, QueueList, Refusal, SectionTitle, StatusPill, useKeyAction } from '../demo/ui';
@@ -16,6 +18,7 @@ function EntryBench({ onDone }) {
   const p = usePort();
   const t = useT();
   const { fromPortal, admit: admitReceiving } = useTransferRequests();
+  const [rules] = usePortRules();
   // Local trucks on a paid Delivery Request slot, and receiving trucks keyed on a transfer request (M-10).
   const slots = [
     ...p.state.deliveryRequests.flatMap((d) => d.slots.map((sl, i) => ({ d, sl, i, id: `${d.id}-${i}` }))).filter((x) => x.sl.plate && !x.sl.enteredAt),
@@ -39,6 +42,7 @@ function EntryBench({ onDone }) {
     ...(item.d.closed ? [{ label: 'Delivery Request open', state: 'fail', text: `${item.d.id} was closed for the day.` }] : []),
     { label: 'Delivery day', state: dayKey(item.d.day) === dayKey() ? 'pass' : 'fail', text: dayKey(item.d.day) === dayKey() ? 'Today' : `The request is for ${dayKey(item.d.day)}.` },
   ] : [];
+  if (item && rules.brtaLink) checks.push(fitnessCheck(item.sl.plate));
   const admit = useCallback(() => {
     if (!item || checks.some((c) => c.state === 'fail')) return;
     if (item.r) {

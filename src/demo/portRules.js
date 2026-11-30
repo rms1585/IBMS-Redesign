@@ -4,6 +4,8 @@ import { useStoredState } from './PortStore';
 // so a change in Port setup shows at the bench straight away.
 export const DEFAULT_RULES = {
   otherManifest: true,
+  // Where the BRTA link is in place, the inland gate shows a local truck's fitness for information (Report 3.4.10).
+  brtaLink: true,
   fields: { sealNumber: false, truckColour: false },
   holdingPlaces: '40',
   callMinutes: '20',

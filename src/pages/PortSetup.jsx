@@ -206,6 +206,15 @@ function StepRules({ port }) {
           <Switch inputProps={{ 'aria-label': 'Allow Other manifest entry' }} checked={rules.otherManifest} onChange={(e) => setRules({ otherManifest: e.target.checked })} />
         </Stack>
       ))}
+      {block('BRTA link', (
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="body2">{tr('Show BRTA fitness at the inland gate')}</Typography>
+            <Typography variant="caption" color="text.secondary">{tr("Where the BRTA link is in place, the entry bench shows a local truck's fitness for information. Expired or unfit is a warning; admitting still goes ahead.")}</Typography>
+          </Box>
+          <Switch inputProps={{ 'aria-label': 'Show BRTA fitness at the inland gate' }} checked={rules.brtaLink} onChange={(e) => setRules({ brtaLink: e.target.checked })} />
+        </Stack>
+      ))}
       {block('Optional fields on screens', (
         <>
         <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 1 }}>{tr('M2 lets each port switch screen fields on or off but names none. These two are demo examples, not M2 fields.')}</Typography>

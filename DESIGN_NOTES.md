@@ -669,3 +669,14 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
 - **Keyed-values strip (2026-11-30, M2 Annex 24.10, replacing the closable notice of 2026-11-26):** "N keyed
   values waiting to be checked against BNSW" shows in amber under the top bar on every screen while any keyed
   value waits. It cannot be closed; "See the keyed values" opens External status.
+- **M2 regressions fixed (2026-11-30, from the audit's v02-preview comparison):**
+  - **BRTA fitness (Report 3.4.10; #45, F19):** the inland gate entry bench lists the local truck's BRTA fitness in
+    its checks: Fit or No record as a grey information mark, Expired or Unfit as an amber "needs attention" mark
+    (Annex 24.5). It never blocks: Admit still goes ahead. An Indian-registered plate gets no status. It shows only
+    where the BRTA link is in place: Port setup > Rules and limits > BRTA link, on for Benapole. Demo records in
+    `src/demo/fitness.js`. The checklist now has a fourth state, `warn`, for this.
+  - **Home tiles (Annex 24.3):** each operational tile shows one or two live lines from the port record, such as
+    "3 trucks expected · oldest 93 h" or "Nothing waiting". Red only when something is blocked (BNSW down, exit
+    check down, holds open), amber when it needs attention (decisions, bills due, keyed values). Set-up tiles have
+    no line. Four across on desktop, two on a phone; Bangla fits.
+  - Warehouse layout's facility list says "1 zone" and "0 bays" (singular and plural, in Bangla too).

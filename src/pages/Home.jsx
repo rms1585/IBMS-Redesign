@@ -5,8 +5,9 @@ import { Link as RouterLink } from 'react-router-dom';
 import { navConfig } from '../layouts/navConfig';
 import { useRole } from '../RoleContext';
 import { usePort } from '../demo/PortStore';
-import { dayKey } from '../demo/format';
-import { useT } from '../i18n/LanguageContext';
+import { dayKey, formatDuration } from '../demo/format';
+import { inboxWaiting } from '../demo/inbox';
+import { tr, useT } from '../i18n/LanguageContext';
 
 // Bangladesh time, like every other time on screen.
 function greeting() {
@@ -59,10 +60,64 @@ function Welcome() {
   );
 }
 
+// Each tile says in one or two live lines what waits there, from the port record (M2 Annex 24.3). A line is red
+// only when something is blocked and amber when it needs attention; otherwise it stays neutral.
+function useTileLines() {
+  const p = usePort();
+  const { state } = p;
+  const count = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`;
+  const oldest = (times) => {
+    const first = times.filter(Boolean).sort()[0];
+    return first ? `${tr('oldest')} ${formatDuration(first)}` : null;
+  };
+  const line = (text, tone) => ({ text, tone });
+  const atGate = state.visits.filter((v) => v.stage === 'Expected');
+  const toWeigh = state.visits.filter((v) => (v.stage === 'Admitted' || v.stage === 'Manifest not yet available') && !v.weigh);
+  const toPost = state.visits.filter((v) => v.stage === 'Weighed' && !v.posting && !v.holding);
+  const holding = state.visits.filter((v) => v.holding && v.stage !== 'Exited');
+  const atShed = state.visits.filter((v) => (v.posting && v.posting.accepted == null) || (v.stage === 'Posted' && !v.receipt?.locked));
+  const loads = state.deliveryRequests.flatMap((d) => d.slots.filter((sl) => sl.enteredAt && !sl.load));
+  const unpaid = state.bills.filter((b) => b.status === 'Payment due');
+  const passes = state.passes.filter((x) => p.passStatus(x) === 'Waiting approval');
+  const decisions = inboxWaiting(p);
+  const holds = p.activeHolds.length;
+  const keyed = state.boes.filter((b) => b.source === 'Keyed by the agency' || b.release?.source === "Keyed from Customs' reference").length;
+  const waitLine = (list, one, many, key) => (list.length ? [line([count(list.length, one, many), oldest(list.map(key))].filter(Boolean).join(' · '))] : []);
+  return {
+    '/inbox': decisions ? [line(count(decisions, 'decision waiting', 'decisions waiting'), 'warning')] : [],
+    '/manifests': [line(count(state.manifests.length, 'consignment on record', 'consignments on record'))],
+    '/border-gate': [
+      ...(state.bnswDown ? [line(tr('BNSW down: keyed lines'), 'error')] : []),
+      ...waitLine(atGate, 'truck expected', 'trucks expected', (v) => v.expectedAt ?? v.enteredAt),
+    ],
+    '/weighbridge': waitLine(toWeigh, 'truck to weigh', 'trucks to weigh', (v) => v.gateIn?.at),
+    '/posting': [
+      ...waitLine(toPost, 'truck to post', 'trucks to post', (v) => v.weigh?.at),
+      ...(holding.length ? [line(count(holding.length, 'in the holding area', 'in the holding area'))] : []),
+    ],
+    '/warehousing': [
+      ...(atShed.length ? [line(count(atShed.length, 'truck at the shed', 'trucks at the shed'))] : []),
+      ...(loads.length ? [line(count(loads.length, 'load to lock', 'loads to lock'))] : []),
+    ],
+    '/inland-gate': [
+      ...(state.exitCheckDown ? [line(tr('Exit check down'), 'error')] : []),
+      ...(passes.length ? [line(count(passes.length, 'Exit Pass waiting approval', 'Exit Passes waiting approval'))] : []),
+    ],
+    '/billing': unpaid.length ? [line(count(unpaid.length, 'bill with payment due', 'bills with payment due'), 'warning')] : [],
+    '/customs': holds ? [line(count(holds, 'hold open', 'holds open'), 'error')] : [],
+    '/external': [
+      line(state.bnswDown ? tr('BNSW down') : tr('BNSW live'), state.bnswDown ? 'error' : undefined),
+      ...(keyed && !state.bnswDown ? [line(count(keyed, 'keyed value to check', 'keyed values to check'), 'warning')] : []),
+    ],
+  };
+}
+
+const TONE_COLOR = { error: 'error.text', warning: 'warning.text' };
+
 const twoLineTitle = { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', overflowWrap: 'anywhere', hyphens: 'auto' };
 
-// Icon and name only, as on the earlier Home. A name cut to two lines shows in full in a tooltip.
-function Tile({ item }) {
+// Icon, name and up to two live lines (none on set-up screens, which have no queue). A name cut to two lines shows in full in a tooltip.
+function Tile({ item, lines }) {
   const t = useT();
   const titleRef = useRef(null);
   const [clipped, setClipped] = useState(false);
@@ -87,7 +142,12 @@ function Tile({ item }) {
         <Box sx={{ width: 44, height: 44, borderRadius: 1.5, display: 'grid', placeItems: 'center', flexShrink: 0, color: 'primary.main', bgcolor: (th) => alpha(th.palette.primary.main, 0.08) }}>
           {item.icon}
         </Box>
-        <Typography ref={titleRef} variant="subtitle2" sx={{ ...twoLineTitle, minWidth: 0, flex: 1 }}>{t(item.title)}</Typography>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography ref={titleRef} variant="subtitle2" sx={twoLineTitle}>{t(item.title)}</Typography>
+          {(lines === undefined ? [] : lines ?? [{ text: tr('Nothing waiting') }]).slice(0, 2).map((l) => (
+            <Typography key={l.text} variant="caption" component="div" color={TONE_COLOR[l.tone] ?? 'text.secondary'} sx={{ overflowWrap: 'anywhere', fontWeight: l.tone ? 600 : undefined }}>{l.text}</Typography>
+          ))}
+        </Box>
       </Card>
     </Tooltip>
   );
@@ -97,6 +157,7 @@ export default function Home() {
   const { moduleOff } = usePort();
   const { canOpen } = useRole();
   const t = useT();
+  const lines = useTileLines();
   // The side navigation's groups, filtered to the current role; empty groups drop out.
   const groups = navConfig
     .map((g) => ({ title: g.subheader, items: g.items.filter((i) => i.path !== '/' && canOpen(i.path) && !moduleOff(i.path)) }))
@@ -109,7 +170,7 @@ export default function Home() {
           <Box component="section" key={g.title} aria-labelledby={`home-group-${i}`}>
             <Typography id={`home-group-${i}`} variant="h6" component="h2" sx={{ mb: 2 }}>{t(g.title)}</Typography>
             <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'repeat(2, minmax(0,1fr))', md: 'repeat(4, minmax(0,1fr))' } }}>
-              {g.items.map((item) => <Tile key={item.path} item={item} />)}
+              {g.items.map((item) => <Tile key={item.path} item={item} lines={item.path in lines ? (lines[item.path].length ? lines[item.path] : null) : undefined} />)}
             </Box>
           </Box>
         ))}

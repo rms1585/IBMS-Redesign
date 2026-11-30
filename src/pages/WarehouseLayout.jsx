@@ -10,6 +10,9 @@ import { facilities, bayState } from '../data/mock';
 import { AddRoundedIcon, MoreHorizRoundedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
 
+// "1 zone", "0 bays": the word follows the number, in Bangla too.
+const countOf = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`;
+
 function zoneStats(z) {
   let used = 0; let blocked = 0;
   for (let r = 0; r < z.rows; r += 1) for (let c = 0; c < z.cols; c += 1) {
@@ -152,7 +155,7 @@ export default function WarehouseLayout() {
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography variant="subtitle2" noWrap>{x.name}</Typography>
-                  <Typography variant="caption" color="text.secondary">{x.kind} · {x.zones.length} zones · {x.zones.reduce((s, z) => s + z.rows * z.cols, 0)} bays</Typography>
+                  <Typography variant="caption" color="text.secondary">{tr(x.kind)} · {countOf(x.zones.length, 'zone', 'zones')} · {countOf(x.zones.reduce((s, z) => s + z.rows * z.cols, 0), 'bay', 'bays')}</Typography>
                 </Box>
                 {x.live && <Label color="success">Live</Label>}
               </ButtonBase>

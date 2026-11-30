@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
-import { CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon } from '../components/icons';
+import { CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
@@ -46,12 +46,13 @@ export function Checklist({ checks }) {
     <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0, mb: 1.5 }}>
       {checks.map((c) => (
         <Stack component="li" key={c.label} direction="row" spacing={1.25} alignItems="flex-start">
-          <Box sx={{ mt: '2px', color: c.state === 'pass' ? 'success.main' : c.state === 'fail' ? 'error.main' : 'text.disabled', display: 'flex' }}>
-            {c.state === 'pass' ? <CheckCircleRoundedIcon fontSize="small" /> : c.state === 'fail' ? <CancelRoundedIcon fontSize="small" /> : <InfoOutlinedIcon fontSize="small" />}
+          {/* pass, fail (blocks the action), warn (needs attention, stops nothing; Annex 24.5) or information. */}
+          <Box sx={{ mt: '2px', color: c.state === 'pass' ? 'success.main' : c.state === 'fail' ? 'error.main' : c.state === 'warn' ? 'warning.main' : 'text.disabled', display: 'flex' }}>
+            {c.state === 'pass' ? <CheckCircleRoundedIcon fontSize="small" /> : c.state === 'fail' ? <CancelRoundedIcon fontSize="small" /> : c.state === 'warn' ? <WarningAmberRoundedIcon fontSize="small" /> : <InfoOutlinedIcon fontSize="small" />}
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2">
-              <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', margin: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{c.state === 'pass' ? `${t('Passed')}: ` : c.state === 'fail' ? `${t('Failed')}: ` : `${t('Information')}: `}</Box>
+              <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', margin: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{c.state === 'pass' ? `${t('Passed')}: ` : c.state === 'fail' ? `${t('Failed')}: ` : c.state === 'warn' ? `${t('Needs attention')}: ` : `${t('Information')}: `}</Box>
               {t(c.label)}
             </Typography>
             {c.text && <Typography variant="body2" color="text.secondary">{typeof c.text === 'string' ? t(c.text) : c.text}</Typography>}
