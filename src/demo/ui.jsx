@@ -148,6 +148,89 @@ export function QueueList({ title, items, selected, onSelect, render, empty }) {
   );
 }
 
+// A queue in labelled groups, each with its count. The selected row carries a bar on its leading edge.
+export function QueueGroups({ label, groups, selected, onSelect, render, empty }) {
+  const t = useT();
+  const total = groups.reduce((n, g) => n + g.items.length, 0);
+  if (!total) return <Typography variant="body2" color="text.secondary">{empty}</Typography>;
+  return (
+    <Stack spacing={2}>
+      {groups.filter((g) => g.items.length).map((g) => (
+        <Box key={g.title}>
+          <Stack direction="row" justifyContent="space-between" sx={{ px: 1, mb: 0.5 }}>
+            <Typography variant="caption" color="text.secondary">{t(g.title)}</Typography>
+            <Typography variant="caption" color="text.secondary">{g.items.length}</Typography>
+          </Stack>
+          <Stack component="ul" role="listbox" aria-label={`${t(label)}: ${t(g.title)}`} spacing={0.25} sx={{ listStyle: 'none', p: 0, m: 0 }}>
+            {g.items.map((it) => {
+              const on = selected === it.id;
+              return (
+                <Box
+                  component="li"
+                  role="option"
+                  aria-selected={on}
+                  tabIndex={0}
+                  key={it.id}
+                  onClick={() => onSelect(it.id)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(it.id); } }}
+                  sx={{
+                    py: 1.25, px: 1.5, borderRadius: 1, cursor: 'pointer', borderLeft: 3, borderColor: on ? 'primary.main' : 'transparent',
+                    bgcolor: on ? 'action.selected' : 'transparent', '&:hover': { bgcolor: on ? 'action.selected' : 'action.hover' },
+                    '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineStyle: 'solid', outlineOffset: -2 },
+                  }}
+                >
+                  {render(it)}
+                </Box>
+              );
+            })}
+          </Stack>
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
+// A titled card of label and value rows. Rows with no value are left out; `id: true` marks an identifier.
+export function DetailCard({ title, rows }) {
+  const t = useT();
+  return (
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, px: 2, pt: 1.5, pb: 0.5, minWidth: 0 }}>
+      <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{t(title)}</Typography>
+      <Box component="dl" sx={{ m: 0 }}>
+        {rows.filter((r) => r.value != null && r.value !== '').map((r, i) => (
+          // A value too long for the row drops below its label; identifiers are never broken (Annex 24.6).
+          <Stack key={r.label} direction="row" flexWrap="wrap" alignItems="baseline" columnGap={2} sx={{ py: 1.25, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+            <Typography component="dt" variant="caption" color="text.secondary">{t(r.label)}</Typography>
+            <Box component="dd" sx={{ m: 0, ml: 'auto', typography: 'body2', fontWeight: 600, textAlign: 'right', minWidth: 0, whiteSpace: r.id ? 'nowrap' : 'normal' }}>{r.value}</Box>
+          </Stack>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+// The checks folded to one line while they all pass; anything that fails or needs attention is always shown.
+export function CheckSummary({ checks }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const flagged = checks.filter((c) => c.state === 'fail' || c.state === 'warn');
+  const passed = checks.filter((c) => c.state === 'pass').length;
+  if (!checks.length) return null;
+  return (
+    <Box sx={{ mb: 1.5 }}>
+      {flagged.length > 0 && <Checklist checks={flagged} />}
+      {flagged.length === 0 && (
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: open ? 1 : 0 }}>
+          <Box sx={{ color: 'success.main', display: 'flex' }}><CheckCircleRoundedIcon fontSize="small" /></Box>
+          <Typography variant="subtitle2" sx={{ flex: 1 }}>{passed === 1 ? t('1 check passes') : `${passed} ${t('checks pass')}`}</Typography>
+          <Button size="small" color="inherit" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? t('Hide checks') : t('Show checks')}</Button>
+        </Stack>
+      )}
+      {flagged.length === 0 && open && <Checklist checks={checks} />}
+    </Box>
+  );
+}
+
 export function Fact({ label, children }) {
   const t = useT();
   return (

@@ -680,3 +680,11 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
     check down, holds open), amber when it needs attention (decisions, bills due, keyed values). Set-up tiles have
     no line. Four across on desktop, two on a phone; Bangla fits.
   - Warehouse layout's facility list says "1 zone" and "0 bays" (singular and plural, in Bangla too).
+
+## Border gate layout (2026-11-30)
+Product owner's reference layout, adjusted to M2:
+- Queue: search (plate, manifest or Car Pass) and the Arriving / Leaving switch at the top; trucks in labelled groups with counts; the selected row has a green leading bar. The context strip is gone; the gate and lane are in the page subtitle.
+- Record: hero plate, "Foreign truck · class" and a visit tag; a banner naming the agency that entered the truck; "Vehicle and driver" and "Shipment details" cards (side by side when the record card is 620px or wider).
+- Right column: lane camera (a still, not "Live", Annex 24.3/24.8), camera plate with Matches / Does not match, "Read the plate again", the checks folded to "N checks pass" unless one fails or needs attention, the action, and "Type the plate by hand".
+- Left out from the reference: Customs release (an import is not released at entry), Entry fee (not asked by M2; charges go on the importer's bill), "Local Truck Manual Register" (local trucks use the inland gate).
+- New shared pieces in `src/demo/ui.jsx`: `QueueGroups`, `DetailCard`, `CheckSummary`, ready for the other benches once this one is approved.

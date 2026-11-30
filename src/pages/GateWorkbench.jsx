@@ -1,34 +1,117 @@
 import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
+import Label from '../components/Label';
+import { BusinessCenterRoundedIcon, SearchRoundedIcon, VideocamOutlinedIcon } from '../components/icons';
+import DeckCamera from '../demo/DeckCamera';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
 import { usePortRules } from '../demo/portRules';
-
-const NO_LIST = [];
-const NO_MAP = {};
-import { ActionFoot, Bench, CameraStill, Checklist, Confirmation, Fact, Facts, HoldRow, Plate, QueueList, ReasonField, SectionTitle, SourceMarker, useKeyAction } from '../demo/ui';
+import { ActionFoot, BENCH_PHONE, Bench, CheckSummary, Confirmation, DetailCard, HoldRow, Plate, QueueGroups, ReasonField, SectionTitle, SourceMarker, useKeyAction } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-03 Border gate: admit by plate against the agency's entry and the BNSW manifest; exit lanes run the automated check.
+// Layout (product owner, 2026-11-30): search and the Arriving / Leaving switch head the queue; the truck's details sit in
+// two cards; the camera, the checks and the one action share the right column.
 
-function EntryBench({ onDone }) {
+const NO_LIST = [];
+const NO_MAP = {};
+const samePlate = (a, b) => a.replace(/\s/g, '').toUpperCase() === b.replace(/\s/g, '').toUpperCase();
+
+// Search covers plate, manifest and Car Pass, the three numbers an operator has in hand.
+function matchesSearch(v, q) {
+  const k = searchKey(q);
+  return !k || searchKey(`${v.plate} ${v.manifests.join(' ')} ${v.carPassManifest ?? ''} ${v.carPass}`).includes(k);
+}
+
+function QueueTop({ tab, onTab, search, onSearch }) {
+  return (
+    <Stack spacing={1.5} sx={{ mb: 2 }}>
+      <TextField
+        size="small"
+        placeholder={tr('Search plate, manifest or Car Pass')}
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+        inputProps={{ 'aria-label': tr('Search plate, manifest or Car Pass') }}
+        InputProps={{ startAdornment: <InputAdornment position="start"><SearchRoundedIcon fontSize="small" /></InputAdornment> }}
+      />
+      <ToggleButtonGroup exclusive fullWidth size="small" value={tab} onChange={(_, v) => v && onTab(v)} aria-label={tr('Border gate view')}>
+        <ToggleButton value="entry">{tr('Arriving')}</ToggleButton>
+        <ToggleButton value="exit">{tr('Leaving')}</ToggleButton>
+      </ToggleButtonGroup>
+    </Stack>
+  );
+}
+
+function QueueRow({ plate, line }) {
+  return (
+    <>
+      <Plate>{plate}</Plate>
+      <Typography variant="caption" color="text.secondary" component="div">{line}</Typography>
+    </>
+  );
+}
+
+function TruckTitle({ v, visitNo }) {
+  return (
+    <Box>
+      <Plate size="hero">{v.plate}</Plate>
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.5 }}>
+        <Typography variant="body2" color="text.secondary">{tr('Foreign truck')} · {v.vehicleClass}</Typography>
+        <Label>{visitNo === 1 ? tr('First visit') : `${tr('Visit')} ${visitNo}`}</Label>
+      </Stack>
+    </Box>
+  );
+}
+
+// Two cards side by side where the record card is wide enough, stacked otherwise.
+function DetailPair({ children }) {
+  return <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0,1fr)', '@container (min-width: 620px)': { gridTemplateColumns: 'repeat(2, minmax(0,1fr))' } }}>{children}</Box>;
+}
+
+function cargoOf(lines) {
+  if (!lines.length) return null;
+  return lines.map((l) => `${l.goods} ${formatKg(l.declaredKg)}`).join(', ');
+}
+
+function LaneCamera({ lane, read, expected, children }) {
+  const match = read ? samePlate(read, expected) : null;
+  return (
+    // On a phone the camera drops below the checks and the action, so the action stays near the record.
+    <Box sx={{ mb: 2, [BENCH_PHONE]: { order: 1, mb: 0, mt: 2 } }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
+        <VideocamOutlinedIcon fontSize="small" />
+        <Typography variant="subtitle2" sx={{ flex: 1 }}>{tr('Lane camera')}</Typography>
+        <Typography variant="caption" color="text.secondary">{lane}</Typography>
+      </Stack>
+      <DeckCamera lane={lane} />
+      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
+        <Typography variant="caption" color="text.secondary">{tr('Camera plate')}</Typography>
+        {read ? <Plate>{read}</Plate> : <Typography variant="body2" color="text.secondary">{tr('No read')}</Typography>}
+        {match === true && <Label color="success">{tr('Matches')}</Label>}
+        {match === false && <Label color="error">{tr('Does not match')}</Label>}
+      </Stack>
+      {children}
+    </Box>
+  );
+}
+
+function EntryBench({ tab, onTab, onDone }) {
   const p = usePort();
   const t = useT();
+  const [search, setSearch] = useState('');
   const queue = p.state.visits.filter((v) => v.stage === 'Expected');
+  const shown = queue.filter((v) => matchesSearch(v, search));
   const [sel, setSel] = useState(queue[0]?.id);
   const [typing, setTyping] = useState(false);
   const [typedPlate, setTypedPlate] = useState('');
   const [reason, setReason] = useState('');
-  const [laneRead, setLaneRead] = useState('');
   const [noPlate, setNoPlate] = useState(false);
   const [parkPass, setParkPass] = useState('');
   const [parked, setParked] = useStoredState('gateParkedNoPlate', NO_LIST);
   const [keyedLines, setKeyedLines] = useStoredState('gateKeyedLines', NO_MAP);
   const [lineGoods, setLineGoods] = useState('');
   const [lineKg, setLineKg] = useState('');
-  // The read plate can match several expected trucks (two Car Passes, similar plates): a short list to pick from.
-  const matches = searchKey(laneRead).length >= 2 ? queue.filter((x) => searchKey(x.plate).includes(searchKey(laneRead))) : [];
   const v = p.visit(sel) ?? queue[0];
   // EXC-03: a plate that already has an open visit is a hard stop.
   const openTwin = v ? p.state.visits.find((x) => x.id !== v.id && x.plate === v.plate && x.gateIn && x.stage !== 'Exited') : null;
@@ -46,130 +129,145 @@ function EntryBench({ onDone }) {
     ...(otherOff ? [{ label: 'Manual "Other" manifest', state: 'fail', text: 'This port does not allow "Other" manifest entry (Port setup). The truck waits until BNSW returns.' }] : needKeyed ? [{ label: 'Manifest lines keyed from the Car Pass', state: keyedForV.length ? 'pass' : 'fail', text: keyedForV.length ? `${keyedForV.length} line${keyedForV.length === 1 ? '' : 's'} keyed (BNSW-down mode).` : 'BNSW is down: key the manifest lines written on the Car Pass.' }] : []),
   ] : [];
   const blocked = checks.some((c) => c.state === 'fail');
+  const typedWrong = typing && (!reason.trim() || !samePlate(typedPlate, v?.plate ?? ''));
+  const stopTyping = () => { setTyping(false); setReason(''); setTypedPlate(''); };
   const admit = useCallback(() => {
-    if (!v || blocked) return;
+    if (!v || blocked || typedWrong) return;
     p.admitAtBorder(v.id, typing ? { typedReason: reason } : {});
     onDone(v.late ? `Admitted ${v.plate}. Manifest not yet available; it goes to weighing, then the holding area` : `Admitted ${v.plate}`);
-    setTyping(false); setReason(''); setTypedPlate('');
+    stopTyping();
     setSel(queue.find((x) => x.id !== v.id)?.id);
-  }, [v, blocked, typing, reason, p, onDone, queue]);
-  useKeyAction('a', admit, Boolean(v) && !blocked);
+  }, [v, blocked, typedWrong, typing, reason, p, onDone, queue]);
+  useKeyAction('a', admit, Boolean(v) && !blocked && !typedWrong);
+
+  const select = (id) => { setSel(id); stopTyping(); };
+  const lines = v ? p.linesOfVisit(v) : NO_LIST;
+  const visitNo = v ? p.state.visits.filter((x) => x.plate === v.plate && (x.id === v.id || x.gateIn)).length : 1;
 
   return (
     <Bench
-      context={[
-        { label: 'Port', value: 'Benapole' },
-        { label: 'Gate', value: 'Border gate 1' },
-        { label: 'Lane', value: 'Lane 2 (entry)' },
-        { label: 'Expected', value: queue.length },
-        { label: 'Admitted today', value: p.state.visits.filter((x) => x.gateIn && formatDateTime(x.gateIn.at).startsWith('Today')).length },
-      ]}
-      queue={
-        <Stack spacing={2}>
-        <TextField size="small" label={tr("Plate read at the lane")} value={laneRead} onChange={(e) => setLaneRead(e.target.value)} helperText={tr("Type part of a plate to find the truck")} />
-        {matches.length > 1 && (
-          <Alert severity="info" icon={false} sx={{ '& .MuiAlert-message': { width: '100%' } }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>{matches.length} expected trucks match: pick the one on the Car Pass</Typography>
-            <Stack spacing={1}>{matches.map((x) => <Button key={x.id} size="small" variant="outlined" color="inherit" onClick={() => { setSel(x.id); setLaneRead(''); }} sx={{ justifyContent: 'flex-start', textAlign: 'left' }}><Box><Box component="span" sx={{ display: 'block', fontWeight: 600 }}>{x.plate}</Box><Box component="span" sx={{ display: 'block', typography: 'caption', color: 'text.secondary' }}>{x.carPass}</Box></Box></Button>)}</Stack>
-          </Alert>
-        )}
-        {matches.length === 1 && matches[0].id !== v?.id && <Button size="small" variant="outlined" color="inherit" onClick={() => { setSel(matches[0].id); setLaneRead(''); }}>Select {matches[0].plate}</Button>}
-        <QueueList
-          title="Expected trucks"
-          items={queue}
-          selected={v?.id}
-          onSelect={(id) => { setSel(id); setTyping(false); }}
-          empty={tr("No truck expected. Trucks appear here once a tagged agency enters them, or when one arrives with a Car Pass.")}
-          render={(x) => (
-            <>
-              <Plate>{x.plate}</Plate>
-              <Typography variant="caption" color="text.secondary" component="div">{x.late ? `Car Pass ${x.carPass} · manifest not in IBMS` : x.enteredAt ? `Entered ${formatDuration(x.enteredAt)} ago` : 'Not entered by an agency'}</Typography>
-            </>
-          )}
-        />
-        {/* EXC-30: a vehicle with no plate is parked until BLPA rules on it. */}
-        {noPlate ? (
-          <Stack spacing={1}>
-            <TextField size="small" label={tr("Car Pass number")} value={parkPass} onChange={(e) => setParkPass(e.target.value)} />
-            <Stack direction="row" spacing={1}>
-              <Button size="small" variant="outlined" color="inherit" onClick={() => setNoPlate(false)}>{tr("Cancel")}</Button>
-              <Button size="small" variant="contained" disabled={!parkPass.trim()} onClick={() => { setParked((l) => [...l, { carPass: parkPass.trim(), at: new Date().toISOString() }]); setNoPlate(false); setParkPass(''); onDone('Vehicle with no plate parked until BLPA rules on it (EXC-30)'); }}>{tr("Park the vehicle")}</Button>
-            </Stack>
-          </Stack>
-        ) : <Button size="small" variant="outlined" color="inherit" onClick={() => setNoPlate(true)}>{tr("Vehicle with no plate")}</Button>}
-        {parked.length > 0 && <Typography variant="caption" color="text.secondary">Parked, waiting for BLPA: {parked.map((x) => `Car Pass ${x.carPass}`).join(', ')}</Typography>}
-        </Stack>
-      }
+      queue={(
+        <>
+          <QueueTop tab={tab} onTab={onTab} search={search} onSearch={setSearch} />
+          <QueueGroups
+            label="Arriving"
+            selected={v?.id}
+            onSelect={select}
+            groups={[
+              { title: 'Entered by the C&F agency', items: shown.filter((x) => x.enteredBy) },
+              { title: 'Not entered by an agency yet', items: shown.filter((x) => !x.enteredBy && !x.late) },
+              { title: 'Car Pass only, manifest not in IBMS', items: shown.filter((x) => x.late) },
+            ]}
+            empty={search ? tr('No arriving truck matches the search.') : tr('No truck expected. Trucks appear here once a tagged agency enters them, or when one arrives with a Car Pass.')}
+            render={(x) => <QueueRow plate={x.plate} line={x.manifests[0] ?? x.carPassManifest} />}
+          />
+          {/* EXC-30: a vehicle with no plate is parked until BLPA rules on it. */}
+          <Box sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+            {noPlate ? (
+              <Stack spacing={1}>
+                <TextField size="small" label={tr('Car Pass number')} value={parkPass} onChange={(e) => setParkPass(e.target.value)} />
+                <Stack direction="row" spacing={1}>
+                  <Button size="small" variant="outlined" color="inherit" onClick={() => setNoPlate(false)}>{tr('Cancel')}</Button>
+                  <Button size="small" variant="contained" disabled={!parkPass.trim()} onClick={() => { setParked((l) => [...l, { carPass: parkPass.trim(), at: new Date().toISOString() }]); setNoPlate(false); setParkPass(''); onDone('Vehicle with no plate parked until BLPA rules on it (EXC-30)'); }}>{tr('Park the vehicle')}</Button>
+                </Stack>
+              </Stack>
+            ) : <Button size="small" color="inherit" onClick={() => setNoPlate(true)}>{tr('Vehicle with no plate')}</Button>}
+            {parked.length > 0 && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>{tr('Parked, waiting for BLPA')}: {parked.map((x) => `Car Pass ${x.carPass}`).join(', ')}</Typography>}
+          </Box>
+        </>
+      )}
       center={v ? (
         <Stack spacing={2.5}>
-          <Plate size="hero">{v.plate}</Plate>
-          {v.late && <Alert severity="warning">The manifest {v.carPassManifest} on the Car Pass is not in IBMS yet. Admit on plate and Car Pass number: the visit is marked "manifest not yet available", is weighed and waits in the holding area until it is matched (EXC-04).</Alert>}
-          <Facts cols={3}>
-            <Fact label={tr("Car Pass number")}>{v.carPass}</Fact>
-            <Fact label={tr("Vehicle class")}>{v.vehicleClass}, {v.axles} axles</Fact>
-            <Fact label={tr("Driver (from the Car Pass)")}>{v.driver.name}<br />{v.driver.nid}</Fact>
-
-            <Fact label={tr("Entered by")}>{v.enteredBy ? agencyName(v.enteredBy) : '–'}</Fact>
-            <Fact label={tr("Manifests")}>{v.manifests.join(', ') || v.carPassManifest}</Fact>
-          </Facts>
-          {v.manifests.map((mid) => (
-            <Box key={mid}>
-              <SectionTitle>{`Manifest ${mid}`}</SectionTitle>
-              {p.manifest(mid).lines.map((l) => (
+          <TruckTitle v={v} visitNo={visitNo} />
+          {v.late ? (
+            <Alert severity="warning">The manifest {v.carPassManifest} on the Car Pass is not in IBMS yet. Admit on plate and Car Pass number: the visit is marked "manifest not yet available", is weighed and waits in the holding area until it is matched (EXC-04).</Alert>
+          ) : v.enteredBy ? (
+            <Alert severity="success" icon={<BusinessCenterRoundedIcon fontSize="small" />}>
+              <Typography variant="subtitle2">{tr('Entered by')} {agencyName(v.enteredBy)}</Typography>
+              {tr('Check the plate on the truck and the driver against this card, then admit.')}
+            </Alert>
+          ) : (
+            <Alert severity="error">{tr('No tagged agency has entered this truck. It waits outside until the agency enters it.')}</Alert>
+          )}
+          <DetailPair>
+            <DetailCard title="Vehicle and driver" rows={[
+              { label: 'Driver', value: v.driver.name },
+              { label: 'Driver ID', value: v.driver.nid },
+              { label: 'Vehicle class', value: `${v.vehicleClass}, ${v.axles} ${tr('axles')}` },
+              { label: 'Car Pass number', value: v.carPass, id: true },
+              { label: 'Declared weight', value: lines.length ? formatKg(lines.reduce((n, l) => n + l.declaredKg, 0)) : null },
+            ]} />
+            <DetailCard title="Shipment details" rows={[
+              { label: 'Manifest', value: v.manifests.join(', ') || v.carPassManifest, id: true },
+              { label: 'C&F agency', value: v.enteredBy ? agencyName(v.enteredBy) : tr('Not entered yet') },
+              { label: 'Entered', value: v.enteredAt ? `${formatDuration(v.enteredAt)} ${tr('ago')}` : null },
+              { label: 'Direction', value: tr('Import') },
+              { label: 'Cargo', value: cargoOf(lines) },
+            ]} />
+          </DetailPair>
+          {lines.length > 1 && (
+            <Box>
+              <SectionTitle>{tr('Manifest lines')}</SectionTitle>
+              {lines.map((l) => (
                 <Stack key={l.id} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.5 }}>
                   <Typography variant="body2">Line {l.no}: {l.goods} · {importerName(l.importer)}</Typography>
                   <Stack direction="row" spacing={1} alignItems="center"><Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatKg(l.declaredKg)}</Typography>{p.state.bnswDown && <SourceMarker source="Keyed at the gate" />}</Stack>
                 </Stack>
               ))}
             </Box>
-          ))}
-          {rules.fields.truckColour && <TextField size="small" label={tr("Truck colour")} value={extraOf('truckColour')} onChange={setExtraOf('truckColour')} sx={{ maxWidth: 280 }} />}
+          )}
+          {rules.fields.truckColour && <TextField size="small" label={tr('Truck colour')} value={extraOf('truckColour')} onChange={setExtraOf('truckColour')} sx={{ maxWidth: 280 }} />}
           {needKeyed && !otherOff && (
             <Box>
-              <SectionTitle>{tr("Manifest lines keyed from the Car Pass (BNSW down)")}</SectionTitle>
+              <SectionTitle>{tr('Manifest lines keyed from the Car Pass (BNSW down)')}</SectionTitle>
               {keyedForV.map((l, i) => <Stack key={i} direction="row" justifyContent="space-between" sx={{ py: 0.5 }}><Typography variant="body2">Line {i + 1}: {l.goods}</Typography><Stack direction="row" spacing={1} alignItems="center"><Typography variant="body2">{formatKg(l.kg)}</Typography><SourceMarker source="Keyed at the gate" /></Stack></Stack>)}
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 1 }}>
-                <TextField size="small" label={tr("Goods")} value={lineGoods} onChange={(e) => setLineGoods(e.target.value)} />
-                <TextField size="small" label={tr("Declared kg")} inputMode="numeric" value={lineKg} onChange={(e) => setLineKg(e.target.value.replace(/\D/g, ''))} />
-                <Button size="small" variant="outlined" color="inherit" disabled={!lineGoods.trim() || !lineKg} onClick={() => { setKeyedLines((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), { goods: lineGoods.trim(), kg: Number(lineKg) }] })); setLineGoods(''); setLineKg(''); }}>{tr("Add the line")}</Button>
+                <TextField size="small" label={tr('Goods')} value={lineGoods} onChange={(e) => setLineGoods(e.target.value)} />
+                <TextField size="small" label={tr('Declared kg')} inputMode="numeric" value={lineKg} onChange={(e) => setLineKg(e.target.value.replace(/\D/g, ''))} />
+                <Button size="small" variant="outlined" color="inherit" disabled={!lineGoods.trim() || !lineKg} onClick={() => { setKeyedLines((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), { goods: lineGoods.trim(), kg: Number(lineKg) }] })); setLineGoods(''); setLineKg(''); }}>{tr('Add the line')}</Button>
               </Stack>
             </Box>
           )}
           {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
-          {typing ? (
-            <Stack spacing={1.5} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-              <Typography variant="subtitle2">{tr("Type the plate the camera could not read")}</Typography>
-              <TextField label={tr("Plate")} value={typedPlate} onChange={(e) => setTypedPlate(e.target.value)} />
-              <ReasonField value={reason} onChange={setReason} helper="The failed read and the typed plate are logged." />
-              {typedPlate && typedPlate.replace(/\s/g, '').toUpperCase() !== v.plate.replace(/\s/g, '') && <Alert severity="error">{tr("The typed plate does not match the selected truck.")}</Alert>}
-              <Box><Button variant="outlined" color="inherit" onClick={() => setTyping(false)}>{tr("Use the camera read")}</Button></Box>
-            </Stack>
-          ) : (
-            <Box><Button size="small" variant="outlined" color="inherit" onClick={() => setTyping(true)}>{tr("Camera could not read the plate")}</Button></Box>
-          )}
         </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tr("Select a truck from the queue.")}</Typography>}
+      ) : <Typography variant="body2" color="text.secondary">{tr('Select a truck from the queue.')}</Typography>}
       right={v ? (
         <>
-          <CameraStill lane="Lane 2" read={typing ? null : v.plate} expected={v.plate} />
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>{tr("Checks")}</Typography>
-          <Checklist checks={checks} />
+          <LaneCamera lane="Lane 2" read={typing ? null : v.plate} expected={v.plate}>
+            {typing ? (
+              <Stack spacing={1.5} sx={{ mt: 1.5 }}>
+                <TextField size="small" label={tr('Plate')} value={typedPlate} onChange={(e) => setTypedPlate(e.target.value)} />
+                <ReasonField value={reason} onChange={setReason} helper="The failed read and the typed plate are logged." />
+                {typedPlate && !samePlate(typedPlate, v.plate) && <Typography variant="body2" color="error.text">{tr('The typed plate does not match the selected truck.')}</Typography>}
+              </Stack>
+            ) : (
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+                <Button size="small" variant="outlined" color="inherit" onClick={() => onDone(`Plate read again: ${v.plate}`)}>{tr('Read the plate again')}</Button>
+              </Box>
+            )}
+          </LaneCamera>
+          <CheckSummary checks={checks} />
           <ActionFoot
             checks={checks}
             label={t('Admit truck')}
             keyHint="A"
             onClick={admit}
-            extraBlocker={typing && (!reason.trim() || typedPlate.replace(/\s/g, '').toUpperCase() !== v.plate.replace(/\s/g, '')) ? { label: 'Typed plate', text: 'Type the plate as it appears and give a reason.' } : undefined}
+            extraBlocker={typedWrong ? { label: 'Typed plate', text: 'Type the plate as it appears and give a reason.' } : undefined}
           />
+          <Button size="small" onClick={() => (typing ? stopTyping() : setTyping(true))} sx={{ mt: 1, alignSelf: 'center' }}>
+            {typing ? tr('Use the camera read') : tr('Type the plate by hand')}
+          </Button>
         </>
       ) : null}
     />
   );
 }
 
-function ExitBench({ onDone }) {
+function ExitBench({ tab, onTab, onDone }) {
   const p = usePort();
+  const [search, setSearch] = useState('');
   const queue = p.state.visits.filter((v) => v.kind === 'foreign' && v.gateIn && v.stage !== 'Exited' && (v.receipt?.locked || v.stage === 'Unloaded'));
+  const shown = queue.filter((v) => matchesSearch(v, search));
   const [sel, setSel] = useState(queue[0]?.id);
   const v = p.visit(sel) ?? queue[0];
   const checks = v ? p.borderExitChecks(v) : [];
@@ -180,27 +278,51 @@ function ExitBench({ onDone }) {
     onDone(`Exit recorded for ${v.plate}. The barrier opened and the visit closed`);
   }, [v, blocked, p, onDone]);
   useKeyAction('e', read, Boolean(v) && !blocked);
+  const lines = v ? p.linesOfVisit(v) : NO_LIST;
+  const visitNo = v ? p.state.visits.filter((x) => x.plate === v.plate && x.gateIn).length : 1;
   return (
     <Bench
-      context={[
-        { label: 'Port', value: 'Benapole' },
-        { label: 'Gate', value: 'Border gate 1' },
-        { label: 'Lane', value: 'Lane 4 (exit, automated)' },
-        { label: 'Waiting to leave', value: queue.length },
-      ]}
-      queue={<QueueList title="At the exit lane" items={queue} selected={v?.id} onSelect={setSel} empty={tr("No foreign truck is waiting to leave.")} render={(x) => <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">Unloaded {formatDateTime(x.receipt?.at)}</Typography></>} />}
+      queue={(
+        <>
+          <QueueTop tab={tab} onTab={onTab} search={search} onSearch={setSearch} />
+          <QueueGroups
+            label="Leaving"
+            selected={v?.id}
+            onSelect={setSel}
+            groups={[{ title: 'Unloaded, at the exit lane', items: shown }]}
+            empty={search ? tr('No leaving truck matches the search.') : tr('No foreign truck is waiting to leave.')}
+            render={(x) => <QueueRow plate={x.plate} line={`${tr('Unloaded')} ${formatDateTime(x.receipt?.at)}`} />}
+          />
+        </>
+      )}
       center={v ? (
-        <Stack spacing={2}>
-          <Plate size="hero">{v.plate}</Plate>
-          <Typography variant="body2" color="text.secondary">{tr("The system decides; the operator watches. Payment is not checked for a foreign truck that unloaded here: its charges are finalized on the visit and carried on its importers' bills.")}</Typography>
-          {checks.some((c) => c.state === 'fail') && <Alert severity="error">Held at the barrier: {checks.find((c) => c.state === 'fail').text}</Alert>}
+        <Stack spacing={2.5}>
+          <TruckTitle v={v} visitNo={visitNo} />
+          {blocked
+            ? <Alert severity="error">{tr('Held at the barrier')}: {checks.find((c) => c.state === 'fail').text}</Alert>
+            : <Alert severity="info">{tr("The system decides; the operator watches. Payment is not checked for a foreign truck that unloaded here: its charges are finalized on the visit and carried on its importers' bills.")}</Alert>}
+          <DetailPair>
+            <DetailCard title="Vehicle and driver" rows={[
+              { label: 'Driver', value: v.driver.name },
+              { label: 'Vehicle class', value: `${v.vehicleClass}, ${v.axles} ${tr('axles')}` },
+              { label: 'Car Pass number', value: v.carPass, id: true },
+              { label: 'Admitted', value: formatDateTime(v.gateIn?.at) },
+            ]} />
+            <DetailCard title="Shipment details" rows={[
+              { label: 'Manifest', value: v.manifests.join(', '), id: true },
+              { label: 'C&F agency', value: v.enteredBy ? agencyName(v.enteredBy) : null },
+              { label: 'Unloaded at', value: v.posting?.shed },
+              { label: 'Unloaded', value: formatDateTime(v.receipt?.at) },
+              { label: 'Cargo', value: cargoOf(lines) },
+            ]} />
+          </DetailPair>
         </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tr("No truck at the exit lane.")}</Typography>}
+      ) : <Typography variant="body2" color="text.secondary">{tr('No truck at the exit lane.')}</Typography>}
       right={v ? (
         <>
-          <CameraStill lane="Lane 4" read={v.plate} expected={v.plate} />
-          <Checklist checks={checks} />
-          <ActionFoot checks={checks} label={tr("Run the exit check")} keyHint="E" onClick={read} />
+          <LaneCamera lane="Lane 4" read={v.plate} expected={v.plate} />
+          <CheckSummary checks={checks} />
+          <ActionFoot checks={checks} label={tr('Run the exit check')} keyHint="E" onClick={read} />
         </>
       ) : null}
     />
@@ -213,16 +335,8 @@ export default function GateWorkbench() {
   const [msg, setMsg] = useState('');
   return (
     <>
-      <PageHeader
-        title={t('Border gate')}
-        action={
-          <ToggleButtonGroup exclusive size="small" value={tab} onChange={(_, v) => v && setTab(v)} aria-label="Border gate view">
-            <ToggleButton value="entry">{tr("Entry")}</ToggleButton>
-            <ToggleButton value="exit">{tr("Exit lanes")}</ToggleButton>
-          </ToggleButtonGroup>
-        }
-      />
-      {tab === 'entry' ? <EntryBench onDone={setMsg} /> : <ExitBench onDone={setMsg} />}
+      <PageHeader title={t('Border gate')} subtitle={`Benapole · ${tr('Border gate 1')} · ${tab === 'entry' ? tr('Lane 2, entry') : tr('Lane 4, exit (automated)')}`} />
+      {tab === 'entry' ? <EntryBench tab={tab} onTab={setTab} onDone={setMsg} /> : <ExitBench tab={tab} onTab={setTab} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );
