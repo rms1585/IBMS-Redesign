@@ -697,3 +697,4 @@ Product owner's reference layout, adjusted to M2:
 The page content no longer stops at 1600px and centres. It fills the space between the sidebar and the right edge on any screen, with the usual side gutter (16 / 24 / 40px). Product-owner request. M2 sets no maximum width; it only forbids sideways scrolling (Annex 24.8), which still holds.
 
 On screens 1900px and wider, the bench's right column (camera, checks and the action) is 520px instead of 340px. The camera keeps its 16:9 shape, so it grows taller in proportion (480×270 instead of 300×169). Applies to every screen built on Bench.
+Below 1900px the right column is always 340px, including windows under 1440px where the queue narrows to 300px (product owner, 2026-11-30).

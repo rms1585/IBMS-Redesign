@@ -89,9 +89,10 @@ export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, ext
 // camera view drops below the checks and the action.
 const BENCH_THREE = '@container main (min-width: 600px)';
 export const BENCH_PHONE = '@container main (max-width: 599.95px)';
-// On screens 1900px and wider the right column (checks, camera and action) widens to 520px (product owner, 2026-11-30).
+// The right column (checks, camera and action) is 340px on every screen below 1900px, even where the queue narrows to
+// 300px, and 520px from 1900px up (product owner, 2026-11-30).
 const BENCH_SIDE = {
-  '--bench-side': '340px', '--bench-right': 'var(--bench-side)',
+  '--bench-side': '340px', '--bench-right': '340px',
   '@media (max-width: 1439.95px)': { '--bench-side': '300px' },
   '@media (min-width: 1900px)': { '--bench-right': '520px' },
 };
