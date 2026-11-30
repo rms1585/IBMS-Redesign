@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Label from '../components/Label';
-import { Alert, Box, Button, Card, Divider, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, billTotals, importerName, usePort, useStoredState } from '../demo/PortStore';
@@ -359,33 +359,39 @@ function StoneBills({ onDone }) {
   );
 }
 
+// One page, no tabs (product owner, 2026-11-30): every billing section is stacked under its own heading.
+function Section({ title, children }) {
+  const t = useT();
+  const id = `billing-${title.toLowerCase().replace(/[^a-z]+/g, '-')}`;
+  return (
+    <Box component="section" aria-labelledby={id}>
+      <Typography id={id} variant="h6" component="h2" sx={{ mb: 2 }}>{t(title)}</Typography>
+      {children}
+    </Box>
+  );
+}
+
 export default function Billing() {
   const p = usePort();
   const t = useT();
   const { role } = useRole();
-  // Finance staff start on their own view (TR-11).
-  const [tab, setTab] = useState(role.id === 'finance' ? 5 : 0);
   const [msg, setMsg] = useState('');
   if (role.id === 'bank') {
     return (<><PageHeader title="Take payment" subtitle={tr("Bank counter, Benapole")} /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
   }
-  const tabs = ['Bills', 'Lines not priced', 'Supplementary bills and credits', 'Customs decisions by reference', 'Release from Customs\' reference', 'Finance', 'Bank counter', 'Stone route (preview)'];
   return (
     <>
       <PageHeader title={t('Billing and payment')} subtitle={`${p.tariff.version} · VAT 15% per line. No bill is computed from papers and no one marks a bill paid by hand.`} />
-      <Card sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>{tabs.map((x) => <Tab key={x} label={t(x)} />)}</Tabs>
-      </Card>
-      <Box sx={{ mt: 2 }}>
-        {tab === 0 && <Stack spacing={2}>{p.state.bills.map((b) => <BillDetail key={b.id} bill={b} onDone={setMsg} />)}</Stack>}
-        {tab === 1 && <Card sx={{ p: 3 }}><SectionTitle>{tr("Lines the system could not price")}</SectionTitle><Typography variant="body2" color="text.secondary">{tr("None. A line appears here with its plain reason when no tariff rate applies, and no pass is issued while it sits on a bill.")}</Typography></Card>}
-        {tab === 2 && <Supplementary onDone={setMsg} />}
-        {tab === 3 && <CustomsDecisions onDone={setMsg} />}
-        {tab === 4 && <Card sx={{ p: 3 }}><ReleaseFromReference onDone={setMsg} />{p.state.boes.filter((b) => b.release?.source === "Keyed from Customs' reference").map((b) => <Alert key={b.id} severity="warning" sx={{ mt: 2 }}>{formatBoe(b)}: release {b.release.ref} <SourceMarker source={b.release.source} /></Alert>)}</Card>}
-        {tab === 5 && <Finance />}
-        {tab === 6 && <BankCounter onDone={setMsg} />}
-        {tab === 7 && <StoneBills onDone={setMsg} />}
-      </Box>
+      <Stack spacing={5}>
+        <Section title="Bills"><Stack spacing={2}>{p.state.bills.map((b) => <BillDetail key={b.id} bill={b} onDone={setMsg} />)}</Stack></Section>
+        <Section title="Lines not priced"><Card sx={{ p: 3 }}><SectionTitle>{tr("Lines the system could not price")}</SectionTitle><Typography variant="body2" color="text.secondary">{tr("None. A line appears here with its plain reason when no tariff rate applies, and no pass is issued while it sits on a bill.")}</Typography></Card></Section>
+        <Section title="Supplementary bills and credits"><Supplementary onDone={setMsg} /></Section>
+        <Section title="Customs decisions by reference"><CustomsDecisions onDone={setMsg} /></Section>
+        <Section title="Release from Customs' reference"><Card sx={{ p: 3 }}><ReleaseFromReference onDone={setMsg} />{p.state.boes.filter((b) => b.release?.source === "Keyed from Customs' reference").map((b) => <Alert key={b.id} severity="warning" sx={{ mt: 2 }}>{formatBoe(b)}: release {b.release.ref} <SourceMarker source={b.release.source} /></Alert>)}</Card></Section>
+        <Section title="Finance"><Finance /></Section>
+        <Section title="Bank counter"><BankCounter onDone={setMsg} /></Section>
+        <Section title="Stone route (preview)"><StoneBills onDone={setMsg} /></Section>
+      </Stack>
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );

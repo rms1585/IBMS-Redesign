@@ -706,3 +706,10 @@ lines" what waits there (a count and the oldest wait, or what is blocked). The t
 module name, so a blocked module (BNSW down, an open hold) is no longer visible from Home; the Inbox, the status
 strips at the top of the page and each module still show it. Recorded as a change request to Annex 24.3, like the
 drawers, the top-bar order and the brand green.
+
+## Billing and payment: one page, no tabs (2026-11-30)
+
+The eight tabs are gone. Bills, Lines not priced, Supplementary bills and credits, Customs decisions by reference,
+Release from Customs' reference, Finance, Bank counter and Stone route (preview) now stack on one page, each under its
+own heading. Product owner's request. Finance staff no longer open on the Finance view; they scroll to it. The bank
+counter role still sees only its own Take payment page.
