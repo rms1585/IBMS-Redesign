@@ -707,9 +707,15 @@ module name, so a blocked module (BNSW down, an open hold) is no longer visible 
 strips at the top of the page and each module still show it. Recorded as a change request to Annex 24.3, like the
 drawers, the top-bar order and the brand green.
 
-## Billing and payment: one page, no tabs (2026-11-30)
+## Billing and payment: Bills only (2026-11-30)
 
-The eight tabs are gone. Bills, Lines not priced, Supplementary bills and credits, Customs decisions by reference,
-Release from Customs' reference, Finance, Bank counter and Stone route (preview) now stack on one page, each under its
-own heading. Product owner's request. Finance staff no longer open on the Finance view; they scroll to it. The bank
-counter role still sees only its own Take payment page.
+Product owner's decision, made knowing it departs from M2. The tabs are gone and the page shows only the bills. These
+sections were deleted, and nothing else in the app replaces them:
+- Lines not priced
+- Supplementary bills and credits (Annex 3 / 7.9, RC-3: raised from a resolved reconciliation case, second-person approval)
+- Customs decisions by reference
+- Release from Customs' reference (the BNSW-down fallback for recording a release)
+- Finance (TR-11: paid not yet settled, collections by channel, payments that did not arrive)
+- Stone route (preview): top-up bills and exit locks
+The bank counter role still has its own Take payment page. `src/data/finance.js` is no longer used. To bring any of
+these back, restore them from commit 5796530.
