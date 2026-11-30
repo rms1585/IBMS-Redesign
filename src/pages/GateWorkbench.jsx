@@ -143,6 +143,7 @@ function EntryBench({ tab, onTab, onDone }) {
   const [reason, setReason] = useState('');
   const [noPlate, setNoPlate] = useState(false);
   const [parkPass, setParkPass] = useState('');
+  const [parkNumber, setParkNumber] = useState('');
   const [parked, setParked] = useStoredState('gateParkedNoPlate', NO_LIST);
   const [keyedLines, setKeyedLines] = useStoredState('gateKeyedLines', NO_MAP);
   const [lineGoods, setLineGoods] = useState('');
@@ -197,18 +198,19 @@ function EntryBench({ tab, onTab, onDone }) {
             empty={search ? tr('No arriving truck matches the search.') : tr('No truck expected. Trucks appear here once a tagged agency enters them, or when one arrives with a Car Pass.')}
             render={(x) => <QueueRow plate={x.plate} line={x.manifests[0] ?? x.carPassManifest} />}
           />
-          {/* EXC-30: a vehicle with no plate is parked until BLPA rules on it. */}
+          {/* EXC-30: a vehicle with no plate is never admitted here; it goes to the exception lane until BLPA rules on it. */}
           <Box sx={{ mt: 2, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
             {noPlate ? (
               <Stack spacing={1}>
                 <TextField size="small" label={tr('Car Pass number')} value={parkPass} onChange={(e) => setParkPass(e.target.value)} />
+                <TextField size="small" label={tr('Vehicle number (if painted or temporary)')} value={parkNumber} onChange={(e) => setParkNumber(e.target.value)} helperText={tr('Optional')} />
                 <Stack direction="row" spacing={1}>
-                  <Button size="small" variant="outlined" color="inherit" onClick={() => setNoPlate(false)}>{tr('Cancel')}</Button>
-                  <Button size="small" variant="contained" disabled={!parkPass.trim()} onClick={() => { setParked((l) => [...l, { carPass: parkPass.trim(), at: new Date().toISOString() }]); setNoPlate(false); setParkPass(''); onDone('Vehicle with no plate parked until BLPA rules on it (EXC-30)'); }}>{tr('Park the vehicle')}</Button>
+                  <Button size="small" variant="outlined" color="inherit" onClick={() => { setNoPlate(false); setParkPass(''); setParkNumber(''); }}>{tr('Cancel')}</Button>
+                  <Button size="small" variant="contained" disabled={!parkPass.trim()} onClick={() => { setParked((l) => [...l, { carPass: parkPass.trim(), number: parkNumber.trim(), at: new Date().toISOString() }]); setNoPlate(false); setParkPass(''); setParkNumber(''); onDone('Vehicle with no plate sent to the exception lane. BLPA rules on it (EXC-30)'); }}>{tr('Send to exception lane')}</Button>
                 </Stack>
               </Stack>
             ) : <Button size="small" color="inherit" onClick={() => setNoPlate(true)}>{tr('Vehicle with no plate')}</Button>}
-            {parked.length > 0 && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>{tr('Parked, waiting for BLPA')}: {parked.map((x) => `Car Pass ${x.carPass}`).join(', ')}</Typography>}
+            {parked.length > 0 && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>{tr('In the exception lane, waiting for BLPA')}: {parked.map((x) => `Car Pass ${x.carPass}${x.number ? ` (${x.number})` : ''}`).join(', ')}</Typography>}
           </Box>
         </>
       )}

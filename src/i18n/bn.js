@@ -1276,6 +1276,10 @@ const bn = {
   'waiting to leave': 'বের হওয়ার অপেক্ষায়',
   'Select a truck to see its checks.': 'যাচাই দেখতে একটি ট্রাক বাছাই করুন।',
   'Waiting for a truck': 'ট্রাকের অপেক্ষায়',
+  'Vehicle number (if painted or temporary)': 'যানবাহনের নম্বর (রঙে লেখা বা অস্থায়ী হলে)',
+  'Optional': 'ঐচ্ছিক',
+  'Send to exception lane': 'ব্যতিক্রম লেনে পাঠান',
+  'In the exception lane, waiting for BLPA': 'ব্যতিক্রম লেনে, বিএলপিএ-র সিদ্ধান্তের অপেক্ষায়',
 };
 
 export default bn;
