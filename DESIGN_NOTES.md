@@ -691,3 +691,7 @@ Product owner's reference layout, adjusted to M2:
 - Blank state: on arrival, and after each admit or exit, no truck is selected. The middle card says "No truck selected" with the number waiting (or "No truck expected" when the queue is empty); the camera stays on the lane and the action is disabled until a truck is picked.
 - Vehicle with no plate (EXC-30, option A chosen 2026-11-30): Car Pass number plus an optional "Vehicle number (if painted or temporary)"; the action is "Send to exception lane", never Admit, and BLPA rules on it. The vehicles waiting show under the queue.
 - New shared pieces in `src/demo/ui.jsx`: `QueueGroups`, `DetailCard`, `CheckSummary`, ready for the other benches once this one is approved.
+
+## Full-width content (2026-11-30)
+
+The page content no longer stops at 1600px and centres. It fills the space between the sidebar and the right edge on any screen, with the usual side gutter (16 / 24 / 40px). Product-owner request. M2 sets no maximum width; it only forbids sideways scrolling (Annex 24.8), which still holds.

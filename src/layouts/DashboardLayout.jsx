@@ -505,7 +505,7 @@ export default function DashboardLayout() {
         }}
       >
         {/* Named container: page layouts use @container main queries against this width. */}
-        <Box sx={{ px: { xs: 2, sm: 3, lg: 5 }, pb: 8, maxWidth: 1600, mx: 'auto', containerType: 'inline-size', containerName: 'main' }}>
+        <Box sx={{ px: { xs: 2, sm: 3, lg: 5 }, pb: 8, containerType: 'inline-size', containerName: 'main' }}>
           {/* Screens outside the current role's modules send the user back to Home. */}
           <StatusStrips />
           {/* Keyed by language so screens that use tr() re-read their strings when the language changes. */}
