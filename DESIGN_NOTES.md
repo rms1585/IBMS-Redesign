@@ -698,3 +698,11 @@ The page content no longer stops at 1600px and centres. It fills the space betwe
 
 On screens 1900px and wider, the bench's right column (camera, checks and the action) is 520px instead of 340px. The camera keeps its 16:9 shape, so it grows taller in proportion (480×270 instead of 300×169). Applies to every screen built on Bench.
 Below 1900px the right column is always 340px, including windows under 1440px where the queue narrows to 300px (product owner, 2026-11-30).
+
+## Home tiles: icon and title only (2026-11-30)
+
+Product owner's decision, made knowing it departs from M2. Annex 24.3 asks each Home tile to say "in one or two live
+lines" what waits there (a count and the oldest wait, or what is blocked). The tiles now show only the icon and the
+module name, so a blocked module (BNSW down, an open hold) is no longer visible from Home; the Inbox, the status
+strips at the top of the page and each module still show it. Recorded as a change request to Annex 24.3, like the
+drawers, the top-bar order and the brand green.
