@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Box, Button, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
-import { BusinessCenterRoundedIcon, SearchRoundedIcon, VideocamOutlinedIcon } from '../components/icons';
+import { BusinessCenterRoundedIcon, LocalShippingRoundedIcon, SearchRoundedIcon, VideocamOutlinedIcon } from '../components/icons';
 import DeckCamera from '../demo/DeckCamera';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
@@ -87,12 +87,46 @@ function LaneCamera({ lane, read, expected, children }) {
       <DeckCamera lane={lane} />
       <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1.5 }}>
         <Typography variant="caption" color="text.secondary">{tr('Camera plate')}</Typography>
-        {read ? <Plate>{read}</Plate> : <Typography variant="body2" color="text.secondary">{tr('No read')}</Typography>}
+        {read ? <Plate>{read}</Plate> : <Typography variant="body2" color="text.secondary">{expected ? tr('No read') : tr('Waiting for a truck')}</Typography>}
         {match === true && <Label color="success">{tr('Matches')}</Label>}
         {match === false && <Label color="error">{tr('Does not match')}</Label>}
       </Stack>
       {children}
     </Box>
+  );
+}
+
+// Before a truck is picked: say what to do, and how many trucks are waiting.
+function BlankRecord({ waiting, leaving = false }) {
+  const none = waiting === 0;
+  return (
+    <Stack spacing={1.5} alignItems="center" justifyContent="center" textAlign="center" sx={{ height: '100%', minHeight: 320, px: 2 }}>
+      <Box sx={{ width: 56, height: 56, borderRadius: '50%', bgcolor: 'background.neutral', color: 'text.secondary', display: 'grid', placeItems: 'center' }}>
+        <LocalShippingRoundedIcon />
+      </Box>
+      <Typography variant="h6" component="h2">
+        {none ? (leaving ? tr('No truck at the exit lane') : tr('No truck expected')) : tr('No truck selected')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 380 }}>
+        {none
+          ? (leaving ? tr('Trucks appear here once they have unloaded.') : tr('Trucks appear here once a tagged agency enters them, or when one arrives with a Car Pass.'))
+          : tr('Pick the truck at the barrier from the list, or search by plate, manifest or Car Pass number.')}
+      </Typography>
+      {!none && <Label>{waiting} {tr(leaving ? 'waiting to leave' : 'waiting')}</Label>}
+    </Stack>
+  );
+}
+
+// The camera stays on the lane; the action waits for a truck.
+function BlankAction({ lane, label }) {
+  return (
+    <>
+      <LaneCamera lane={lane} read={null} expected="" />
+      <Box sx={{ mt: 'auto', pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{tr('Select a truck to see its checks.')}</Typography>
+        <Button size="large" variant="contained" fullWidth disabled>{label}</Button>
+      </Box>
+    </>
   );
 }
 
@@ -102,7 +136,8 @@ function EntryBench({ tab, onTab, onDone }) {
   const [search, setSearch] = useState('');
   const queue = p.state.visits.filter((v) => v.stage === 'Expected');
   const shown = queue.filter((v) => matchesSearch(v, search));
-  const [sel, setSel] = useState(queue[0]?.id);
+  // Nothing is selected on arrival: the operator picks the truck at the barrier (blank state, 2026-11-30).
+  const [sel, setSel] = useState(null);
   const [typing, setTyping] = useState(false);
   const [typedPlate, setTypedPlate] = useState('');
   const [reason, setReason] = useState('');
@@ -112,7 +147,7 @@ function EntryBench({ tab, onTab, onDone }) {
   const [keyedLines, setKeyedLines] = useStoredState('gateKeyedLines', NO_MAP);
   const [lineGoods, setLineGoods] = useState('');
   const [lineKg, setLineKg] = useState('');
-  const v = p.visit(sel) ?? queue[0];
+  const v = queue.find((x) => x.id === sel) ?? null;
   // EXC-03: a plate that already has an open visit is a hard stop.
   const openTwin = v ? p.state.visits.find((x) => x.id !== v.id && x.plate === v.plate && x.gateIn && x.stage !== 'Exited') : null;
   const keyedForV = v ? keyedLines[v.id] ?? NO_LIST : NO_LIST;
@@ -136,7 +171,7 @@ function EntryBench({ tab, onTab, onDone }) {
     p.admitAtBorder(v.id, typing ? { typedReason: reason } : {});
     onDone(v.late ? `Admitted ${v.plate}. Manifest not yet available; it goes to weighing, then the holding area` : `Admitted ${v.plate}`);
     stopTyping();
-    setSel(queue.find((x) => x.id !== v.id)?.id);
+    setSel(null);
   }, [v, blocked, typedWrong, typing, reason, p, onDone, queue]);
   useKeyAction('a', admit, Boolean(v) && !blocked && !typedWrong);
 
@@ -231,7 +266,7 @@ function EntryBench({ tab, onTab, onDone }) {
           )}
           {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
         </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tr('Select a truck from the queue.')}</Typography>}
+      ) : <BlankRecord waiting={queue.length} />}
       right={v ? (
         <>
           <LaneCamera lane="Lane 2" read={typing ? null : v.plate} expected={v.plate}>
@@ -259,7 +294,7 @@ function EntryBench({ tab, onTab, onDone }) {
             {typing ? tr('Use the camera read') : tr('Type the plate by hand')}
           </Button>
         </>
-      ) : null}
+      ) : <BlankAction lane="Lane 2" label={t('Admit truck')} />}
     />
   );
 }
@@ -269,8 +304,9 @@ function ExitBench({ tab, onTab, onDone }) {
   const [search, setSearch] = useState('');
   const queue = p.state.visits.filter((v) => v.kind === 'foreign' && v.gateIn && v.stage !== 'Exited' && (v.receipt?.locked || v.stage === 'Unloaded'));
   const shown = queue.filter((v) => matchesSearch(v, search));
-  const [sel, setSel] = useState(queue[0]?.id);
-  const v = p.visit(sel) ?? queue[0];
+  // Nothing is selected on arrival: the operator picks the truck at the barrier (blank state, 2026-11-30).
+  const [sel, setSel] = useState(null);
+  const v = queue.find((x) => x.id === sel) ?? null;
   const checks = v ? p.borderExitChecks(v) : [];
   const blocked = checks.some((c) => c.state === 'fail');
   const read = useCallback(() => {
@@ -319,14 +355,14 @@ function ExitBench({ tab, onTab, onDone }) {
             ]} />
           </DetailPair>
         </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tr('No truck at the exit lane.')}</Typography>}
+      ) : <BlankRecord waiting={queue.length} leaving />}
       right={v ? (
         <>
           <LaneCamera lane="Lane 4" read={v.plate} expected={v.plate} />
           <CheckSummary checks={checks} />
           <ActionFoot checks={checks} label={tr('Run the exit check')} keyHint="E" onClick={read} />
         </>
-      ) : null}
+      ) : <BlankAction lane="Lane 4" label={tr('Run the exit check')} />}
     />
   );
 }

@@ -1266,6 +1266,16 @@ const bn = {
   'checks pass': 'টি যাচাই পাস করেছে',
   'Hide checks': 'যাচাই লুকান',
   'Show checks': 'যাচাই দেখুন',
+  'No truck at the exit lane': 'বহির্গমন লেনে কোনো ট্রাক নেই',
+  'No truck expected': 'কোনো ট্রাক প্রত্যাশিত নেই',
+  'No truck selected': 'কোনো ট্রাক বাছাই করা হয়নি',
+  'Trucks appear here once they have unloaded.': 'খালাস শেষ হলে ট্রাক এখানে দেখা যাবে।',
+  'Trucks appear here once a tagged agency enters them, or when one arrives with a Car Pass.': 'ট্যাগ করা এজেন্সি এন্ট্রি করলে, বা কার পাস নিয়ে কোনো ট্রাক এলে, তা এখানে দেখা যাবে।',
+  'Pick the truck at the barrier from the list, or search by plate, manifest or Car Pass number.': 'তালিকা থেকে ব্যারিয়ারের ট্রাকটি বাছাই করুন, অথবা প্লেট, ম্যানিফেস্ট বা কার পাস নম্বর দিয়ে খুঁজুন।',
+  'waiting': 'অপেক্ষমাণ',
+  'waiting to leave': 'বের হওয়ার অপেক্ষায়',
+  'Select a truck to see its checks.': 'যাচাই দেখতে একটি ট্রাক বাছাই করুন।',
+  'Waiting for a truck': 'ট্রাকের অপেক্ষায়',
 };
 
 export default bn;
