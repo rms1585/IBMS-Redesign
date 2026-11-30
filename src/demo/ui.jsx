@@ -81,13 +81,15 @@ export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, ext
 }
 
 // Bench: context strip, then queue (oldest first, never paginated) | the subject | checks and the action.
-// Three columns: the queue and the checks (with the camera view) keep a fixed width, 340px, or 300px on windows
-// narrower than 1440px such as 1366x768 (product owner, 2026-11-29); the record takes the rest. Columns follow the
-// content area (the `main` container), so three columns start where the record keeps about 270px; below
-// that the checks card moves under queue and record, and on a phone everything stacks.
-const BENCH_TWO = '@container main (min-width: 600px)';
-const BENCH_THREE = '@container main (min-width: 900px)';
+// Three columns from tablet width up (product owner, 2026-11-30): the queue and the checks (with the camera view)
+// are 340px, or 300px on windows narrower than 1440px such as 1366x768 (2026-11-29). Where the content area cannot
+// spare that, the two side columns narrow together so the record in the middle keeps at least 260px. Columns follow
+// the content area (the `main` container), so an open navigation counts. On a phone everything stacks, and the
+// camera view drops below the checks and the action.
+const BENCH_THREE = '@container main (min-width: 600px)';
+export const BENCH_PHONE = '@container main (max-width: 599.95px)';
 const BENCH_SIDE = { '--bench-side': '340px', '@media (max-width: 1439.95px)': { '--bench-side': '300px' } };
+const SIDE_COLUMN = 'min(var(--bench-side), calc((100cqi - 260px - 32px) / 2))';
 export function Bench({ context, queue, center, right }) {
   const t = useT();
   return (
@@ -107,14 +109,13 @@ export function Bench({ context, queue, center, right }) {
       <Box
         sx={{
           display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr)', ...BENCH_SIDE,
-          [BENCH_TWO]: { gridTemplateColumns: 'clamp(220px, 30cqi, 260px) minmax(0,1fr)' },
-          [BENCH_THREE]: { gridTemplateColumns: 'var(--bench-side) minmax(0,1fr) var(--bench-side)' },
+          [BENCH_THREE]: { gridTemplateColumns: `${SIDE_COLUMN} minmax(0,1fr) ${SIDE_COLUMN}` },
         }}
       >
         <Card sx={{ p: 2, minWidth: 0 }}>{queue}</Card>
         {/* A size container, so the hero plate can scale to the card. */}
         <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size' }}>{center}</Card>
-        <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_TWO]: { gridColumn: '1 / -1' }, [BENCH_THREE]: { gridColumn: 'auto', minHeight: 440 } }}>{right}</Card>
+        <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440 } }}>{right}</Card>
       </Box>
     </Stack>
   );
@@ -363,7 +364,8 @@ export function ApprovalRow({ title, approval, action }) {
 export function CameraStill({ lane, read, expected, label = 'Plate read', media }) {
   const match = read && expected ? read === expected : null;
   return (
-    <Box sx={{ mb: 2 }}>
+    // On a phone the camera view drops below the checks and the action, so the action stays near the record.
+    <Box sx={{ mb: 2, [BENCH_PHONE]: { order: 1, mb: 0, mt: 2 } }}>
       {media ?? <DeckCamera lane={lane} />}
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1 }}>
         <Typography variant="caption" color="text.secondary">{label}</Typography>

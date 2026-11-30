@@ -157,8 +157,8 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Workbenches** (Border gate, Inland gate, Weighbridge, Posting, Warehousing): **queue, record and camera/details
   columns stay side by side down to tablet width.** Never move the third column under the record there.
 - **Benches** (`Bench` in `src/demo/ui.jsx`: Border gate, Inland gate, Weighbridge, Posting, Warehousing) size their
-  columns from the content area (`@container main`), so an open navigation counts: three columns from 860px of
-  content (side columns shrink first), queue + record with the checks card below from 600px, stacked below that.
+  columns from the content area (`@container main`), so an open navigation counts: three columns from 600px of
+  content (product owner, 2026-11-30), stacked below that; see "Bench columns" in section 15 for the widths.
   The record card is a size container; its hero plate scales from h3 down to h5 and Facts drop to fewer per row.
   - **Phone exception (user decision 2026-11-25):** when the content area is 600px or narrower the columns stack:
     queue (no longer sticky, list capped at 280px), then record, then camera/details. Three columns cannot fit a phone.
@@ -648,8 +648,10 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
   - The queue column and the checks column (with the camera view) are fixed: 340px, or 300px on windows narrower
     than 1440px. The record in the middle takes the rest. At 1366×768 that is 300 | 363 | 300px, and the camera
     view is 260px wide (it was 229px).
-  - Three columns start at 900px of content (1280×800 with the menu open gives 300 | 277 | 300px). Below that,
-    tablets keep the earlier two-column layout and phones stack.
+  - Since 2026-11-30 (product owner), three columns hold from 600px of content, tablets included. Where the
+    content cannot spare 300px a side, both side columns narrow together so the record keeps at least 260px:
+    1000px window gives 286 | 260 | 286px, iPad portrait (768px) 214 | 260 | 214px. Below 600px (phones) the
+    columns stack, and the camera view drops below the checks and the main action.
   - The weighbridge camera had shrunk on 2026-11-25 (bf76440), when bench columns started following the content
     width. M2 did not ask for that; it asks for the live reading beside a camera view of the deck.
   - The driver mobile field is removed. M2 limits driver data to the name and NID number from the Car Pass. Truck
