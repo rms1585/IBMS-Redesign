@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
@@ -91,10 +91,41 @@ const BENCH_THREE = '@container main (min-width: 600px)';
 export const BENCH_PHONE = '@container main (max-width: 599.95px)';
 const BENCH_SIDE = { '--bench-side': '340px', '@media (max-width: 1439.95px)': { '--bench-side': '300px' } };
 const SIDE_COLUMN = 'min(var(--bench-side), calc((100cqi - 260px - 32px) / 2))';
-export function Bench({ context, queue, center, right }) {
+// With `fill`, the three cards take the window height left below them and scroll inside, so the page itself does not
+// scroll (product owner, 2026-11-30). Only with three columns, and only where that leaves the cards at least 420px;
+// on a phone or a very short window the cards keep their natural height and the page scrolls.
+const FILL_MIN = 420;
+const FILL_GAP = 24;
+const MAIN_BOTTOM_PADDING = 64;
+
+function useFillHeight(on) {
+  const ref = useRef(null);
+  const [height, setHeight] = useState(null);
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!on || !grid) return undefined;
+    const measure = () => {
+      const h = Math.floor(window.innerHeight - (grid.getBoundingClientRect().top + window.scrollY) - FILL_GAP);
+      setHeight(h >= FILL_MIN ? h : null);
+    };
+    measure();
+    // Strips above the bench (outage, keyed values) come and go and move it down or up.
+    const observer = new ResizeObserver(measure);
+    if (grid.parentElement) observer.observe(grid.parentElement);
+    window.addEventListener('resize', measure);
+    return () => { observer.disconnect(); window.removeEventListener('resize', measure); };
+  }, [on]);
+  return [ref, height];
+}
+
+export function Bench({ context, queue, center, right, fill = false }) {
   const t = useT();
+  const [gridRef, height] = useFillHeight(fill);
+  const fixed = fill && height != null;
+  const scroll = fixed ? { [BENCH_THREE]: { height: '100%', overflowY: 'auto', overscrollBehavior: 'contain' } } : null;
   return (
-    <Stack spacing={2}>
+    // The main area's bottom padding is taken back, so the cards end FILL_GAP above the window's edge.
+    <Stack spacing={2} sx={fixed ? { [BENCH_THREE]: { mb: `${FILL_GAP - MAIN_BOTTOM_PADDING}px` } } : null}>
       {context && (
         <Card sx={{ px: 2.5, py: 1.5 }}>
           <Stack direction="row" flexWrap="wrap" columnGap={4} rowGap={1} alignItems="center">
@@ -108,15 +139,19 @@ export function Bench({ context, queue, center, right }) {
         </Card>
       )}
       <Box
+        ref={gridRef}
         sx={{
           display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr)', ...BENCH_SIDE,
-          [BENCH_THREE]: { gridTemplateColumns: `${SIDE_COLUMN} minmax(0,1fr) ${SIDE_COLUMN}` },
+          [BENCH_THREE]: {
+            gridTemplateColumns: `${SIDE_COLUMN} minmax(0,1fr) ${SIDE_COLUMN}`,
+            ...(fixed && { height, alignItems: 'stretch' }),
+          },
         }}
       >
-        <Card sx={{ p: 2, minWidth: 0 }}>{queue}</Card>
+        <Card sx={{ p: 2, minWidth: 0, ...scroll }}>{queue}</Card>
         {/* A size container, so the hero plate can scale to the card. */}
-        <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size' }}>{center}</Card>
-        <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440 } }}>{right}</Card>
+        <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size', ...scroll }}>{center}</Card>
+        <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440, ...(fixed && { minHeight: 0, height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: 0 }) } }}>{right}</Card>
       </Box>
     </Stack>
   );

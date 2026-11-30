@@ -146,6 +146,7 @@ function EntryBench({ tab, onTab, onDone }) {
 
   return (
     <Bench
+      fill
       queue={(
         <>
           <QueueTop tab={tab} onTab={onTab} search={search} onSearch={setSearch} />
@@ -282,6 +283,7 @@ function ExitBench({ tab, onTab, onDone }) {
   const visitNo = v ? p.state.visits.filter((x) => x.plate === v.plate && x.gateIn).length : 1;
   return (
     <Bench
+      fill
       queue={(
         <>
           <QueueTop tab={tab} onTab={onTab} search={search} onSearch={setSearch} />
