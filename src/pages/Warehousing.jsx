@@ -1,22 +1,23 @@
 import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Card, Checkbox, FormControlLabel, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { BlockView } from './VehicleTerminal';
+import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import Auction from './Auction';
 import { initialEquipment } from './Equipment';
 import { usePortRules } from '../demo/portRules';
 import Label from '../components/Label';
-import { PageHeader } from '../components/common';
+import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
-import { importerName, usePort, useStoredState } from '../demo/PortStore';
-import { daysSince, formatBoe, formatDateTime, formatKg } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SourceMarker, StatusPill, useKeyAction } from '../demo/ui';
+import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
+import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
+import { ActionFoot, ApprovalRow, Bench, Checklist, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
 
 const NO_MAP = {};
 const NO_LIST = [];
-const EXCEPTION_KINDS = ['None', 'Shortage', 'Damage'];
 
 // Places inside the port a lot can be shifted to, with the storage rule each follows. A blocked bay takes no cargo.
 const PLACES = [
@@ -29,344 +30,550 @@ const PLACES = [
 
 const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port Labour Association No. 2', 'Benapole Port Labour Association No. 3'];
 
-const toLocalInput = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(0, 16) : '');
-const fromLocalInput = (v) => new Date(`${v}:00+06:00`).toISOString();
 
-function JobTimes({ v, onDone }) {
-  const p = usePort();
-  const { role } = useRole();
-  const canEnter = role.id === 'warehouse-manager' || role.id === 'super-admin' || role.id === 'port-incharge';
-  const [start, setStart] = useState(toLocalInput(v.receipt?.times?.start));
-  const [end, setEnd] = useState(toLocalInput(v.receipt?.times?.end));
-  const bad = start && end && end < start;
-  if (v.receipt?.times && !canEnter) return <Typography variant="body2">Unloading {formatDateTime(v.receipt.times.start)} to {formatDateTime(v.receipt.times.end)} · entered by {v.receipt.times.by}</Typography>;
-  if (!canEnter) return <Typography variant="body2" color="text.secondary">{tr("The warehouse manager enters the start and end times of the unloading. The handheld has no Start or End button.")}</Typography>;
-  return (
-    <Stack spacing={1.5}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <TextField type="datetime-local" label={tr("Unloading started")} value={start} onChange={(e) => setStart(e.target.value)} InputLabelProps={{ shrink: true }} />
-        <TextField type="datetime-local" label={tr("Unloading ended")} value={end} onChange={(e) => setEnd(e.target.value)} InputLabelProps={{ shrink: true }} error={Boolean(bad)} helperText={bad ? 'The end cannot be earlier than the start.' : ' '} />
-      </Box>
-      <Box><Button variant="outlined" disabled={!start || !end || Boolean(bad)} onClick={() => { p.setJobTimes(v.id, fromLocalInput(start), fromLocalInput(end)); onDone('Unloading times entered'); }}>{tr("Enter times")}</Button></Box>
-    </Stack>
-  );
-}
+// Warehouse management (product owner, 2026-12-01): the shed's list has two tabs. Approval needed: postings sent from
+// Posting; the officer sees where each line goes, tags the labour association, picks any equipment and approves.
+// Waiting for unloading: the officer picks the bay, types the start and end times and completes the unloading, which
+// locks the receipt and moves the truck to Warehouse history.
+const TODAY = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+const atToday = (hhmm) => new Date(`${TODAY()}T${hhmm}:00+06:00`).toISOString();
+const hhmmOf = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(11, 16) : '–');
+const validTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const minutes = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
 
-function UnloadingBench({ onDone }) {
-  const p = usePort();
-  const queue = p.state.visits.filter((v) => (v.posting && v.posting.accepted === null) || (v.stage === 'Posted' && !v.receipt?.locked));
-  const [sel, setSel] = useState(queue[0]?.id);
-  const v = queue.find((x) => x.id === sel) ?? queue[0];
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState('');
-  const [counts, setCounts] = useState({});
-  const [exceptions, setExceptions] = useState({});
-  const [, setSavedExceptions] = useStoredState('receiptExceptions', NO_MAP);
-  const lines = v ? p.linesOfVisit(v) : [];
-  const exceptionOf = (l) => exceptions[l.id] ?? { kind: 'None', photo: '', note: '' };
-  const missingPhoto = lines.filter((l) => exceptionOf(l).kind !== 'None' && !exceptionOf(l).photo);
-  const deciding = v && v.posting.accepted === null;
-  const checks = v && !deciding ? [
-    { label: 'Labour association tagged', state: v.receipt?.association ? 'pass' : 'fail', text: v.receipt?.association ?? 'Tag the labour association to the job first.' },
-    { label: 'Each line counted or taken from the declaration', state: 'pass', text: `${lines.length} line${lines.length === 1 ? '' : 's'}` },
-    ...(lines.some((l) => exceptionOf(l).kind !== 'None') ? [{ label: 'Shortage or damage photographed', state: missingPhoto.length ? 'fail' : 'pass', text: missingPhoto.length ? `Add a photo for line ${missingPhoto.map((l) => l.no).join(', ')}.` : 'Photo attached; the agency is told.' }] : []),
-    { label: 'Unloading times', state: 'info', text: v.receipt?.times ? 'Entered by the warehouse manager' : 'The warehouse manager can enter them after the lock.' },
-  ] : [];
-  const lock = useCallback(() => {
-    if (!v || deciding || checks.some((c) => c.state === 'fail')) return;
-    p.lockReceipt(v.id, counts);
-    const recorded = Object.fromEntries(Object.entries(exceptions).filter(([, e]) => e.kind !== 'None'));
-    if (Object.keys(recorded).length) setSavedExceptions((all) => ({ ...all, ...recorded }));
-    onDone(`Receipt of ${v.plate} locked${Object.keys(recorded).length ? ', with shortage or damage recorded' : ''}`);
-    setCounts({}); setExceptions({});
-  }, [v, deciding, checks, counts, exceptions, setSavedExceptions, p, onDone]);
-  useKeyAction('l', lock, Boolean(v) && !deciding);
-  const accept = useCallback(() => {
-    if (!v || !deciding) return;
-    p.decidePosting(v.id, true);
-    onDone('Posting accepted. The agency has the drop point');
-  }, [v, deciding, p, onDone]);
-  useKeyAction('a', accept, Boolean(v) && deciding && !rejecting);
-  const single = lines.length === 1;
-  const diff = v?.weigh ? v.weigh.kg - lines.reduce((s, l) => s + l.declaredKg, 0) : 0;
+// Time typed as four digits: 0930 becomes 09:30; the arrow keys step by five minutes.
+function TimeField({ label, value, onChange, error }) {
+  const step = (d) => { const m = validTime(value) ? minutes(value) : 0; const t = (((m + d) % 1440) + 1440) % 1440; onChange(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); };
   return (
-    <Bench
-      context={[{ label: 'Port', value: 'Benapole' }, { label: 'Shed', value: 'All sheds (demo)' }, { label: 'Arriving', value: queue.length }]}
-      queue={<QueueList title="Proposed to this shed" items={queue} selected={v?.id} onSelect={(id) => { setSel(id); setRejecting(false); setExceptions({}); }} empty={tr("No truck is posted to this shed.")} render={(x) => <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.posting.shed} · {x.posting.accepted === null ? 'Proposal to decide' : 'Accepted, to receive'}</Typography></>} />}
-      center={v ? (
-        <Stack spacing={2.5}>
-          <Plate size="hero">{v.plate}</Plate>
-          <Facts cols={2}>
-            <Fact label={tr("Proposed place")}>{v.posting.shed}</Fact>
-            <Fact label={tr("Weighbridge net")}>{formatKg(v.weigh?.kg)}</Fact>
-            <Fact label={tr("Proposed by")}>{v.posting.proposedBy ?? '–'}</Fact>
-          </Facts>
-          {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
-          {deciding ? (
-            rejecting ? (
-              <Stack spacing={1.5}>
-                <ReasonField value={reason} onChange={setReason} label={tr("Reason for the rejection")} />
-                <Stack direction="row" spacing={1}>
-                  <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => { p.decidePosting(v.id, false, reason.trim()); setRejecting(false); setReason(''); onDone('Posting rejected'); }}>{tr("Reject posting")}</Button>
-                  <Button variant="outlined" color="inherit" onClick={() => setRejecting(false)}>{tr("Cancel")}</Button>
-                </Stack>
-              </Stack>
-            ) : <Box><Button variant="outlined" color="inherit" onClick={() => setRejecting(true)}>{tr("Reject with a reason")}</Button></Box>
-          ) : (
-            <>
-              <SectionTitle>{tr("Labour association")}</SectionTitle>
-              <TextField select label={tr("Tag the labour association to this job")} value={v.receipt?.association ?? ''} onChange={(e) => { p.tagAssociation(v.id, e.target.value); onDone('Labour association tagged and notified'); }} helperText={tr("The association chooses who comes. IBMS never tags individual labourers.")} sx={{ maxWidth: 420 }}>
-                {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-              </TextField>
-              <SectionTitle>{tr("Receipt per line")}</SectionTitle>
-              {lines.map((l) => {
-                const c = counts[l.id] ?? { packages: l.packages, counted: true };
-                const receiptKg = single ? Math.max(l.declaredKg, v.weigh?.kg ?? 0) : l.declaredKg;
-                return (
-                  <Card key={l.id} variant="outlined" sx={{ p: 2 }}>
-                    <Typography variant="subtitle2">Line {l.no}: {l.goods} · {importerName(l.importer)}</Typography>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} sx={{ mt: 1.5 }}>
-                      <TextField size="small" type="number" label={tr("Packages counted")} value={c.packages} disabled={!c.counted} onChange={(e) => setCounts({ ...counts, [l.id]: { ...c, packages: Number(e.target.value) } })} sx={{ width: 180 }} />
-                      <FormControlLabel control={<Checkbox checked={!c.counted} onChange={(e) => setCounts({ ...counts, [l.id]: { packages: l.packages, counted: !e.target.checked } })} />} label={tr("Taken from the declaration")} />
-                      {!c.counted && <SourceMarker source="Declared" />}
-                    </Stack>
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Receipt weight {formatKg(receiptKg)}: {single ? 'the higher of the declared weight and the weighbridge net.' : 'this line\'s own declared weight.'}</Typography>
-                    <LineException value={exceptionOf(l)} onChange={(e) => setExceptions({ ...exceptions, [l.id]: e })} />
-                  </Card>
-                );
-              })}
-              {!single && diff !== 0 && <Alert severity="warning">The truck weighed {formatKg(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than its lines declare. The difference is flagged on the truck and never spread over the lines; each importer pays on its own line's weight.</Alert>}
-              <EquipmentRequisition v={v} onDone={onDone} />
-              <SectionTitle>{tr("Job times")}</SectionTitle>
-              <JobTimes v={v} onDone={onDone} />
-            </>
-          )}
-        </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tr("Nothing to receive.")}</Typography>}
-      right={v ? (
-        deciding ? (
-          <>
-            <Checklist checks={[{ label: 'Free space confirmed by posting', state: 'pass', text: v.posting.shed }]} />
-            <ActionFoot label={tr("Accept posting")} keyHint="A" onClick={accept} />
-          </>
-        ) : (<><Checklist checks={checks} /><ActionFoot checks={checks} label={tr("Lock receipt")} keyHint="L" onClick={lock} /></>)
-      ) : null}
+    <TextField
+      size="small"
+      label={label}
+      required
+      placeholder="hh:mm"
+      value={value}
+      error={Boolean(error)}
+      helperText={error || ' '}
+      inputProps={{ inputMode: 'numeric', 'aria-label': label }}
+      onChange={(e) => { let d = e.target.value.replace(/\D/g, '').slice(0, 4); if (d.length >= 3) d = `${d.slice(0, 2)}:${d.slice(2)}`; onChange(d); }}
+      onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); step(e.key === 'ArrowUp' ? 5 : -5); } }}
     />
   );
 }
 
-function LoadingBench({ onDone }) {
+function Tile({ label, value }) {
+  return (
+    <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+      <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
+      <Typography variant="subtitle1">{value}</Typography>
+    </Box>
+  );
+}
+
+// Blocks inside every shed or yard where a truck unloads (product owner, 2026-12-01).
+const PLACE_BLOCKS = [{ code: 'A', rows: 3, cols: 8 }, { code: 'B', rows: 3, cols: 8 }];
+
+// What Posting decided for the truck: the facts it was posted on and where each line goes. With `slots`, each line card
+// opens on its place's blocks so a slot is chosen inside the card (Waiting for unloading).
+function PostedTruck({ v, slots }) {
   const p = usePort();
-  const queue = p.state.deliveryRequests.flatMap((d) => d.slots.map((s, i) => ({ d, s, i, id: `${d.id}-${i}` }))).filter((x) => x.s.enteredAt && !x.s.load);
-  const [sel, setSel] = useState(queue[0]?.id);
-  const item = queue.find((x) => x.id === sel) ?? queue[0];
-  const [kg, setKg] = useState('');
-  const b = item && p.boe(item.d.boe);
-  const lockedOnDr = item ? item.d.slots.reduce((s, x) => s + (x.load?.kg ?? 0), 0) : 0;
-  const drLeft = item ? item.d.kg - lockedOnDr : 0;
-  const balance = b ? p.releasedBalance(b) - p.inFlightKg(b) : 0;
-  const holds = b ? [...p.holdsOnBoe(b), ...p.holdsOnPlate(item.s.plate)] : [];
-  const n = Number(kg);
-  const checks = item ? [
-    { label: 'Entry Pass scanned', state: 'pass', text: item.s.entryPass },
-    { label: 'Paid Delivery Request', state: p.bill(item.d.bill).status === 'Paid' ? 'pass' : 'fail', text: item.d.id },
-    { label: 'No hold on the goods', state: holds.length ? 'fail' : 'pass', text: holds.length ? `${holds[0].body} hold: ${holds[0].reason}` : 'None open.' },
-    { label: 'Within the request and the released balance', state: !n ? 'info' : n <= Math.min(drLeft, balance) ? 'pass' : 'fail', text: `Up to ${formatKg(Math.min(drLeft, balance))} on this truck.` },
-  ] : [];
-  const lockLoad = useCallback(() => {
-    if (!item || !n || checks.some((c) => c.state === 'fail')) return;
-    p.lockLoad(item.d.id, item.i, n);
-    onDone(`Load locked on ${item.s.plate}. Exit Pass prepared and approved by the shed`);
-    setKg('');
-  }, [item, n, checks, p, onDone]);
-  const changes = p.state.truckChanges.filter((tc) => !tc.done && !tc.shed);
+  const lines = p.linesOfVisit(v);
+  const placeOf = (l) => v.posting.lineSheds?.[l.id] ?? v.posting.shed;
   return (
     <>
-      <Bench
-        context={[{ label: 'Port', value: 'Benapole' }, { label: 'Local trucks to load', value: queue.length }]}
-        queue={<QueueList title="Local trucks inside" items={queue} selected={item?.id} onSelect={setSel} empty={tr("No local truck is waiting to load. Trucks appear once admitted at the inland gate on an Entry Pass.")} render={(x) => <><Plate>{x.s.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.s.entryPass}</Typography></>} />}
-        center={item ? (
-          <Stack spacing={2.5}>
-            <Plate size="hero">{item.s.plate}</Plate>
-            <Facts cols={2}>
-              <Fact label={tr("Delivery Request")}>{item.d.id}</Fact>
-              <Fact label={tr("Bill of Entry")}><Id>{formatBoe(b)}</Id></Fact>
-              <Fact label={tr("Left on the request")}>{formatKg(drLeft)}</Fact>
-            </Facts>
-            <TextField type="number" label={tr("Quantity loaded (kg)")} value={kg} onChange={(e) => setKg(e.target.value)} sx={{ maxWidth: 260 }} />
-            <Typography variant="body2" color="text.secondary">{tr("Locking the load approves the Exit Pass for these goods as shed in-charge. The Customs Assistant Revenue Officer co-approves it in the Customs workspace.")}</Typography>
-          </Stack>
-        ) : <Typography variant="body2" color="text.secondary">{tr("No truck selected.")}</Typography>}
-        right={item ? (<><Checklist checks={checks} /><ActionFoot checks={checks} label={tr("Lock load")} keyHint="L" onClick={lockLoad} disabled={!n} /></>) : null}
-      />
-      {changes.length > 0 && (
-        <Card sx={{ p: 3, mt: 3 }}>
-          <SectionTitle>{tr("Truck changes waiting for the shed in-charge")}</SectionTitle>
-          {changes.map((tc) => (
-            <Box key={tc.id} sx={{ mb: 2 }}>
-              <Typography variant="body2">{tc.pass}: {tc.from} to {tc.to}. {tc.reason} (proposed by {tc.proposedBy})</Typography>
-              <ApprovalRow title="Shed in-charge" approval={tc.shed} action={<Button size="small" variant="contained" onClick={() => { p.approveTruckChange(tc.id, 'shed'); onDone('Truck change approved'); }}>{tr("Approve truck change")}</Button>} />
-            </Box>
-          ))}
-        </Card>
-      )}
+      <Box>
+        <Plate size="hero">{v.plate}</Plate>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ')} · {agencyName(v.enteredBy)}</Typography>
+      </Box>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+        <Tile label="Space needed" value={`${billableTonnes(v.weigh?.kg ?? 0)} t`} />
+        <Tile label="Weighed" value={formatKg(v.weigh?.kg)} />
+        <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
+      </Box>
+      {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
+      <Box>
+        <Typography variant="subtitle1">{tr('Where each line goes')} <Typography component="span" variant="body2" color="text.secondary">· {tr('from Posting')}</Typography></Typography>
+        <Stack spacing={1} sx={{ mt: 1 }}>
+          {lines.map((l) => {
+            const place = placeOf(l);
+            const chosen = slots?.value[l.id];
+            const open = slots?.open === l.id;
+            return (
+              <Box key={l.id} sx={{ border: 1, borderColor: open ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' }}>
+                <Box
+                  component={slots ? ButtonBase : 'div'}
+                  onClick={slots ? () => slots.setOpen(open ? null : l.id) : undefined}
+                  aria-expanded={slots ? open : undefined}
+                  sx={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1.5, py: 1.25 }}
+                >
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                    <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {formatKg(l.declaredKg)} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
+                  </Box>
+                  {slots ? (
+                    <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0, px: 1, py: 0.5, borderRadius: 1, border: 1, borderColor: chosen ? 'primary.main' : 'divider', bgcolor: chosen ? 'primary.lighter' : 'transparent', color: chosen ? 'primary.dark' : 'text.primary', typography: 'body2' }}>
+                      {chosen && <CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
+                      <span>{place} · {chosen ? `${tr('Block')} ${chosen.split('-')[0]} · ${chosen.split('-')[1]}` : tr('choose a slot')}</span>
+                      <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none' }} />
+                    </Stack>
+                  ) : <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>→ {place}</Typography>}
+                </Box>
+                {open && (
+                  <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
+                    {PLACE_BLOCKS.map((b) => (
+                      <BlockView
+                        key={b.code}
+                        block={{ ...b, use: place }}
+                        vehicle={{ use: place }}
+                        assigned={slots.takenFor(l, place)}
+                        selected={chosen}
+                        onSelect={(code) => { slots.onPick(l.id, code); slots.setOpen(null); }}
+                      />
+                    ))}
+                  </Stack>
+                )}
+              </Box>
+            );
+          })}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('Proposed by')} {v.posting.proposedBy ?? '–'}{v.posting.at ? ` · ${formatDateTime(v.posting.at)}` : ''}</Typography>
+      </Box>
     </>
   );
 }
 
-function Custody({ onDone }) {
+function WarehouseBench({ onDone }) {
   const p = usePort();
-  const [shifts, setShifts] = useStoredState('cargoShifts', NO_LIST);
-  const [exceptions] = useStoredState('receiptExceptions', NO_MAP);
-  const [shifting, setShifting] = useState(null);
-  // Aging limits come from Port setup > Rules and limits.
-  const [rules] = usePortRules();
-  const flagAt = Number(rules.agingFlag);
-  const referAt = Number(rules.agingRefer);
-  const placeOf = (r) => [...shifts].reverse().find((x) => x.line === r.l.id)?.to ?? r.v.posting?.shed;
-  const lots = p.state.visits.filter((v) => v.receipt?.locked).flatMap((v) => p.linesOfVisit(v).map((l) => ({ v, l, b: p.boeOfLine(l.id) }))).filter(({ b }) => !b?.closed);
+  const [machines] = useStoredState('equipmentCategories', initialEquipment);
+  const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
+  // Two kinds of truck in each list (product owner, 2026-12-01): foreign trucks posted here to unload, and inland trucks
+  // the C&F agency put on a delivery request to load released goods out.
+  const foreign = (approved) => p.state.visits
+    .filter((v) => v.posting && v.stage !== 'Exited' && (approved ? v.posting.accepted && !v.receipt?.locked : v.posting.accepted === null))
+    .map((v) => ({ id: v.id, kind: 'foreign', plate: v.plate, v }));
+  const inland = (approved) => {
+    const parts = p.state.deliveryRequests.filter((d) => !d.closed).flatMap((d) => (d.slots ?? [])
+      .map((sl, i) => ({ d, i, sl }))
+      .filter((x) => x.sl.plate && !x.sl.load && Boolean(x.sl.wh?.approved) === approved));
+    const byPlate = new Map();
+    for (const part of parts) byPlate.set(part.sl.plate, [...(byPlate.get(part.sl.plate) ?? []), part]);
+    return [...byPlate].map(([plate, ps]) => ({ id: `inland:${plate}`, kind: 'inland', plate, parts: ps }));
+  };
+  const [tab, setTab] = useState('approve');
+  const groups = tab === 'approve' ? [foreign(false), inland(false)] : [foreign(true), inland(true)];
+  const items = [...groups[0], ...groups[1]];
+  const [selBy, setSelBy] = useState({});
+  const item = items.find((x) => x.id === selBy[tab]) ?? items[0];
+  const v = item?.kind === 'foreign' ? item.v : null;
+  const inl = item?.kind === 'inland' ? item : null;
+  // Per-truck form state, so switching trucks keeps what was entered.
+  const [forms, setForms] = useState({});
+  const f = v ? forms[v.id] ?? { association: v.receipt?.association ?? '', equipment: [], slots: {}, start: '', end: '' } : null;
+  const [openLine, setOpenLine] = useState(null);
+  const setF = (patch) => setForms((all) => ({ ...all, [v.id]: { ...f, ...patch } }));
+  const vLines = v ? p.linesOfVisit(v) : NO_LIST;
+  // Slots in a place already used by another truck being unloaded, or by this truck's other line.
+  const takenFor = (line, place) => {
+    const out = {};
+    for (const x of p.state.visits) {
+      if (x.id === v.id || x.receipt?.locked) continue;
+      for (const s of Object.values(x.receipt?.lineSlots ?? {})) if (s.place === place) out[s.slot] = `Occupied by ${x.plate}`;
+    }
+    for (const o of vLines) if (o.id !== line.id && (v.posting.lineSheds?.[o.id] ?? v.posting.shed) === place && f.slots[o.id]) out[f.slots[o.id]] = `Taken by ${o.goods.split(',')[0]}`;
+    return out;
+  };
+
+  const approve = useCallback(() => {
+    if (!v || tab !== 'approve' || !f.association) return;
+    p.decidePosting(v.id, true);
+    p.tagAssociation(v.id, f.association);
+    if (f.equipment.length) setRequisitions((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), ...f.equipment.map((code) => ({ code, name: machines.find((m) => m.code === code)?.name ?? code, at: new Date().toISOString() }))] }));
+    onDone(`${v.plate} approved. It moved to Waiting for unloading`);
+  }, [v, tab, f, p, machines, setRequisitions, onDone]);
+
+  const timeError = f && validTime(f.start) && validTime(f.end) && minutes(f.end) <= minutes(f.start) ? 'The end time must be after the start time.' : '';
+  const missingSlot = vLines.filter((l) => !f?.slots[l.id]);
+  const unloadBlocker = !f ? null : missingSlot.length ? `Choose a slot for ${missingSlot.map((l) => l.goods.split(',')[0]).join(' and ')}.` : !validTime(f.start) || !validTime(f.end) ? 'Enter the start and end times as hh:mm.' : timeError || null;
+  const complete = useCallback(() => {
+    if (!v || tab !== 'unload' || unloadBlocker) return;
+    const lineSlots = Object.fromEntries(vLines.map((l) => [l.id, { place: v.posting.lineSheds?.[l.id] ?? v.posting.shed, slot: f.slots[l.id] }]));
+    p.setUnloadSlot(v.id, Object.values(lineSlots).map((s) => `${s.place} · ${s.slot}`).join(', '), lineSlots);
+    p.setJobTimes(v.id, atToday(f.start), atToday(f.end));
+    p.lockReceipt(v.id, {});
+    onDone(`${v.plate} unloaded. It is now in Warehouse history`);
+  }, [v, tab, unloadBlocker, f, vLines, p, onDone]);
+
+  const chosen = v ? requisitions[v.id] ?? NO_LIST : NO_LIST;
   return (
-    <Stack spacing={3}>
-    <Card sx={{ p: 3 }}>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Aging limits at this port: flagged at {flagAt} days, referred to the port in-charge at {referAt} days (Port setup).</Typography>
-      <ResponsiveTable
-        rowKey={(r) => r.l.id}
-        rows={lots}
-        empty={tr("No cargo in custody.")}
-        columns={[
-          { label: 'Line', render: (r) => <Id>{r.l.id}</Id> },
-          { label: 'Goods', render: (r) => r.l.goods },
-          { label: 'Place', render: (r) => <>{placeOf(r)}{exceptions[r.l.id] && <Typography variant="caption" color="warning.text" component="div">{exceptions[r.l.id].kind} recorded at receipt</Typography>}</> },
-          { label: 'In custody', align: 'right', render: (r) => formatKg(r.v.receipt.lines[r.l.id].receiptKg - (r.b?.deliveredKg ?? 0)) },
-          { label: 'Storage', align: 'right', priority: 'low', render: (r) => `${daysSince(r.v.receipt.at)} days` },
-          { label: 'Aging', priority: 'low', render: (r) => <AgingFlag days={daysSince(r.v.receipt.at)} flagAt={flagAt} referAt={referAt} /> },
-          { label: 'Status', render: (r) => { const h = p.holdsOnManifest(r.l.manifest); return <StatusPill word={h.length ? 'Customs hold' : r.b?.release ? 'Released' : 'Awaiting Customs'} />; } },
-          { label: '', align: 'right', render: (r) => <Button size="small" variant="outlined" color="inherit" onClick={() => setShifting(r)}>{tr("Shift")}</Button> },
-        ]}
-      />
-    </Card>
-    {shifting && <ShiftForm r={shifting} from={placeOf(shifting)} onCancel={() => setShifting(null)} onShift={(shift) => { setShifts((all) => [...all, shift]); setShifting(null); onDone(`Line ${shifting.l.no} shifted to ${shift.to}`); }} />}
-    {shifts.length > 0 && (
-      <Card sx={{ p: 3 }}>
-        <SectionTitle>{tr("Shifts inside the port")}</SectionTitle>
-        <ResponsiveTable rowKey={(x) => x.id} rows={[...shifts].reverse()} columns={[
-          { label: 'Line', render: (x) => <Id>{x.line}</Id> },
-          { label: 'From → to', render: (x) => `${x.from} → ${x.to}` },
-          { label: 'Lifts', align: 'right', render: (x) => x.lifts },
-          { label: 'Reason', render: (x) => <>{x.reason}{x.approval && <Typography variant="caption" color="text.secondary" component="div">Supervisor approved: {x.approval}</Typography>}</> },
-          { label: 'Owner', priority: 'low', render: (x) => x.owner },
-          { label: 'When', priority: 'low', render: (x) => formatDateTime(x.at) },
-        ]} />
-      </Card>
-    )}
+    <Bench
+      queue={(
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle2">{tr('Proposed to this shed')}</Typography>
+          <ToggleButtonGroup exclusive fullWidth size="small" value={tab} onChange={(_, t) => t && setTab(t)} aria-label={tr('Proposed to this shed')}>
+            <ToggleButton value="approve" sx={{ px: 0.5 }}>{tr('Approval needed')}</ToggleButton>
+            <ToggleButton value="unload" sx={{ px: 0.5 }}>{tr('Waiting for unloading')}</ToggleButton>
+          </ToggleButtonGroup>
+          {items.length === 0 && <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting to unload or load.')}</Typography>}
+          {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (
+            <Box key={title}>
+              {/* Only the tag; no explanatory text beside it (product owner, 2026-12-01). */}
+              <Box sx={{ mb: 0.75, mt: 0.5 }}>
+                <Label color={title === 'Foreign trucks' ? 'success' : 'warning'}>{tr(title)}</Label>
+              </Box>
+              <QueueList
+                title={title}
+                noHeader
+                items={list}
+                selected={item?.id}
+                onSelect={(id) => setSelBy((m) => ({ ...m, [tab]: id }))}
+                render={(x) => (x.kind === 'foreign'
+                  ? <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{p.linesOfVisit(x.v).length} {p.linesOfVisit(x.v).length === 1 ? tr('line') : tr('lines')} · {x.v.posting.shed} · {tab === 'approve' ? tr('Proposal to decide') : tr('Approved, to unload')}</Typography></>
+                  : <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.parts.length} {x.parts.length === 1 ? tr('manifest') : tr('manifests')} · {agencyName(x.parts[0].d.agency)} · {tab === 'approve' ? tr('Approval to decide') : tr('Approved, to load')}</Typography></>)}
+              />
+            </Box>
+          ))}
+        </Stack>
+      )}
+      center={v ? (
+        <Stack spacing={2.5}>
+          <PostedTruck v={v} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
+          {tab === 'approve' ? (
+            <>
+              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
+                {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+              </TextField>
+              <Box>
+                <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setF({ equipment: [...f.equipment, e.target.value] })} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')} SelectProps={{ displayEmpty: false }}>
+                  {machines.filter((m) => !f.equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
+                </TextField>
+                {f.equipment.length > 0 && (
+                  <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+                    {f.equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setF({ equipment: f.equipment.filter((c) => c !== code) })} />)}
+                  </Stack>
+                )}
+              </Box>
+              <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
+            </>
+          ) : (
+            <>
+              <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+                {[
+                  ['Labour association', v.receipt?.association ?? '–'],
+                  ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
+                  ['Approved by', v.posting.by ?? '–'],
+                ].map(([k, val], i, arr) => (
+                  <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+                    <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
+                    <Typography variant="body2" sx={{ textAlign: 'right' }}>{val}</Typography>
+                  </Stack>
+                ))}
+              </Box>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+                <TimeField label={tr('Unloading started')} value={f.start} onChange={(start) => setF({ start })} />
+                <TimeField label={tr('Unloading ended')} value={f.end} onChange={(end) => setF({ end })} error={timeError} />
+              </Box>
+              <ActionFoot label={tr('Unloading completed')} onClick={complete} disabled={Boolean(unloadBlocker)} extraBlocker={unloadBlocker ? { label: tr('Not yet'), text: tr(unloadBlocker) } : undefined} />
+            </>
+          )}
+        </Stack>
+      ) : inl ? <InlandTruck key={inl.id} item={inl} tab={tab} onDone={onDone} /> : <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting to unload or load.')}</Typography>}
+    />
+  );
+}
+
+// An inland (Bangladeshi) truck the C&F agency assigned to one or more manifests through delivery requests (product
+// owner, 2026-12-01). The panel shows, per manifest, what it is, who sent it, whose goods, which truck unloaded them and
+// how much this truck loads, so the officer can size the labour and the equipment. Approval: labour association and
+// equipment for the truck. Waiting: a bay per manifest's place, the typed times, then Loading completed locks every load
+// and prepares the Exit Passes.
+function InlandTruck({ item, tab, onDone }) {
+  const p = usePort();
+  const [machines] = useStoredState('equipmentCategories', initialEquipment);
+  const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
+  const parts = item.parts.map(({ d, i, sl }) => {
+    const boe = p.state.boes.find((x) => x.id === d.boe);
+    const m = boe && p.manifest(boe.manifest);
+    const lines = boe && m ? m.lines.filter((l) => (boe.lines ?? []).includes(l.id)) : NO_LIST;
+    const origin = boe && p.state.visits.find((v) => v.manifests.includes(boe.manifest));
+    const place = (lines[0] && origin?.posting?.lineSheds?.[lines[0].id]) ?? origin?.posting?.shed ?? 'Shed 12';
+    const shareKg = Math.round(d.kg / Math.max(1, d.ceiling ?? d.slots.length));
+    const declared = lines.reduce((n, l) => n + l.declaredKg, 0) || 1;
+    return { key: `${d.id}#${i}`, d, i, sl, boe, m, lines, origin, place, shareKg, packagesOf: (l) => Math.round((l.packages ?? 0) * (shareKg / declared)) };
+  });
+  const totalKg = parts.reduce((n, x) => n + x.shareKg, 0);
+  const first = parts[0];
+  const [association, setAssociation] = useState('');
+  const [equipment, setEquipment] = useState([]);
+  const [slots, setSlots] = useState({});
+  const [open, setOpen] = useState(null);
+  const [start, setStart] = useState('');
+  const [end, setEnd] = useState('');
+  const chosen = requisitions[item.id] ?? NO_LIST;
+  // Bays in a place already used by a truck being unloaded or loaded now, or by this truck's other manifest.
+  const takenFor = (part) => {
+    const out = {};
+    for (const x of p.state.visits) if (!x.receipt?.locked) for (const s2 of Object.values(x.receipt?.lineSlots ?? {})) if (s2.place === part.place) out[s2.slot] = `Occupied by ${x.plate}`;
+    for (const dr of p.state.deliveryRequests) (dr.slots ?? []).forEach((s2, j) => { if (s2.wh?.slot && !s2.load && s2.wh.place === part.place && s2.plate !== item.plate) out[s2.wh.slot] = `Occupied by ${s2.plate}`; });
+    for (const o of parts) if (o.key !== part.key && o.place === part.place && slots[o.key]) out[slots[o.key]] = `Taken by manifest ${o.m?.id ?? ''}`;
+    return out;
+  };
+
+  const approve = () => {
+    if (!association) return;
+    for (const x of parts) p.approveLoadingTruck(x.d.id, x.i, association);
+    if (equipment.length) setRequisitions((all) => ({ ...all, [item.id]: [...(all[item.id] ?? []), ...equipment.map((code) => ({ code, name: machines.find((m) => m.code === code)?.name ?? code, at: new Date().toISOString() }))] }));
+    onDone(`${item.plate} approved. It moved to Waiting for unloading`);
+  };
+  const timeError = validTime(start) && validTime(end) && minutes(end) <= minutes(start) ? 'The end time must be after the start time.' : '';
+  const missing = parts.filter((x) => !slots[x.key]);
+  const blocker = missing.length ? `Choose a slot for manifest ${missing.map((x) => x.m?.id ?? x.d.id).join(' and ')}.` : !validTime(start) || !validTime(end) ? 'Enter the start and end times as hh:mm.' : timeError || null;
+  const complete = () => {
+    if (blocker) return;
+    for (const x of parts) {
+      p.setLoadingJob(x.d.id, x.i, x.place, slots[x.key], atToday(start), atToday(end));
+      p.lockLoad(x.d.id, x.i, x.shareKg);
+    }
+    onDone(`${item.plate} loaded. It is now in Warehouse history`);
+  };
+  const row = (k, v) => (
+    <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.5 }}>
+      <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
+      <Typography variant="body2" sx={{ textAlign: 'right' }}>{v}</Typography>
     </Stack>
   );
-}
-
-function AgingFlag({ days, flagAt, referAt }) {
-  if (days >= referAt) return <Label color="error">{days} days · refer</Label>;
-  if (days >= flagAt) return <Label color="warning">{days} days · flagged</Label>;
-  return <Label>{days} days</Label>;
-}
-
-// A shift records each lift, the reason and the owner. A blocked bay is refused outright; a bay whose storage rule
-// does not take the goods needs the supervisor's approval (Annex 7.6, Table 51).
-function ShiftForm({ r, from, onCancel, onShift }) {
-  const { role } = useRole();
-  const [to, setTo] = useState('');
-  const [lifts, setLifts] = useState('');
-  const [reason, setReason] = useState('');
-  const [approval, setApproval] = useState('');
-  const place = PLACES.find((x) => x.id === to);
-  const breaksRule = place && !place.blocked && place.takes !== r.l.category;
-  const why = !place ? 'Choose where the goods go.' : place.blocked ? `${place.id} is blocked: ${place.blocked}. It takes no cargo.` : !Number(lifts) ? 'Enter the number of lifts.' : !reason.trim() ? 'Give the reason for the shift.' : breaksRule && !approval.trim() ? `${place.id} takes ${place.takes} goods, not ${r.l.category}. The supervisor must approve.` : '';
   return (
-    <Card sx={{ p: 3 }}>
-      <SectionTitle>Shift line {r.l.no}: {r.l.goods}</SectionTitle>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Now in {from}. Owner: {importerName(r.l.importer)}.</Typography>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '2fr 1fr' } }}>
-        <TextField select label={tr("Shift to")} value={to} onChange={(e) => setTo(e.target.value)}>
-          {PLACES.filter((x) => x.id !== from).map((x) => <MenuItem key={x.id} value={x.id}>{x.id} · {x.blocked ? `blocked: ${x.blocked}` : `takes ${x.takes}`}</MenuItem>)}
-        </TextField>
-        <TextField label={tr("Lifts")} inputMode="numeric" value={lifts} onChange={(e) => setLifts(e.target.value.replace(/\D/g, ''))} />
+    <Stack spacing={2.5}>
+      <Box>
+        <Plate size="hero">{item.plate}</Plate>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{tr('Bangladeshi truck')} · {agencyName(first.d.agency)} · {parts.length} {parts.length === 1 ? tr('manifest') : tr('manifests')}</Typography>
       </Box>
-      <Stack spacing={2} sx={{ mt: 2 }}>
-        <ReasonField value={reason} onChange={setReason} />
-        {breaksRule && <ReasonField label={tr("Supervisor's approval")} value={approval} onChange={setApproval} helper="The supervisor approves the storage-rule exception; it is logged with their name." />}
-      </Stack>
-      <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center" sx={{ mt: 2 }}>
-        {why && <Typography variant="caption" color={place?.blocked ? 'error.text' : 'text.secondary'} role="status" sx={{ flex: 1 }}>{tr(why)}</Typography>}
-        <Button variant="outlined" color="inherit" onClick={onCancel}>{tr("Cancel")}</Button>
-        <Button variant="contained" disabled={Boolean(why)} onClick={() => onShift({ id: `SH-${Date.now()}`, line: r.l.id, from, to, lifts: Number(lifts), reason: reason.trim(), approval: breaksRule ? approval.trim() : '', owner: importerName(r.l.importer), by: role.person, at: new Date().toISOString() })}>{tr("Record the shift")}</Button>
-      </Stack>
-    </Card>
-  );
-}
-
-// Shortage or damage at receipt needs a photo; the agency is told (Annex 7.6).
-function LineException({ value, onChange }) {
-  return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} sx={{ mt: 1.5 }}>
-      <TextField select size="small" label={tr("Shortage or damage")} value={value.kind} onChange={(e) => onChange({ ...value, kind: e.target.value })} sx={{ width: 200 }}>
-        {EXCEPTION_KINDS.map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}
-      </TextField>
-      {value.kind !== 'None' && (
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+        <Tile label="To load" value={formatKg(totalKg)} />
+        <Tile label="Bill of Entry" value={parts.length === 1 ? (first.boe ? formatBoe(first.boe) : '–') : `${parts.length} ${tr('Bills of Entry')}`} />
+        <Tile label="Goods unloaded by" value={[...new Set(parts.map((x) => x.origin?.plate).filter(Boolean))].join(', ') || '–'} />
+      </Box>
+      <Box>
+        <Typography variant="subtitle1">{tr(parts.length === 1 ? 'Manifest on this truck' : 'Manifests on this truck')}</Typography>
+        <Stack spacing={1.5} sx={{ mt: 1 }}>
+          {parts.map((x) => {
+            const isOpen = open === x.key;
+            const slot = slots[x.key];
+            return (
+              <Box key={x.key} sx={{ border: 1, borderColor: isOpen ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' }}>
+                <Box sx={{ px: 1.5, pt: 1.25, pb: 1 }}>
+                  <Typography variant="subtitle2">{tr('Manifest')} {x.m?.id ?? '–'}</Typography>
+                  {/* The LC and Bill of Entry sit in the list with the rest, not beside the title (2026-12-01). */}
+                  <Box sx={{ mt: 0.75, borderTop: '1px dashed', borderColor: 'divider', pt: 0.5 }}>
+                    {row('LC number', x.m?.alias ?? '–')}
+                    {row('Bill of Entry', x.boe ? formatBoe(x.boe) : '–')}
+                    {row('Sent by', x.m?.exporter ?? '–')}
+                    {row('Importer', x.boe ? importerName(x.boe.importer) : '–')}
+                    {row('Unloaded by', x.origin ? `${x.origin.plate}${x.origin.receipt?.at ? ` · ${formatDateTime(x.origin.receipt.at)}` : ''}` : '–')}
+                    {row('Delivery request', `${x.d.id} · ${formatDateTime(x.d.raisedAt)}`)}
+                  </Box>
+                  <Stack spacing={0.75} sx={{ mt: 1 }}>
+                    {x.lines.map((l) => (
+                      <Box key={l.id} sx={{ px: 1.25, py: 1, borderRadius: 1, bgcolor: 'action.hover' }}>
+                        <Stack direction="row" justifyContent="space-between" spacing={2}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatKg(x.shareKg)}</Typography>
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary">{l.category} · {x.packagesOf(l).toLocaleString('en-US')} {tr('packages')} {tr('of')} {(l.packages ?? 0).toLocaleString('en-US')} · {tr('declared')} {formatKg(l.declaredKg)}</Typography>
+                      </Box>
+                    ))}
+                  </Stack>
+                </Box>
+                <Box
+                  component={tab === 'unload' ? ButtonBase : 'div'}
+                  onClick={tab === 'unload' ? () => setOpen(isOpen ? null : x.key) : undefined}
+                  aria-expanded={tab === 'unload' ? isOpen : undefined}
+                  sx={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }}
+                >
+                  <Typography variant="body2" color="text.secondary">{tr('Loads from')}</Typography>
+                  {tab === 'unload' ? (
+                    <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0, px: 1, py: 0.5, borderRadius: 1, border: 1, borderColor: slot ? 'primary.main' : 'divider', bgcolor: slot ? 'primary.lighter' : 'transparent', color: slot ? 'primary.dark' : 'text.primary', typography: 'body2' }}>
+                      {slot && <CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
+                      <span>{x.place} · {slot ? `${tr('Block')} ${slot.split('-')[0]} · ${slot.split('-')[1]}` : tr('choose a slot')}</span>
+                      <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, transition: 'transform 150ms', transform: isOpen ? 'rotate(180deg)' : 'none' }} />
+                    </Stack>
+                  ) : <Typography variant="body2" sx={{ fontWeight: 600 }}>{x.place}</Typography>}
+                </Box>
+                {isOpen && (
+                  <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
+                    {PLACE_BLOCKS.map((b) => <BlockView key={b.code} block={{ ...b, use: x.place }} vehicle={{ use: x.place }} assigned={takenFor(x)} selected={slot} onSelect={(code) => { setSlots((all) => ({ ...all, [x.key]: code })); setOpen(null); }} />)}
+                  </Stack>
+                )}
+              </Box>
+            );
+          })}
+        </Stack>
+      </Box>
+      {tab === 'approve' ? (
         <>
-          <Button component="label" size="small" variant="outlined" color="inherit">
-            {value.photo ? 'Replace photo' : 'Add photo'}
-            <input hidden type="file" accept="image/*" capture="environment" onChange={(e) => { const f = e.target.files?.[0]; if (f) onChange({ ...value, photo: f.name }); e.target.value = ''; }} />
-          </Button>
-          <Typography variant="caption" color={value.photo ? 'text.secondary' : 'error.text'}>{value.photo || 'A photo is required'}</Typography>
+          <TextField select label={tr('Labour association')} required value={association} onChange={(e) => setAssociation(e.target.value)} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
+            {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+          </TextField>
+          <Box>
+            <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setEquipment([...equipment, e.target.value])} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')}>
+              {machines.filter((m) => !equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
+            </TextField>
+            {equipment.length > 0 && (
+              <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
+                {equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setEquipment(equipment.filter((c) => c !== code))} />)}
+              </Stack>
+            )}
+          </Box>
+          <ActionFoot label={tr('Approve')} onClick={approve} disabled={!association} extraBlocker={association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
+        </>
+      ) : (
+        <>
+          <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+            {[
+              ['Labour association', first.sl.wh?.association ?? '–'],
+              ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
+              ['Approved by', first.sl.wh?.by ?? '–'],
+            ].map(([k, val], j, arr) => (
+              <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: j < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+                <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
+                <Typography variant="body2" sx={{ textAlign: 'right' }}>{val}</Typography>
+              </Stack>
+            ))}
+          </Box>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+            <TimeField label={tr('Loading started')} value={start} onChange={setStart} />
+            <TimeField label={tr('Loading ended')} value={end} onChange={setEnd} error={timeError} />
+          </Box>
+          <ActionFoot label={tr('Loading completed')} onClick={complete} disabled={Boolean(blocker)} extraBlocker={blocker ? { label: tr('Not yet'), text: tr(blocker) } : undefined} />
         </>
       )}
     </Stack>
   );
 }
 
-// The shed requisitions equipment for the job from the port's list; a machine marked unavailable cannot be chosen.
-function EquipmentRequisition({ v, onDone }) {
-  const [machines] = useStoredState('equipmentCategories', initialEquipment);
-  const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
-  const [code, setCode] = useState('');
-  const mine = requisitions[v.id] ?? NO_LIST;
+// Warehouse history (product owner, 2026-12-01): both kinds of truck. Foreign trucks unloaded goods into a shed; inland
+// (Bangladeshi) trucks later loaded those goods out on an Exit Pass. Read only: a search field and a truck-type filter.
+// Demo rows fill the table when the record has few finished jobs.
+const HISTORY_DEMO = [
+  { kind: 'inland', plate: 'DHAKA METRO-TA 11-2041', goods: 'Cotton yarn, 40s combed', weight: '9,600 kg · 320 bags', party: 'Rahman Traders Ltd · Padma C&F Agency', place: 'from Shed 12 · A-1A', paper: 'Exit Pass BEN-PASS-004812', from: 'WB 23 D 1187', labour: 'Labour Association No. 1', time: '14:10–14:55', day: 'Today' },
+  { kind: 'inland', plate: 'JESSORE-TA 11-2101', goods: 'Steel billets', weight: '21,640 kg · 22 bundles', party: 'Meghna Steel Mills · Padma C&F Agency', place: 'from Open yard B · B-3H', paper: 'Exit Pass BEN-PASS-004805', from: 'WB 11 C 4420', labour: 'Labour Association No. 3', time: '08:20–09:40', day: 'Today' },
+  { kind: 'foreign', plate: 'WB 41 B 2240', goods: 'Polyester staple fibre', weight: '18,000 kg · 360 bales', party: 'Rahman Traders Ltd · Padma C&F Agency', place: 'into Shed 12 · B-1A', paper: 'Manifest 2026/601/08874', labour: 'Labour Association No. 1', time: '16:20–17:15', day: 'Yesterday' },
+  { kind: 'inland', plate: 'KHULNA-TA 14-3307', goods: 'Reactive dyes', weight: '4,000 kg · 160 drums', party: 'Surma Textiles · Jamuna C&F Services', place: 'from Shed 31 · B-2F', paper: 'Exit Pass BEN-PASS-004799', from: 'WB 25 A 3307', labour: 'Labour Association No. 2', time: '16:05–16:40', day: 'Yesterday' },
+  { kind: 'foreign', plate: 'WB 19 K 3302', goods: 'Steel angle bars', weight: '14,200 kg · 40 bundles', party: 'Meghna Steel Mills · Padma C&F Agency', place: 'into Open yard B · B-3H', paper: 'Manifest 2026/601/08909', labour: 'Labour Association No. 3', time: '15:00–16:40', day: 'Yesterday' },
+  { kind: 'inland', plate: 'DHAKA METRO-TA 18-5520', goods: 'Polyester staple fibre (part)', weight: '9,000 kg · 180 bales', party: 'Rahman Traders Ltd · Padma C&F Agency', place: 'from Shed 12 · B-1A', paper: 'Exit Pass BEN-PASS-004791', from: 'WB 41 B 2240', labour: 'Labour Association No. 1', time: '11:30–12:05', day: 'Yesterday' },
+  { kind: 'foreign', plate: 'WB 37 D 1022', goods: 'Jute bags, woven', weight: '5,500 kg · 220 bales', party: 'Surma Textiles · Padma C&F Agency', place: 'into Shed 12 · A-1G', paper: 'Manifest 2026/601/08908', labour: 'Labour Association No. 2', time: '10:15–11:00', day: 'Yesterday' },
+  { kind: 'inland', plate: 'CHATTOGRAM-TA 21-8814', goods: 'Lentils, red, split', weight: '8,000 kg · 320 bags', party: 'Delta Foods Ltd · Padma C&F Agency', place: 'from Shed 12 · A-1A', paper: 'Exit Pass BEN-PASS-004786', from: 'WB 23 D 1187', labour: 'Labour Association No. 2', time: '09:15–09:50', day: '27 Nov' },
+  { kind: 'foreign', plate: 'WB 12 H 6634', goods: 'Rice, parboiled', weight: '10,000 kg · 400 bags', party: 'Delta Foods Ltd · Jamuna C&F Services', place: 'into Shed 12 · A-2D', paper: 'Manifest 2026/601/08907', labour: 'Labour Association No. 1', time: '16:45–17:50', day: '28 Nov' },
+  { kind: 'foreign', plate: 'WB 29 G 7408', goods: 'Denim fabric, indigo', weight: '7,200 kg · 160 rolls', party: 'Surma Textiles · Padma C&F Agency', place: 'into Shed 12 · B-3C', paper: 'Manifest 2026/601/08903', labour: 'Labour Association No. 2', time: '14:20–15:05', day: '28 Nov' },
+];
+const shortLabour = (a) => (a ? a.replace('Benapole Port ', '') : '–');
+const dayOf = (iso) => formatDateTime(iso).split(' ')[0];
+
+function WarehouseHistory() {
+  const p = usePort();
+  const [q, setQ] = useState('');
+  const [kind, setKind] = useState('all');
+  // Foreign trucks that finished unloading.
+  const unloads = p.state.visits.filter((v) => v.receipt?.locked && v.receipt.times).sort((a, b) => (a.receipt.at < b.receipt.at ? 1 : -1)).map((v) => {
+    const lines = p.linesOfVisit(v);
+    return {
+      kind: v.kind === 'local' ? 'inland' : 'foreign', plate: v.plate, at: v.receipt.at,
+      goods: lines.map((l) => l.goods).join(' · '),
+      weight: `${formatKg(lines.reduce((n, l) => n + l.declaredKg, 0))} · ${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`,
+      party: `${[...new Set(lines.map((l) => importerName(l.importer)))].join(', ')} · ${agencyName(v.enteredBy)}`,
+      place: `into ${v.receipt.lineSlots ? Object.values(v.receipt.lineSlots).map((x) => `${x.place} · ${x.slot}`).join(', ') : `${v.posting?.shed ?? '–'}${v.receipt.slot ? ` · ${v.receipt.slot}` : ''}`}`,
+      paper: `Manifest ${v.manifests.join(', ')}`,
+      labour: shortLabour(v.receipt.association),
+      time: `${hhmmOf(v.receipt.times.start)}–${hhmmOf(v.receipt.times.end)}`,
+      day: dayOf(v.receipt.at),
+    };
+  });
+  // Inland trucks that loaded goods out: a locked load on a delivery request.
+  const loads = p.state.deliveryRequests.flatMap((d) => {
+    const boe = p.state.boes.find((x) => x.id === d.boe);
+    const line = boe && p.manifest(boe.manifest)?.lines.find((l) => l.id === boe.lines?.[0]);
+    const origin = boe && p.state.visits.find((v) => v.manifests.includes(boe.manifest));
+    return (d.slots ?? []).filter((sl) => sl.load).map((sl) => ({
+      kind: 'inland', plate: sl.plate, at: sl.load.lockedAt,
+      goods: line?.goods ?? '–',
+      weight: formatKg(sl.load.kg),
+      party: `${line ? importerName(line.importer) : '–'} · ${agencyName(d.agency)}`,
+      place: sl.wh?.slot ? `from ${sl.wh.place} · ${sl.wh.slot}` : `from ${origin?.posting?.shed ?? '–'}`,
+      paper: sl.pass ? `Exit Pass ${sl.pass}` : tr('Exit Pass waiting for approval'),
+      from: origin?.plate,
+      labour: shortLabour(sl.wh?.association ?? origin?.receipt?.association),
+      time: sl.wh?.times ? `${hhmmOf(sl.wh.times.start)}–${hhmmOf(sl.wh.times.end)}` : `–${hhmmOf(sl.load.lockedAt)}`,
+      day: dayOf(sl.load.lockedAt),
+    }));
+  });
+  const real = [...unloads, ...loads].sort((a, b) => (a.at < b.at ? 1 : -1));
+  const seen = new Set(real.map((r) => r.plate));
+  const all = [...real, ...HISTORY_DEMO.filter((r) => !seen.has(r.plate))];
+  const k = searchKey(q);
+  const rows = all.filter((r) => (kind === 'all' || r.kind === kind) && (!k || searchKey(`${r.plate} ${r.goods} ${r.paper} ${r.from ?? ''} ${r.party}`).includes(k)));
   return (
-    <>
-      <SectionTitle>{tr("Equipment")}</SectionTitle>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }}>
-        <TextField select size="small" label={tr("Requisition equipment")} value={code} onChange={(e) => setCode(e.target.value)} sx={{ minWidth: 260 }} helperText={tr("Charged at the tariff order's rate for its unit")}>
-          {machines.map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
-        </TextField>
-        <Button variant="outlined" color="inherit" disabled={!code} onClick={() => { const m = machines.find((x) => x.code === code); setRequisitions((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), { code, name: m.name, at: new Date().toISOString() }] })); setCode(''); onDone(`${m.name} requisitioned`); }}>{tr("Requisition")}</Button>
+    <Card sx={{ p: 3 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ mb: 2 }}>
+        <Typography variant="h6">{tr('Warehouse history')}</Typography>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+          <SearchField value={q} onChange={setQ} placeholder={tr('Plate, goods, manifest or Exit Pass')} sx={{ minWidth: 280 }} />
+          <TextField select size="small" label={tr('Truck type')} value={kind} onChange={(e) => setKind(e.target.value)} sx={{ minWidth: 180 }}>
+            <MenuItem value="all">{tr('All trucks')}</MenuItem>
+            <MenuItem value="foreign">{tr('Foreign trucks')}</MenuItem>
+            <MenuItem value="inland">{tr('Inland trucks')}</MenuItem>
+          </TextField>
+        </Stack>
       </Stack>
-      {mine.length > 0 && <Typography variant="body2" color="text.secondary">Requisitioned: {mine.map((m) => `${m.name} (${formatDateTime(m.at)})`).join(', ')}</Typography>}
-    </>
+      <ResponsiveTable
+        scroll
+        rowKey={(r) => `${r.kind}-${r.plate}-${r.paper}`}
+        rows={rows}
+        empty={tr('Nothing matches. Try the plate without spaces, or clear the filter.')}
+        columns={[
+          { label: 'Truck type', minWidth: 130, render: (r) => <Label color={r.kind === 'foreign' ? 'success' : 'warning'}>{r.kind === 'foreign' ? tr('Foreign truck') : tr('Inland truck')}</Label> },
+          { label: 'Truck', minWidth: 200, render: (r) => <Plate>{r.plate}</Plate> },
+          { label: 'Goods and weight', minWidth: 280, render: (r) => <><Typography variant="body2">{r.goods}</Typography><Typography variant="caption" color="text.secondary">{r.weight}</Typography></> },
+          { label: 'Importer · C&F', minWidth: 280, render: (r) => r.party },
+          { label: 'Shed · slot', minWidth: 230, render: (r) => r.place },
+          { label: 'Paper', minWidth: 250, render: (r) => (
+            <>
+              <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{r.paper}</Typography>
+              {r.from && <Typography variant="caption" color="text.secondary">{tr('Goods from')} <Box component="button" type="button" onClick={() => { setQ(r.from); setKind('all'); }} sx={{ all: 'unset', cursor: 'pointer', color: 'primary.main', fontWeight: 600 }}>{r.from}</Box></Typography>}
+            </>
+          ) },
+          { label: 'Labour', minWidth: 200, render: (r) => r.labour },
+          { label: 'Time', render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{r.time}</Box> },
+          { label: 'Day', render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{r.day}</Box> },
+        ]}
+      />
+    </Card>
   );
 }
 
 export default function Warehousing() {
   const t = useT();
-  // The view sits in the address, so the old Auction link and the Home tile open the right one.
+  // Warehouse management and Warehouse history (product owner, 2026-12-01). The older views still open from their links
+  // (?view=load, custody, aging), so the Home tile and the Auction link keep working.
   const [params, setParams] = useSearchParams();
-  const tab = ['load', 'custody', 'aging'].includes(params.get('view')) ? params.get('view') : 'unload';
-  const setTab = (v) => setParams(v === 'unload' ? {} : { view: v }, { replace: true });
+  const view = params.get('view');
   const [msg, setMsg] = useState('');
+  const page = view === 'history' ? 'history' : 'manage';
   return (
     <>
-      <PageHeader
-        title={t('Warehousing')}
-        action={
-          <ToggleButtonGroup exclusive size="small" value={tab} onChange={(_, v) => v && setTab(v)} aria-label="Warehousing view">
-            <ToggleButton value="unload">{tr("Unloading")}</ToggleButton>
-            <ToggleButton value="load">{tr("Loading")}</ToggleButton>
-            <ToggleButton value="custody">{tr("Custody")}</ToggleButton>
-            <ToggleButton value="aging">{t('Aging and auction')}</ToggleButton>
+      <PageHeader title={t('Warehousing')} />
+      {['load', 'custody', 'aging'].includes(view) ? (
+        <>
+          {view === 'load' && <LoadingBench onDone={setMsg} />}
+          {view === 'custody' && <Custody onDone={setMsg} />}
+          {view === 'aging' && <Auction />}
+        </>
+      ) : (
+        <>
+          <ToggleButtonGroup exclusive size="small" value={page} onChange={(_, v) => v && setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} sx={{ mt: -2, mb: 3 }}>
+            <ToggleButton value="manage">{t('Warehouse management')}</ToggleButton>
+            <ToggleButton value="history">{t('Warehouse history')}</ToggleButton>
           </ToggleButtonGroup>
-        }
-      />
-      {tab === 'unload' && <UnloadingBench onDone={setMsg} />}
-      {tab === 'load' && <LoadingBench onDone={setMsg} />}
-      {tab === 'custody' && <Custody onDone={setMsg} />}
-      {tab === 'aging' && <Auction />}
+          {page === 'manage' ? <WarehouseBench onDone={setMsg} /> : <WarehouseHistory />}
+        </>
+      )}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );

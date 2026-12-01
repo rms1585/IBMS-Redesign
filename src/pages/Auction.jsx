@@ -53,7 +53,7 @@ export default function Auction() {
       </Grid>
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>
         <Tab value="ageing" label={tr("Ageing stock")} />
-        <Tab value="destruction" label={<Stack direction="row" spacing={1} alignItems="center"><span>{tr("Destruction list")}</span><Label>{listed.filter((l) => l.stage === 'listed').length}</Label></Stack>} />
+        <Tab value="destruction" label={tr("Destruction list")} />
       </Tabs>
       {tab === 'ageing' ? (
         <DataTable rows={inStock} searchKeys={['id', 'product', 'manifest']} searchPlaceholder={tr("Search lot, goods or manifest")} rowKey={(r) => r.id} columns={[

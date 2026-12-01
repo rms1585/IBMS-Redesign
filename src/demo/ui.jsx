@@ -26,11 +26,11 @@ export function SourceMarker({ source, always = false }) {
 }
 
 // Plates in plain bold, as registered; no plate box (Annex 24.6).
-// A hero plate is never wrapped or cut, so it scales with the bench record card: h3 when there is room,
-// down to h5 in a narrow card (recorded exception to the fixed type scale).
+// A hero plate is never wrapped or cut, so it scales with the bench record card: 36px when there is room (product
+// owner, 2026-11-30), down to h5 in a narrow card (recorded exception to the fixed type scale).
 export function Plate({ children, size = 'body', sx }) {
   const variant = size === 'hero' ? 'h3' : size === 'large' ? 'h5' : 'subtitle2';
-  const fluid = size === 'hero' ? { fontSize: 'clamp(1.5rem, 7.5cqi, 3rem)' } : null;
+  const fluid = size === 'hero' ? { fontSize: 'clamp(1.5rem, 7.5cqi, 2.25rem)', lineHeight: 44 / 36 } : null;
   return <Typography component="span" variant={variant} sx={{ fontWeight: 700, whiteSpace: 'nowrap', ...fluid, ...sx }}>{children}</Typography>;
 }
 
@@ -64,19 +64,25 @@ export function Checklist({ checks }) {
 }
 
 // The one blocking reason and the one main action, pinned together (Annex 24.3).
-export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, extraBlocker, color = 'primary' }) {
+// `secondary` puts an outlined button (such as Cancel) to the left of the main action.
+export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, extraBlocker, color = 'primary', secondary }) {
   const blocker = extraBlocker ?? checks.find((c) => c.state === 'fail');
   return (
     // Sticks to the bottom of the window while its card runs below it, so the main action is in reach at 1366×768 (M2 B2).
-    <Stack spacing={1} sx={{ pt: 1.5, pb: 0.5, mt: 'auto', borderTop: 1, borderColor: 'divider', position: 'sticky', bottom: 0, zIndex: 1, bgcolor: 'background.paper' }}>
+    // In a fixed-height bench the card has no bottom padding (the foot sticks to its edge), so the foot carries the card's
+    // 20px itself and the button sits as far from the bottom edge as the content does from the sides (2026-11-30).
+    <Stack className="action-foot" spacing={1} sx={{ pt: 1.5, pb: 0.5, mt: 'auto', borderTop: 1, borderColor: 'divider', position: 'sticky', bottom: 0, zIndex: 1, bgcolor: 'background.paper' }}>
       {blocker && (
         <Typography variant="body2" color="error.text" role="status">
           <Box component="span" sx={{ fontWeight: 600 }}>{blocker.label ?? 'Blocked'}: </Box>{blocker.text}
         </Typography>
       )}
-      <Button size="large" variant="contained" color={color} disabled={Boolean(blocker) || disabled} onClick={onClick} fullWidth>
-        {label}{keyHint && <Box component="kbd" sx={{ ml: 1, px: 0.75, borderRadius: 0.5, border: 1, borderColor: 'currentColor', typography: 'caption', fontWeight: 700, fontFamily: 'inherit', opacity: 0.8 }}>{keyHint}</Box>}
-      </Button>
+      <Stack direction="row" spacing={1.5}>
+        {secondary && <Button size="large" variant="outlined" color="inherit" onClick={secondary.onClick} sx={{ flex: 1 }}>{secondary.label}</Button>}
+        <Button size="large" variant="contained" color={color} disabled={Boolean(blocker) || disabled} onClick={onClick} fullWidth sx={{ flex: 1, whiteSpace: 'nowrap' }}>
+          {label}{keyHint && <Box component="kbd" sx={{ ml: 1, px: 0.75, borderRadius: 0.5, border: 1, borderColor: 'currentColor', typography: 'caption', fontWeight: 700, fontFamily: 'inherit', opacity: 0.8 }}>{keyHint}</Box>}
+        </Button>
+      </Stack>
     </Stack>
   );
 }
@@ -150,25 +156,34 @@ export function Bench({ context, queue, center, right, fill = false }) {
         sx={{
           display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: 'minmax(0,1fr)', ...BENCH_SIDE,
           [BENCH_THREE]: {
-            gridTemplateColumns: `${SIDE_COLUMN} minmax(0,1fr) ${RIGHT_COLUMN}`,
+            // Without a queue (Border gate, product owner 2026-11-30) the record and the right column share the width.
+            // Without a right column (Posting, product owner 2026-12-01) the queue and the record share the width.
+            gridTemplateColumns: [queue && SIDE_COLUMN, 'minmax(0,1fr)', right && RIGHT_COLUMN].filter(Boolean).join(' '),
             ...(fixed && { height, alignItems: 'stretch' }),
           },
         }}
       >
-        <Card sx={{ p: 2, minWidth: 0, ...scroll }}>{queue}</Card>
+        {queue && <Card sx={{ p: 2, minWidth: 0, ...scroll }}>{queue}</Card>}
         {/* A size container, so the hero plate can scale to the card. */}
         <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size', ...scroll }}>{center}</Card>
-        <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440, ...(fixed && { minHeight: 0, height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: 0 }) } }}>{right}</Card>
+        {right !== undefined && <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440, ...(fixed && { minHeight: 0, height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: 0, '& .action-foot': { pb: 2.5 } }) } }}>{right}</Card>}
       </Box>
     </Stack>
   );
 }
 
-export function QueueList({ title, items, selected, onSelect, render, empty }) {
+// `pill` shows the count as a small pill beside the title instead of "· n".
+// `noHeader` drops the title and count when the list sits under its own tabs.
+export function QueueList({ title, items, selected, onSelect, render, empty, pill = false, noHeader = false }) {
   const t = useT();
   return (
     <Stack spacing={1}>
-      <Typography variant="subtitle2">{t(title)} · {items.length}</Typography>
+      {noHeader ? null : pill ? (
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+          <Typography variant="subtitle2">{t(title)}</Typography>
+          <Box component="span" sx={{ px: 1, borderRadius: 99, bgcolor: 'action.selected', typography: 'caption', fontWeight: 600, color: 'text.secondary' }}>{items.length}</Box>
+        </Stack>
+      ) : <Typography variant="subtitle2">{t(title)} · {items.length}</Typography>}
       {items.length === 0 && <Typography variant="body2" color="text.secondary">{empty}</Typography>}
       <Stack component="ul" role="listbox" aria-label={t(title)} spacing={0.5} sx={{ listStyle: 'none', p: 0, m: 0 }}>
         {items.map((it) => (
@@ -378,27 +393,29 @@ export function RowCards({ columns, rows, rowKey, onRowClick }) {
 // description columns take the extra lines instead.
 const noWrap = (column) => column.nowrap ?? column.align === 'right';
 
-export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'Nothing here yet.' }) {
+// `scroll`: keep every column and let the table scroll sideways; each column's `minWidth` keeps its text to about two
+// lines, and headers stay on one line (product owner, 2026-12-01).
+export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'Nothing here yet.', scroll = false }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const narrow = useMediaQuery(theme.breakpoints.down('lg'));
   const t = useT();
-  const visible = columns.filter((c) => !(narrow && c.priority === 'low'));
+  const visible = scroll ? columns : columns.filter((c) => !(narrow && c.priority === 'low'));
   if (!rows.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>{empty}</Typography>;
-  if (phone) return <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} />;
+  if (phone && !scroll) return <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} />;
   return (
-    <Box sx={{ mx: -3, '&:last-child': { mb: -3 } }}>
-    <Table size="small" sx={{ tableLayout: 'auto', '& .MuiTableCell-root': { py: 2 }, '& .MuiTableCell-root:first-of-type': { pl: 3 }, '& .MuiTableCell-root:last-of-type': { pr: 3 } }}>
+    <Box sx={{ mx: -3, '&:last-child': { mb: -3 }, ...(scroll && { overflowX: 'auto' }) }}>
+    <Table size="small" sx={{ tableLayout: 'auto', ...(scroll && { minWidth: 'max-content', '& th': { whiteSpace: 'nowrap' } }), '& .MuiTableCell-root': { py: 2 }, '& .MuiTableCell-root:first-of-type': { pl: 3 }, '& .MuiTableCell-root:last-of-type': { pr: 3 } }}>
       <TableHead>
         <TableRow>
-          {visible.map((c) => <TableCell key={c.label} align={c.align}>{t(c.label)}</TableCell>)}
+          {visible.map((c) => <TableCell key={c.label} align={c.align} sx={c.minWidth ? { minWidth: c.minWidth } : undefined}>{t(c.label)}</TableCell>)}
           {onRowClick && <TableCell sx={{ width: 40 }}><Box component="span" sx={visuallyHidden}>Open</Box></TableCell>}
         </TableRow>
       </TableHead>
       <TableBody>
         {rows.map((r, i) => (
           <TableRow key={rowKey(r, i)} hover={Boolean(onRowClick)} {...openable(onRowClick, r)} sx={{ cursor: onRowClick ? 'pointer' : 'default', '&:focus-visible': focusRing }}>
-            {visible.map((c) => <TableCell key={c.label} align={c.align} sx={noWrap(c) ? { whiteSpace: 'nowrap' } : undefined}>{c.render(r)}</TableCell>)}
+            {visible.map((c) => <TableCell key={c.label} align={c.align} sx={{ ...(noWrap(c) && { whiteSpace: 'nowrap' }), ...(c.minWidth && { minWidth: c.minWidth }) }}>{c.render(r)}</TableCell>)}
             {onRowClick && <TableCell align="right"><ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary', verticalAlign: 'middle' }} aria-hidden /></TableCell>}
           </TableRow>
         ))}
@@ -455,7 +472,7 @@ export function Refusal({ title, items }) {
 }
 
 // Confirms only, in the action's own words, then clears itself (Annex 24.4).
-export function Confirmation({ text, onClose }) {
+export function Confirmation({ text, onClose, severity = 'success' }) {
   useEffect(() => {
     if (!text) return undefined;
     const timer = setTimeout(onClose, 4000);
@@ -463,7 +480,7 @@ export function Confirmation({ text, onClose }) {
   }, [text, onClose]);
   if (!text) return null;
   return (
-    <Alert severity="success" onClose={onClose} role="status" sx={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1400, boxShadow: 6, minWidth: 280, maxWidth: 'calc(100% - 32px)' }}>
+    <Alert severity={severity} onClose={onClose} role="status" sx={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1400, boxShadow: 6, minWidth: 280, maxWidth: 'calc(100% - 32px)' }}>
       {text}
     </Alert>
   );

@@ -358,7 +358,7 @@ export default function Inbox() {
       <PageHeader title={t('Inbox')} subtitle={`${p.actor.name} · ${p.actor.role}`} />
       <Card sx={{ px: 2, mb: 3 }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
-          {tabs.map(([label, n]) => <Tab key={label} label={<Stack direction="row" spacing={1} alignItems="center"><span>{t(label)}</span>{n > 0 && <Label color="primary">{n}</Label>}</Stack>} />)}
+          {tabs.map(([label]) => <Tab key={label} label={t(label)} />)}
         </Tabs>
       </Card>
       {tab === 2 && <Reconciliation />}

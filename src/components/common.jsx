@@ -16,8 +16,8 @@ export function PageHeader({ title, links = [], action, subtitle }) {
   return (
     <Stack direction="row" alignItems="flex-start" justifyContent="space-between" flexWrap="wrap" gap={2} sx={{ mb: 4 }}>
       <Box sx={{ minWidth: 0, flex: '1 1 320px' }}>
-        {/* The page title is the page's one h1, styled as h4 (audit m4). */}
-        <Typography variant="h4" component="h1" gutterBottom={links.length > 0 || Boolean(subtitle)}>
+        {/* The page title is the page's one h1, styled as h4 (audit m4) at 24px on every page (product owner, 2026-11-30). */}
+        <Typography variant="h4" component="h1" gutterBottom={links.length > 0 || Boolean(subtitle)} sx={{ fontSize: '1.5rem', lineHeight: 32 / 24 }}>
           {title}
         </Typography>
         {links.length > 0 && (

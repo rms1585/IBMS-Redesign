@@ -1,13 +1,14 @@
 import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Card, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import VehicleTerminal from './VehicleTerminal';
 import { PageHeader } from '../components/common';
-import { importerName, usePort, useStoredState } from '../demo/PortStore';
+import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
-import { billableTonnes, formatDuration, formatKg } from '../demo/format';
-import { ActionFoot, Bench, Checklist, Confirmation, Fact, Facts, HoldRow, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill, useKeyAction } from '../demo/ui';
+import { billableTonnes, formatDateTime, formatDuration, formatKg } from '../demo/format';
+import { ActionFoot, Bench, Confirmation, HoldRow, Plate, QueueList, ReasonField, SectionTitle, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
 
@@ -35,168 +36,297 @@ function useFreeSpace() {
   });
 }
 
-function PostingBench() {
+// Per-line places (product owner, 2026-12-01): a truck's lines can go to one place or each to its own place (fabric
+// in one shed, cast iron in a yard). Each line starts on the place suggested for its category; the officer can change
+// it. The checks that used to sit in a third column (route, free space, drop points) now show where they matter: under
+// a line, on the space bars and on the unloading stops. Propose posting sits at the foot of the record.
+const lineTonnes = (l) => Math.round(l.declaredKg / 100) / 10;
+const fmtT = (t) => `${Number.isInteger(t) ? t : t.toFixed(1)} t`;
+
+// Space bar under a line's place (product owner, 2026-12-01): this line's share in full colour, other lines of the same
+// truck going to the same place in a lighter tint, against that place's free space.
+function SpaceBar({ place, mineT, totalT, freeT, with: others }) {
+  const over = totalT > freeT;
+  const pct = (t) => (freeT ? Math.min(100, (t / freeT) * 100) : 100);
+  const fill = over ? 'error.main' : 'primary.main';
+  return (
+    <Box sx={{ mt: 1.25 }}>
+      <Stack direction="row" justifyContent="space-between" spacing={2}>
+        <Typography variant="caption" color="text.secondary">{others.length ? `${tr('With')} ${others.join(', ')} ${tr('in the same place')}` : `${tr('Space in')} ${place}`}</Typography>
+        <Typography variant="caption" color={over ? 'error.text' : 'text.secondary'} sx={{ whiteSpace: 'nowrap' }}>{fmtT(totalT)} {tr('of')} {fmtT(freeT)} {tr('free')}</Typography>
+      </Stack>
+      <Box sx={{ mt: 0.5, height: 6, borderRadius: 3, bgcolor: 'action.selected', overflow: 'hidden', display: 'flex' }}>
+        <Box sx={{ height: '100%', width: `${pct(mineT)}%`, bgcolor: fill }} />
+        <Box sx={{ height: '100%', width: `${Math.max(0, pct(totalT) - pct(mineT))}%`, bgcolor: fill, opacity: 0.45 }} />
+      </Box>
+    </Box>
+  );
+}
+
+const HOLD_REASONS = ['No free space in the chosen shed', 'Goods to be inspected (Customs or another body)', 'Waiting for receiving trucks (transshipment)', 'Other'];
+const MANIFEST_WAIT = 'Manifest not yet available';
+
+// Pop-up asking why a truck goes to the holding area (product owner, 2026-12-01). The reason is required; the note is
+// optional. Both are kept with the truck and shown on the Holding area tab.
+function HoldDialog({ plate, open, preselect, onClose, onPlace }) {
+  const [reason, setReason] = useState(null);
+  const [note, setNote] = useState('');
+  const [tried, setTried] = useState(false);
+  const close = () => { setReason(null); setNote(''); setTried(false); onClose(); };
+  const chosen = reason ?? preselect;
+  return (
+    <Dialog open={open} onClose={close} fullWidth maxWidth="xs" TransitionProps={{ onEnter: () => { setReason(null); setNote(''); setTried(false); } }}>
+      <DialogTitle>{tr('Place')} {plate} {tr('in the holding area')}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color={tried && !chosen ? 'error.text' : 'text.secondary'} sx={{ mb: 0.5 }}>{tr('Why is this truck going to the holding area?')} *</Typography>
+        <RadioGroup value={chosen ?? ''} onChange={(e) => setReason(e.target.value)}>
+          {HOLD_REASONS.map((r) => <FormControlLabel key={r} value={r} control={<Radio size="small" sx={{ p: '5px' }} />} label={<Typography variant="body2">{tr(r)}</Typography>} />)}
+        </RadioGroup>
+        {tried && !chosen && <Typography variant="caption" color="error.text">{tr('Pick a reason.')}</Typography>}
+        <TextField
+          fullWidth
+          size="small"
+          placeholder={tr('Note (optional)')}
+          inputProps={{ 'aria-label': tr('Note (optional)') }}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          multiline
+          minRows={2}
+          sx={{
+            mt: 1.5,
+            '& .MuiOutlinedInput-root': {
+              bgcolor: (th) => alpha(th.palette.grey[500], 0.08),
+              '& fieldset': { borderColor: 'transparent' },
+              '&:hover': { bgcolor: (th) => alpha(th.palette.grey[500], 0.16) },
+              '&:hover fieldset': { borderColor: 'transparent' },
+              '&.Mui-focused': { bgcolor: 'background.paper' },
+              '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 },
+            },
+          }}
+        />
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('The reason, the note, your name and the time are saved with the truck.')}</Typography>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="outlined" color="inherit" onClick={close}>{tr('Cancel')}</Button>
+        <Button variant="contained" onClick={() => { setTried(true); if (!chosen) return; onPlace(chosen, note.trim()); close(); }}>{tr('Place in holding area')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function Tile({ label, value }) {
+  return (
+    <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+      <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
+      <Typography variant="subtitle1">{value}</Typography>
+    </Box>
+  );
+}
+const TILE_GRID = { display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } };
+
+// One bench for both tabs (product owner, 2026-12-01). Assign posting: trucks waiting for a place; Place in holding area
+// asks why. Holding area: trucks in holding, why each is held, and a posting proposed straight from there.
+function PostingBench({ tab, onDone }) {
   const p = usePort();
-  const t = useT();
-  const [msg, setMsg] = useState('');
   const space = useFreeSpace();
+  const holdingTab = tab === 'holding';
   // A truck sent back down the queue goes behind the others until it is called again (M2 B4).
-  const [sentBack, setSentBack] = useStoredState('postingSentBack', NO_MAP);
-  const [escalated, setEscalated] = useStoredState('postingEscalated', NO_MAP);
-  const [overrides, setOverrides] = useStoredState('postingOverrides', NO_MAP);
-  const [asking, setAsking] = useState(null);
+  const [sentBack] = useStoredState('postingSentBack', NO_MAP);
+  const [overrides] = useStoredState('postingOverrides', NO_MAP);
   const [rules] = usePortRules();
-  const [reason, setReason] = useState('');
-  const queue = p.state.visits.filter((v) => v.stage === 'Weighed' && !v.posting && !v.holding)
+  const waiting = p.state.visits.filter((v) => v.stage === 'Weighed' && !v.posting && !v.holding)
     .sort((a, b) => (sentBack[a.id] ?? '').localeCompare(sentBack[b.id] ?? ''));
-  const holding = p.state.visits.filter((v) => (v.holding || v.stage === 'Manifest not yet available') && v.stage !== 'Exited');
-  const [sel, setSel] = useState(queue[0]?.id);
-  const v = p.visit(sel) && queue.some((x) => x.id === sel) ? p.visit(sel) : queue[0];
+  const holding = p.state.visits.filter((v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited');
+  const queue = holdingTab ? holding : waiting;
+  const [selBy, setSelBy] = useState({});
+  const sel = selBy[tab];
+  const v = queue.find((x) => x.id === sel) ?? queue[0];
+  const manifestWait = Boolean(v && v.stage === MANIFEST_WAIT);
   // Lines already moved truck to truck are no longer aboard (TS-4).
   const lines = v ? p.linesOfVisit(v).filter((l) => !(v.transferredLines ?? []).includes(l.id)) : [];
-  const category = lines[0]?.category ?? 'general';
-  const suggested = ROUTE[category];
-  const [shed, setShed] = useState('');
-  const chosen = shed || suggested;
-  const needT = v ? billableTonnes(v.weigh.kg) : 0;
-  const target = space.find((s) => s.id === chosen);
-  // A truck whose lines take different routes goes to each drop point in turn: warehouse lines first, the
-  // transshipment bay last, so the truck to truck transfer does not block a shed.
-  const dropPoints = [...new Set(lines.map((l) => (l.category === 'perishable' ? 'Transshipment' : l === lines[0] ? chosen : ROUTE[l.category] ?? 'Shed 12')))]
-    .sort((a, b) => (a === 'Transshipment') - (b === 'Transshipment'));
-  const override = v ? overrides[`${v.id}:${chosen}`] : undefined;
+  const shedLines = lines.filter((l) => l.category !== 'perishable');
+  const [mode, setMode] = useState('per');
+  const [picks, setPicks] = useState({});
+  const [one, setOne] = useState('');
+  const [holdOpen, setHoldOpen] = useState(false);
+  const suggestedOf = (l) => ROUTE[l.category] ?? 'Shed 12';
+  const oneDefault = suggestedOf(shedLines[0] ?? { category: 'general' });
+  const placeOf = (l) => (l.category === 'perishable' ? 'Transshipment' : mode === 'one' ? (one || oneDefault) : (picks[l.id] || suggestedOf(l)));
+  const reset = () => { setPicks({}); setOne(''); setMode('per'); };
+
+  // Space each chosen place must give this truck, line weights added together.
+  const needBy = {};
+  for (const l of shedLines) needBy[placeOf(l)] = (needBy[placeOf(l)] ?? 0) + lineTonnes(l);
+  // Shed rules: what a place takes, and storage rules against what it already holds.
   const [storageRules] = useStoredState('storageRules', SEED_RULES);
-  const lineCats = [...new Set(lines.map(ruleCategoryOf).filter(Boolean))];
-  const held = PLACE_HOLDS[chosen] ?? [];
-  const clash = storageRules.filter((r) => r.state === 'Active').find((r) => lineCats.some((c) => (r.a === c && held.includes(r.b)) || (r.b === c && held.includes(r.a))));
-  const takesMismatch = target && category !== 'perishable' && target.takes !== category;
-  const ruleBroken = Boolean(takesMismatch || clash);
-  const ruleText = [takesMismatch && `${chosen} takes ${target.takes} goods, not ${category}.`, clash && `Active rule: ${clash.a} not with ${clash.b} (${clash.reason}); ${chosen} holds ${held.join(', ')}.`].filter(Boolean).join(' ');
-  const checks = v ? [
-    { label: 'Manifest matched to the visit', state: 'pass', text: v.manifests.join(', ') },
-    { label: 'Route', state: 'info', text: `${lines.map((l) => `Line ${l.no}: ${l.goods}`).join('; ')} → ${suggested}` },
-    category === 'perishable'
-      ? { label: 'Transshipment', state: 'info', text: 'Perishables go truck to truck. The tagged agency raises a transfer request.' }
-      : !p.port.modules.warehousing
-        ? { label: 'Warehousing', state: 'fail', text: 'Warehousing is switched off at this port (Port setup, step 2), so non-perishable cargo has no shed to go to.' }
-        : { label: `Free space in ${chosen}`, state: target && target.freeT >= needT ? 'pass' : 'fail', text: target ? `${target.freeT} t free, this truck needs ${needT} t.` : 'Choose a shed or yard.' },
-    ...(ruleBroken ? [override
-      ? { label: 'Storage rule', state: 'pass', text: `${ruleText} Overridden by the supervisor: ${override}` }
-      : { label: 'Storage rule', state: 'fail', text: `${ruleText} Choose another place or ask the supervisor to override.` }] : []),
-    ...(dropPoints.length > 1 ? [{ label: 'Drop points', state: 'info', text: `${dropPoints.length} stops in turn: ${dropPoints.join(' → ')}.` }] : []),
-    ...(p.holdsOnVisit(v).length ? [{ label: 'Holds', state: 'info', text: 'A hold travels with the lines; posting still goes ahead.' }] : []),
-  ] : [];
+  const active = storageRules.filter((r) => r.state === 'Active');
+  const lineProblem = (l) => {
+    if (l.category === 'perishable') return null;
+    const place = placeOf(l);
+    const s = space.find((x) => x.id === place);
+    if (!s) return 'Choose a shed or yard.';
+    if (s.takes !== l.category && !overrides[`${v.id}:${place}`]) return `${place} only takes ${s.takes} goods.`;
+    const c = ruleCategoryOf(l); const held = PLACE_HOLDS[place] ?? [];
+    const clash = c && active.find((r) => (r.a === c && held.includes(r.b)) || (r.b === c && held.includes(r.a)));
+    if (clash && !overrides[`${v.id}:${place}`]) return `Storage rule: ${clash.a} not with ${clash.b} (${clash.reason}); ${place} holds ${held.join(', ')}.`;
+    return null;
+  };
+  const spaceProblem = (l) => { if (l.category === 'perishable') return null; const place = placeOf(l); const s2 = space.find((x) => x.id === place); return s2 && (needBy[place] ?? 0) > s2.freeT ? `${place} has ${fmtT(s2.freeT)} free; these lines need ${fmtT(needBy[place])}.` : null; };
+  const problems = [
+    ...(manifestWait ? ['Waits until the manifest is matched from BNSW.'] : []),
+    ...(!p.port.modules.warehousing && shedLines.length ? ['Warehousing is switched off at this port (Port setup, step 2), so non-perishable cargo has no shed to go to.'] : []),
+    ...shedLines.map((l) => lineProblem(l) && `${l.goods.split(',')[0]}: ${lineProblem(l)}`).filter(Boolean),
+    ...Object.entries(needBy).map(([place, t]) => { const s = space.find((x) => x.id === place); return s && t > s.freeT ? `${place} has ${fmtT(s.freeT)} free; these lines need ${fmtT(t)}.` : null; }).filter(Boolean),
+  ];
+  // Unloading stops: warehouse places first, in line order; the transshipment bay last so it does not block a shed.
+  const stops = [...new Set(lines.map(placeOf))].sort((a, b) => (a === 'Transshipment') - (b === 'Transshipment'));
+
   const propose = useCallback(() => {
-    if (!v || checks.some((c) => c.state === 'fail')) return;
-    p.proposePosting(v.id, chosen);
-    setMsg(`Posting proposed: ${chosen}`);
-    setShed('');
-  }, [v, checks, chosen, p]);
-  useKeyAction('p', propose, Boolean(v));
-  const noSpace = target && target.freeT < needT;
+    if (!v || problems.length) return;
+    const lineSheds = Object.fromEntries(lines.map((l) => [l.id, placeOf(l)]));
+    p.proposePosting(v.id, stops[0], { lineSheds, stops });
+    onDone(`Posting proposed for ${v.plate}: ${stops.join(' → ')}`);
+    reset();
+  }, [v, problems, lines, stops, p]);
+  useKeyAction('p', propose, Boolean(v) && !problems.length);
+  // The place the officer was trying when sending the truck to holding: the first one without room, else the first.
+  const fullPlace = Object.keys(needBy).find((place) => (space.find((x) => x.id === place)?.freeT ?? 0) < needBy[place]);
+  const triedPlace = fullPlace ?? Object.keys(needBy)[0];
+  const placeInHolding = (reason, note) => {
+    const s = space.find((x) => x.id === triedPlace);
+    const text = reason === HOLD_REASONS[0] && triedPlace ? `No free space in ${triedPlace}` : reason;
+    const situation = s ? `${triedPlace} had ${fmtT(s.freeT)} free; this truck needs ${fmtT(needBy[triedPlace])}` : undefined;
+    p.sendToHolding(v.id, text, { note, situation });
+    onDone(`${v.plate} placed in the holding area`);
+    reset();
+  };
+  // Trucks already posted to a place and not yet unloaded there: a queue at its door even when it has free space.
+  const headingTo = (place) => p.state.visits.filter((x) => x.posting && x.posting.accepted !== false && !x.receipt?.locked && x.stage !== 'Exited'
+    && (x.posting.lineSheds ? Object.values(x.posting.lineSheds).includes(place) : x.posting.shed === place)).length;
+  const placeOptions = (l) => space.map((s) => (
+    <MenuItem key={s.id} value={s.id}>
+      {s.id} · {s.freeT} t {tr('free')} · {tr('takes')} {s.takes}{headingTo(s.id) ? ` · ${headingTo(s.id)} ${tr(headingTo(s.id) === 1 ? 'truck already heading there' : 'trucks already heading there')}` : ''}{l && s.takes !== l.category ? ` · ${tr('not for')} ${l.category}` : ''}{l && suggestedOf(l) === s.id ? ` · ${tr('suggested')}` : ''}
+    </MenuItem>
+  ));
+  const held = v?.holding;
 
   return (
     <>
       <Bench
-        context={[
-          { label: 'Port', value: 'Benapole' },
-          { label: 'To post', value: queue.length },
-          { label: 'In the holding area', value: holding.length },
-          ...space.map((s) => ({ label: s.id, value: `${s.freeT} t free` })),
-        ]}
         queue={
           <QueueList
-            title="Weighed, to post"
+            title={holdingTab ? 'Holding vehicles' : 'Waiting for posting'}
+            pill
             items={queue}
             selected={v?.id}
-            onSelect={(id) => { setSel(id); setShed(''); setAsking(null); setReason(''); }}
-            empty={tr("No weighed truck is waiting for a posting.")}
-            render={(x) => <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">Weighed {formatDuration(x.weigh.at)} ago{sentBack[x.id] ? ' · sent back' : ''}{escalated[x.id] ? ' · escalated' : ''}</Typography></>}
+            onSelect={(id) => { setSelBy((m) => ({ ...m, [tab]: id })); reset(); }}
+            empty={holdingTab ? tr('The holding area is empty.') : tr('No weighed truck is waiting for a posting.')}
+            render={(x) => (
+              <>
+                <Plate>{x.plate}</Plate>
+                <Typography variant="caption" color="text.secondary" component="div">
+                  {holdingTab
+                    ? `${x.stage === MANIFEST_WAIT ? tr(MANIFEST_WAIT) : x.holding.reason} · ${formatDuration(x.holding?.since ?? x.weigh?.at ?? x.gateIn?.at)}`
+                    : `Weighed ${formatDuration(x.weigh.at)} ago · ${p.linesOfVisit(x).length} ${p.linesOfVisit(x).length === 1 ? tr('line') : tr('lines')}`}
+                </Typography>
+              </>
+            )}
           />
         }
         center={v ? (
           <Stack spacing={2.5}>
-            <Plate size="hero">{v.plate}</Plate>
-            <Facts cols={2}>
-              <Fact label={tr("Weight")}>{formatKg(v.weigh.kg)}</Fact>
-              <Fact label={tr("Billable")}>{needT} t</Fact>
-              <Fact label={tr("Category")}>{category}</Fact>
-            </Facts>
-            {v.weigh.overTolerance && <Alert severity="warning">{tr("Weight over tolerance is flagged to the officials. If one places a hold, the truck waits in the holding area while the goods are inspected.")}</Alert>}
-            {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
-            <SectionTitle>{tr("Lines")}</SectionTitle>
-            {lines.map((l) => (
-              <Stack key={l.id} direction="row" justifyContent="space-between" spacing={2}>
-                <Typography variant="body2">Line {l.no}: {l.goods} · {importerName(l.importer)}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{formatKg(l.declaredKg)}</Typography>
-              </Stack>
-            ))}
-            {category !== 'perishable' && (
-              <TextField select label={tr("Propose a shed or zone")} value={chosen} onChange={(e) => setShed(e.target.value)} helperText={chosen !== suggested ? 'Not the suggested place: the shed in-charge sees why when deciding.' : 'Suggested from the goods category and the product list.'} sx={{ maxWidth: 360 }}>
-                {space.map((s) => <MenuItem key={s.id} value={s.id}>{s.id} · {s.freeT} t free · takes {s.takes}</MenuItem>)}
-              </TextField>
-            )}
-            {dropPoints.length > 1 && (
-              <Box>
-                <SectionTitle>{tr("Drop points, in order")}</SectionTitle>
-                <Stack component="ol" spacing={0.5} sx={{ m: 0, pl: 2.5 }}>{dropPoints.map((d) => <Typography key={d} component="li" variant="body2">{d}: {lines.filter((l) => (l.category === 'perishable' ? 'Transshipment' : l === lines[0] ? chosen : ROUTE[l.category]) === d).map((l) => `line ${l.no}`).join(', ')}</Typography>)}</Stack>
-              </Box>
-            )}
-            {escalated[v.id] && <Alert severity="info">Escalated to the supervisor: {escalated[v.id]}</Alert>}
-            {asking ? (
-              <Stack spacing={1.5} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
-                <Typography variant="subtitle2">{asking === 'back' ? 'Send back down the queue' : asking === 'escalate' ? 'Escalate to the supervisor' : `Supervisor override: ${category} goods into ${chosen}`}</Typography>
-                <ReasonField value={reason} onChange={setReason} helper={asking === 'override' ? 'Signed by the supervisor and logged against the storage rule.' : 'Logged on the visit.'} />
-                <Stack direction="row" spacing={1.5} justifyContent="flex-end">
-                  <Button variant="outlined" color="inherit" onClick={() => { setAsking(null); setReason(''); }}>{tr("Cancel")}</Button>
-                  <Button variant="contained" disabled={!reason.trim()} onClick={() => {
-                    const why = reason.trim();
-                    if (asking === 'back') { setSentBack((m) => ({ ...m, [v.id]: new Date().toISOString() })); setSel(queue.find((x) => x.id !== v.id)?.id); setMsg(`${v.plate} sent back down the queue`); }
-                    if (asking === 'escalate') { setEscalated((m) => ({ ...m, [v.id]: why })); setMsg(`${v.plate} escalated to the supervisor`); }
-                    if (asking === 'override') { setOverrides((m) => ({ ...m, [`${v.id}:${chosen}`]: why })); setMsg('Storage rule overridden by the supervisor'); }
-                    setAsking(null); setReason('');
-                  }}>{asking === 'back' ? 'Send back' : asking === 'escalate' ? 'Escalate' : 'Override the rule'}</Button>
-                </Stack>
-              </Stack>
+            <Box>
+              <Plate size="hero">{v.plate}</Plate>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ') || v.carPassManifest} · {agencyName(v.enteredBy)}</Typography>
+            </Box>
+            {holdingTab ? (
+              <>
+                <Box sx={TILE_GRID}>
+                  <Tile label="Holding place" value={`${holding.indexOf(v) + 1} ${tr('of')} ${rules.holdingPlaces}`} />
+                  <Tile label="In holding for" value={formatDuration(held?.since ?? v.weigh?.at ?? v.gateIn?.at)} />
+                  <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
+                </Box>
+                <Box sx={{ px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+                  <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Why it is held')}</Typography>
+                  {[
+                    ['Reason', manifestWait ? tr(MANIFEST_WAIT) : held?.reason],
+                    ['Note', manifestWait ? tr('The manifest on the Car Pass has not reached IBMS from BNSW yet.') : held?.note],
+                    ...(held?.situation ? [['At the time', held.situation]] : []),
+                    ['Placed by', manifestWait ? tr('IBMS, automatically at the gate') : held?.by ? `${held.by}${held.byRole ? `, ${held.byRole.split(' (')[0].toLowerCase()}` : ''} · ${formatDateTime(held.since)}` : formatDateTime(held?.since)],
+                  ].map(([k, val], i, arr) => (
+                    <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+                      <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
+                      <Typography variant="body2" sx={{ textAlign: 'right', fontWeight: k === 'Reason' ? 600 : 400 }}>{val || '–'}</Typography>
+                    </Stack>
+                  ))}
+                </Box>
+              </>
             ) : (
-              <Stack direction="row" flexWrap="wrap" gap={1}>
-                {queue.length > 1 && <Button size="small" variant="outlined" color="inherit" onClick={() => setAsking('back')}>{tr("Send back down the queue")}</Button>}
-                {!escalated[v.id] && <Button size="small" variant="outlined" color="inherit" onClick={() => setAsking('escalate')}>{tr("Escalate to supervisor")}</Button>}
-                {ruleBroken && !override && <Button size="small" variant="outlined" color="inherit" onClick={() => setAsking('override')}>{tr("Supervisor override")}</Button>}
-              </Stack>
-            )}
-            {noSpace && (
-              <Box>
-                <Button variant="outlined" onClick={() => { p.sendToHolding(v.id, `No free space in ${chosen}`); setMsg('Placed in the holding area'); }}>{tr("Place in the holding area")}</Button>
+              /* The three facts the place depends on, as tiles (product owner, 2026-12-01). */
+              <Box sx={TILE_GRID}>
+                <Tile label="Space needed" value={`${billableTonnes(v.weigh.kg)} t`} />
+                <Tile label="Weighed" value={formatKg(v.weigh.kg)} />
+                <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
               </Box>
             )}
+            {v.weigh?.overTolerance && <Alert severity="warning">{tr("Weight over tolerance is flagged to the officials. If one places a hold, the truck waits in the holding area while the goods are inspected.")}</Alert>}
+            {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
+
+            {lines.length > 0 && (
+              <>
+                <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5}>
+                  <Typography variant="subtitle1">{tr('Where each line is unloaded')}</Typography>
+                  {shedLines.length > 1 && (
+                    <ToggleButtonGroup exclusive size="small" value={mode} onChange={(_, m) => m && setMode(m)} aria-label={tr('Where each line is unloaded')}>
+                      <ToggleButton value="one">{tr('One place for all')}</ToggleButton>
+                      <ToggleButton value="per">{tr('A place per line')}</ToggleButton>
+                    </ToggleButtonGroup>
+                  )}
+                </Stack>
+                {mode === 'one' && shedLines.length > 1 && (
+                  <TextField select size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)}>{placeOptions(null)}</TextField>
+                )}
+                <Stack spacing={1.5}>
+                  {lines.map((l) => {
+                    const pr = lineProblem(l);
+                    return (
+                      <Box key={l.id} sx={{ p: 1.5, border: 1, borderColor: pr || spaceProblem(l) ? 'error.main' : 'divider', borderRadius: 1.5 }}>
+                        <Stack direction="row" justifyContent="space-between" spacing={2}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatKg(l.declaredKg)}</Typography>
+                        </Stack>
+                        <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {l.category} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
+                        {l.category === 'perishable' ? (
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ Transshipment ({tr('truck to truck; the tagged agency raises the transfer request')})</Typography>
+                        ) : mode === 'per' || shedLines.length === 1 ? (
+                          <TextField select fullWidth size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} sx={{ mt: 1.5 }}>{placeOptions(l)}</TextField>
+                        ) : (
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ {placeOf(l)}</Typography>
+                        )}
+                        {l.category !== 'perishable' && (() => {
+                          const place = placeOf(l);
+                          const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
+                          return <SpaceBar place={place} mineT={lineTonnes(l)} totalT={needBy[place] ?? 0} freeT={freeT} with={shedLines.filter((o) => o.id !== l.id && placeOf(o) === place).map((o) => o.goods.split(',')[0])} />;
+                        })()}
+                        {(pr || spaceProblem(l)) && <Typography variant="body2" color="error.text" sx={{ mt: 0.75 }}>{pr || spaceProblem(l)}</Typography>}
+                      </Box>
+                    );
+                  })}
+                </Stack>
+              </>
+            )}
+
+            <ActionFoot
+              label={tr("Propose posting")}
+              onClick={propose}
+              disabled={problems.length > 0}
+              extraBlocker={problems.length ? { label: tr('Not yet'), text: problems[0] } : undefined}
+              secondary={holdingTab ? undefined : { label: tr('Place in holding area'), onClick: () => setHoldOpen(true) }}
+            />
           </Stack>
-        ) : <Typography variant="body2" color="text.secondary">{tr("Select a truck.")}</Typography>}
-        right={v ? (<><Typography variant="subtitle2" sx={{ mb: 1 }}>{tr("Checks")}</Typography><Checklist checks={checks} /><ActionFoot checks={checks} label={tr("Propose posting")} keyHint="P" onClick={propose} /></>) : null}
+        ) : <Typography variant="body2" color="text.secondary">{holdingTab ? tr('The holding area is empty.') : tr('Select a truck.')}</Typography>}
       />
-      <AcceptedPostings onDone={setMsg} />
-      <Card sx={{ p: 3, mt: 3 }}>
-        <SectionTitle>Holding area · {holding.length} of {rules.holdingPlaces} places</SectionTitle>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>A called truck has {rules.callMinutes} minutes to move before it loses its turn. Only for a truck with no free space, a manifest not yet available, a transshipment truck waiting for its receiving trucks, or goods being inspected.</Typography>
-        <ResponsiveTable
-          rowKey={(x) => x.id}
-          rows={holding}
-          empty={tr("The holding area is empty.")}
-          columns={[
-            { label: 'Place', render: (x) => holding.indexOf(x) + 1 },
-            { label: 'Plate', render: (x) => <Plate>{x.plate}</Plate> },
-            { label: 'Why', render: (x) => (x.stage === 'Manifest not yet available' ? <StatusPill word="Manifest not yet available" /> : x.holding.reason) },
-            { label: 'Waiting', priority: 'low', render: (x) => formatDuration(x.holding?.since ?? x.weigh?.at ?? x.gateIn?.at) },
-            {
-              label: 'Action',
-              render: (x) => (x.stage === 'Manifest not yet available'
-                ? <Typography variant="caption" color="text.secondary">{tr("Waits until the manifest is matched")}</Typography>
-                : <Button size="small" variant="outlined" onClick={() => { p.callForward(x.id); setMsg(`${x.plate} called forward`); }}>{tr("Call forward")}</Button>),
-            },
-          ]}
-        />
-      </Card>
-      <Confirmation text={msg} onClose={() => setMsg('')} />
+      {v && <HoldDialog plate={v.plate} open={holdOpen} preselect={fullPlace ? HOLD_REASONS[0] : null} onClose={() => setHoldOpen(false)} onPlace={placeInHolding} />}
     </>
   );
 }
@@ -283,23 +413,24 @@ function AcceptedPostings({ onDone }) {
   );
 }
 
-// Posting and its cargo vehicle terminal are one module (M2 Annex 24.12): the terminal is a view of Posting.
+// Posting and holding area (product owner, 2026-12-01): two views switched by a toggle under the title. The cargo
+// vehicle terminal stays a view of Posting (M2 Annex 24.12), reached at ?view=terminal; its switch was removed.
 export default function Posting() {
   const t = useT();
   const [params, setParams] = useSearchParams();
-  const view = params.get('view') === 'terminal' ? 'terminal' : 'posting';
+  const [msg, setMsg] = useState('');
+  if (params.get('view') === 'terminal') return <><PageHeader title={t('Posting and holding area')} /><VehicleTerminal /></>;
+  const tab = params.get('tab') === 'holding' ? 'holding' : 'assign';
   return (
     <>
-      <PageHeader
-        title={t('Posting and holding area')}
-        action={
-          <ToggleButtonGroup exclusive size="small" value={view} onChange={(_, v) => v && setParams(v === 'posting' ? {} : { view: v }, { replace: true })} aria-label="Posting view">
-            <ToggleButton value="posting">{t('Posting')}</ToggleButton>
-            <ToggleButton value="terminal">{t('Cargo vehicle terminal')}</ToggleButton>
-          </ToggleButtonGroup>
-        }
-      />
-      {view === 'posting' ? <PostingBench /> : <VehicleTerminal />}
+      <PageHeader title={t('Posting and holding area')} />
+      <ToggleButtonGroup exclusive size="small" value={tab} onChange={(_, v) => v && setParams(v === 'assign' ? {} : { tab: v })} aria-label={t('Posting and holding area')} sx={{ mt: -2, mb: 3 }}>
+        <ToggleButton value="assign">{t('Assign posting')}</ToggleButton>
+        <ToggleButton value="holding">{t('Holding area')}</ToggleButton>
+      </ToggleButtonGroup>
+      <PostingBench key={tab} tab={tab} onDone={setMsg} />
+      {tab === 'assign' && <AcceptedPostings onDone={setMsg} />}
+      <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );
 }

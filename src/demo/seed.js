@@ -63,6 +63,103 @@ const line = (manifest, no, importer, goods, packages, declaredKg, category = 'g
   category,
 });
 
+
+// Ten more weighed trucks waiting for posting (product owner, 2026-12-01), so the Posting list is full enough to work
+// through: one to three lines each, mixing general, heavy, chemical and perishable goods. Added to a saved record too
+// (see PortStore), so they appear without a reset.
+const POSTING_TRUCKS = [
+  { n: 8901, plate: 'WB 12 K 4410', cls: '10-wheel truck', axles: 3, drv: 'Haripada Das', agent: '301045', exporter: 'Ganga Exports, Kolkata', h: 0.6, lines: [['000123456-0101', 'Cotton yarn, 30s combed', 300, 9800]] },
+  { n: 8902, plate: 'WB 19 H 2276', cls: '12-wheel truck', axles: 4, drv: 'Sanjay Pal', agent: '301112', exporter: 'Tata Steel, Jamshedpur', h: 0.9, lines: [['000345678-0303', 'Hot-rolled steel coils', 6, 18500, 'heavy']] },
+  { n: 8903, plate: 'WB 23 F 8841', cls: '10-wheel truck', axles: 3, drv: 'Mithun Sarkar', agent: '301045', exporter: 'Arvind Mills, Ahmedabad', h: 1.3, lines: [['000456789-0404', 'Denim fabric, indigo', 160, 7200], ['000456789-0404', 'Textile dyes, reactive', 40, 1600, 'chemicals']] },
+  { n: 8904, plate: 'WB 25 B 6619', cls: '10-wheel truck', axles: 3, drv: 'Ratan Mondal', agent: '301112', exporter: 'Bharat Agro', h: 1.7, lines: [['000234567-0202', 'Onions, red', 520, 10400, 'perishable']] },
+  { n: 8905, plate: 'WB 29 D 3054', cls: '12-wheel truck', axles: 4, drv: 'Bikash Roy', agent: '301045', exporter: 'Kirloskar Brothers, Pune', h: 2.2, lines: [['000345678-0303', 'Water pumps, cast iron', 24, 6400, 'heavy'], ['000123456-0101', 'Pump spares, rubber seals', 60, 900], ['000123456-0101', 'Electric motors, packed', 18, 2100, 'heavy']] },
+  { n: 8906, plate: 'WB 31 C 1188', cls: '10-wheel truck', axles: 3, drv: 'Pintu Shaw', agent: '301112', exporter: 'Deepak Chemicals, Vadodara', h: 2.8, lines: [['000123456-0101', 'Caustic soda flakes', 360, 9000, 'chemicals']] },
+  { n: 8907, plate: 'WB 33 E 7702', cls: '10-wheel truck', axles: 3, drv: 'Subrata Ghosh', agent: '301045', exporter: 'Bharat Agro', h: 3.4, lines: [['000234567-0202', 'Rice, parboiled', 400, 10000], ['000234567-0202', 'Apples, fresh', 280, 2800, 'perishable']] },
+  { n: 8908, plate: 'WB 37 A 5530', cls: '6-wheel truck', axles: 2, drv: 'Amit Kundu', agent: '301112', exporter: 'Ganga Exports, Kolkata', h: 4.1, lines: [['000456789-0404', 'Jute bags, woven', 220, 5500]] },
+  { n: 8909, plate: 'WB 41 G 9015', cls: '12-wheel truck', axles: 4, drv: 'Tapan Biswas', agent: '301045', exporter: 'Ultratech Cement, Mumbai', h: 5.0, lines: [['000345678-0303', 'Steel angle bars', 40, 14200, 'heavy'], ['000345678-0303', 'Welding rods', 90, 1800]] },
+  { n: 8910, plate: 'WB 45 H 2468', cls: '10-wheel truck', axles: 3, drv: 'Nirmal Saha', agent: '301112', exporter: 'Asian Paints, Mumbai', h: 6.2, lines: [['000123456-0101', 'Emulsion paint, drums', 300, 6000, 'chemicals'], ['000456789-0404', 'Cotton canvas, rolls', 120, 3600]] },
+];
+export function postingDemo() {
+  const manifests = POSTING_TRUCKS.map((t, i) => {
+    const id = `2026/601/0${t.n}`;
+    const lines = t.lines.map(([bin, goods, pk, kg, cat], j) => line(id, j + 1, bin, goods, pk, kg, cat));
+    return { id, alias: `LC 0417-26-02${String(i + 1).padStart(2, '0')}`, source: 'BNSW', receivedAt: ago(t.h + 9), exporter: t.exporter, lines, tags: Object.fromEntries(lines.map((l) => [l.importer, t.agent])) };
+  });
+  const visits = POSTING_TRUCKS.map((t, i) => {
+    const declaredKg = t.lines.reduce((sum, l) => sum + l[3], 0);
+    return {
+      id: `V-26-P${t.n}`, plate: t.plate, kind: 'foreign', vehicleClass: t.cls, axles: t.axles,
+      driver: { name: t.drv, nid: `Car Pass driver ID ${5100 + i * 37}` }, carPass: `CP-BEN-26-776${String(i + 10)}`,
+      manifests: [manifests[i].id], enteredBy: t.agent, enteredAt: ago(t.h + 6),
+      stage: 'Weighed',
+      gateIn: { at: ago(t.h + 0.5), gate: `Border gate ${1 + (i % 2)}`, lane: 'Lane 2', by: 'Abdul Karim' },
+      weigh: { kg: Math.round(declaredKg * 1.015 + 120), at: ago(t.h), scale: `Scale ${1 + (i % 2)}`, source: 'Device', declaredKg, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
+      events: {},
+    };
+  });
+  return { manifests, visits };
+}
+
+
+// Five postings waiting for the shed's approval and five approved trucks waiting to unload (product owner, 2026-12-01),
+// so both Warehousing lists open with work in them. Each line keeps the place Posting gave it. Added to a saved record
+// too (see PortStore).
+const WAREHOUSE_TRUCKS = [
+  { n: 8921, plate: 'WB 14 A 3381', agent: '301045', exporter: 'Ganga Exports, Kolkata', h: 0.8, by: 'Farhana Yasmin', lines: [['000123456-0101', 'Cotton yarn, 32s combed', 280, 8400, 'general', 'Shed 12']] },
+  { n: 8922, plate: 'WB 18 C 6604', agent: '301112', exporter: 'Tata Steel, Jamshedpur', h: 1.1, by: 'Shafiq Rahman', lines: [['000345678-0303', 'Steel wire rods', 14, 16200, 'heavy', 'Open yard B']] },
+  { n: 8923, plate: 'WB 22 E 9147', agent: '301045', exporter: 'Arvind Mills, Ahmedabad', h: 1.5, by: 'Farhana Yasmin', lines: [['000456789-0404', 'Linen fabric, bleached', 150, 6000, 'general', 'Shed 7'], ['000456789-0404', 'Sewing machine parts, cast iron', 20, 1800, 'heavy', 'Open yard B']] },
+  { n: 8924, plate: 'WB 26 G 2215', agent: '301112', exporter: 'Deepak Chemicals, Vadodara', h: 1.9, by: 'Shafiq Rahman', lines: [['000123456-0101', 'Soda ash, light', 320, 8000, 'chemicals', 'Shed 31']] },
+  { n: 8925, plate: 'WB 34 K 7790', agent: '301045', exporter: 'Bharat Agro', h: 2.4, by: 'Farhana Yasmin', lines: [['000234567-0202', 'Wheat flour, sacks', 360, 9000, 'general', 'Shed 12'], ['000234567-0202', 'Sugar, refined', 200, 5000, 'general', 'Shed 12']] },
+  { n: 8931, plate: 'WB 16 B 5502', agent: '301112', exporter: 'Ganga Exports, Kolkata', h: 3.0, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 1', lines: [['000123456-0101', 'Polyester yarn, dyed', 240, 7200, 'general', 'Shed 12']] },
+  { n: 8932, plate: 'WB 20 D 8836', agent: '301045', exporter: 'Jindal Steel, Raigarh', h: 3.4, by: 'Shafiq Rahman', approved: 'Benapole Port Labour Association No. 3', lines: [['000345678-0303', 'Steel plates, hot rolled', 10, 17500, 'heavy', 'Open yard B']] },
+  { n: 8933, plate: 'WB 24 F 1473', agent: '301112', exporter: 'Arvind Mills, Ahmedabad', h: 3.9, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 2', lines: [['000456789-0404', 'Knitted fabric, cotton', 130, 5200, 'general', 'Shed 7'], ['000456789-0404', 'Textile dyes, disperse', 30, 1200, 'chemicals', 'Shed 31']] },
+  { n: 8934, plate: 'WB 32 H 6058', agent: '301045', exporter: 'Bharat Agro', h: 4.5, by: 'Shafiq Rahman', approved: 'Benapole Port Labour Association No. 1', lines: [['000234567-0202', 'Rice, aromatic', 420, 10500, 'general', 'Shed 12']] },
+  { n: 8935, plate: 'WB 38 J 3329', agent: '301112', exporter: 'Kirloskar Brothers, Pune', h: 5.2, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 2', lines: [['000345678-0303', 'Diesel engines, crated', 8, 6400, 'heavy', 'Open yard B'], ['000123456-0101', 'Engine filters, boxed', 90, 900, 'general', 'Shed 12']] },
+];
+export function warehouseDemo() {
+  const manifests = WAREHOUSE_TRUCKS.map((t, i) => {
+    const id = `2026/601/0${t.n}`;
+    const lines = t.lines.map(([bin, goods, pk, kg, cat], j) => line(id, j + 1, bin, goods, pk, kg, cat));
+    return { id, alias: `LC 0417-26-03${String(i + 1).padStart(2, '0')}`, source: 'BNSW', receivedAt: ago(t.h + 10), exporter: t.exporter, lines, tags: Object.fromEntries(lines.map((l) => [l.importer, t.agent])) };
+  });
+  const visits = WAREHOUSE_TRUCKS.map((t, i) => {
+    const declaredKg = t.lines.reduce((sum, l) => sum + l[3], 0);
+    const lineSheds = Object.fromEntries(t.lines.map((l, j) => [`${manifests[i].id}-${j + 1}`, l[5]]));
+    const stops = [...new Set(t.lines.map((l) => l[5]))];
+    return {
+      id: `V-26-W${t.n}`, plate: t.plate, kind: 'foreign', vehicleClass: declaredKg > 14000 ? '12-wheel truck' : '10-wheel truck', axles: declaredKg > 14000 ? 4 : 3,
+      driver: { name: 'Driver on the Car Pass', nid: `Car Pass driver ID ${6200 + i * 41}` }, carPass: `CP-BEN-26-778${String(i + 10)}`,
+      manifests: [manifests[i].id], enteredBy: t.agent, enteredAt: ago(t.h + 7),
+      stage: t.approved ? 'Posted' : 'Weighed',
+      gateIn: { at: ago(t.h + 2), gate: `Border gate ${1 + (i % 2)}`, lane: 'Lane 2', by: 'Abdul Karim' },
+      weigh: { kg: Math.round(declaredKg * 1.012 + 140), at: ago(t.h + 1.5), scale: `Scale ${1 + (i % 2)}`, source: 'Device', declaredKg, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
+      posting: { shed: stops[0], accepted: t.approved ? true : null, proposedBy: t.by, at: ago(t.h + 1), lineSheds, stops, ...(t.approved && { by: 'Habibur Rahman' }) },
+      ...(t.approved && { receipt: { association: t.approved } }),
+      events: {},
+    };
+  });
+  return { manifests, visits };
+}
+
+// Inland (Bangladeshi) trucks the C&F agency put on delivery requests to load released goods (product owner,
+// 2026-12-01). Some still need the warehouse's approval; some are approved and wait to load. Added to a saved record too.
+export function inlandDemo() {
+  const slot = (plate, approved) => ({ plate, entryPass: null, enteredAt: null, load: null, pass: null, ...(approved && { wh: { approved: true, association: approved, by: 'Habibur Rahman', at: ago(1) } }) });
+  return [
+    { id: 'DR-2026-0320', boe: 'BOE-1', day: today(), kg: 12000, ceiling: 3, agency: '301045', raisedAt: ago(3), bill: 'BILL-0320',
+      slots: [slot('Dhaka Metro-TA 22-6612'), slot('Jessore-TA 13-4471'), slot('Khulna-TA 16-2208', 'Benapole Port Labour Association No. 3')], closed: false },
+    { id: 'DR-2026-0321', boe: 'BOE-2', day: today(), kg: 4000, ceiling: 2, agency: '301112', raisedAt: ago(2.5), bill: 'BILL-0321',
+      slots: [slot('Chattogram-TA 19-3390'), slot('Jessore-TA 12-7781', 'Benapole Port Labour Association No. 2')], closed: false },
+    { id: 'DR-2026-0322', boe: 'BOE-4', day: today(), kg: 9000, ceiling: 3, agency: '301112', raisedAt: ago(2), bill: 'BILL-0322',
+      slots: [slot('Dhaka Metro-TA 18-0457', 'Benapole Port Labour Association No. 1'), slot('Rajshahi-TA 11-5523'), slot('Bogura-TA 14-9061', 'Benapole Port Labour Association No. 1')], closed: false },
+    // The same trucks on a second manifest: one waits for approval, one is approved.
+    { id: 'DR-2026-0323', boe: 'BOE-2', day: today(), kg: 2000, ceiling: 1, agency: '301045', raisedAt: ago(1.8), bill: 'BILL-0323',
+      slots: [slot('Dhaka Metro-TA 22-6612')], closed: false },
+    { id: 'DR-2026-0324', boe: 'BOE-1', day: today(), kg: 3000, ceiling: 1, agency: '301112', raisedAt: ago(1.6), bill: 'BILL-0324',
+      slots: [slot('Bogura-TA 14-9061', 'Benapole Port Labour Association No. 1')], closed: false },
+  ];
+}
+
 export function createSeed() {
   const manifests = [
     {
@@ -194,7 +291,7 @@ export function createSeed() {
       stage: 'Weighed',
       gateIn: { at: ago(3.2), gate: 'Border gate 1', lane: 'Lane 1', by: 'Abdul Karim' },
       weigh: { kg: 12930, at: ago(2.9), scale: 'Scale 2', source: 'Device', declaredKg: 12600, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
-      holding: { since: ago(2.6), reason: 'No free space in Shed 7' },
+      holding: { since: ago(2.6), reason: 'No free space in Shed 7', note: 'Shed 7 full until the afternoon delivery clears', situation: 'Shed 7 had 0 t free; this truck needs 13 t', by: 'Shafiq Rahman', byRole: 'Posting officer' },
       events: {},
     },
     {
@@ -322,16 +419,18 @@ export function createSeed() {
     { id: 'E-9', at: ago(0.7), text: 'Posting proposed for WB 15 D 7741: Shed 12', record: '2026/601/08890', by: 'Farhana Yasmin', role: 'Posting officer', source: 'IBMS' },
   ];
 
+  const posting = postingDemo();
+  const warehouse = warehouseDemo();
   return {
     seededAt: today(),
     bnswDown: false,
     exitCheckDown: false,
-    manifests,
+    manifests: [...manifests, ...posting.manifests, ...warehouse.manifests],
     pendingManifests,
-    visits,
+    visits: [...visits, ...posting.visits, ...warehouse.visits],
     boes,
     holds,
-    deliveryRequests,
+    deliveryRequests: [...deliveryRequests, ...inlandDemo()],
     passes,
     bills,
     events,

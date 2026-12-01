@@ -161,8 +161,8 @@ export default function CfPortal() {
       <PageHeader title={t('C&F portal')} subtitle={`${agency.name} · AIN ${agency.ain}`} action={canPick && <AgencyPicker ain={ain} pick={pick} />} />
       <LicenceBanner ain={ain} />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="open" label={`Open (${rows.filter((r) => r.waiting).length})`} />
-        <Tab value="closed" label={`Closed (${rows.filter((r) => !r.waiting).length})`} />
+        <Tab value="open" label="Open" />
+        <Tab value="closed" label="Closed" />
         <Tab value="exports" label="Exports" />
         <Tab value="reexport" label="Re-export" />
       </Tabs>
