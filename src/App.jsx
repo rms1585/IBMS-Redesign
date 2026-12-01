@@ -25,7 +25,6 @@ import Technical from './pages/Technical';
 import Roles from './pages/Roles';
 import Users from './pages/Users';
 import Inbox from './pages/Inbox';
-import Labour from './pages/Labour';
 import RailCargo from './pages/RailCargo';
 import Passenger from './pages/Passenger';
 import Exceptions from './pages/Exceptions';
@@ -72,7 +71,6 @@ export default function App() {
         <Route path="inbox" element={<Inbox />} />
         <Route path="audit" element={<AuditLog />} />
         <Route path="back-entry" element={<Outage />} />
-        <Route path="labour" element={<Labour />} />
         {/* The Exit Pass and Part delivery screens are replaced by the inland gate and the Delivery Request (M2 3.4.10). */}
         <Route path="exit-pass" element={<Navigate to="/inland-gate" replace />} />
         <Route path="part-delivery" element={<Navigate to="/cf-portal" replace />} />

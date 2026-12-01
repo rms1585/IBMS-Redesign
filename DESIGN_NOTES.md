@@ -735,3 +735,12 @@ Entry bench. Deleted, with nothing in the app replacing them:
 - Export: outgoing cargo
 Local trucks can enter but the demo has no way for them to leave. The old `/export` link now opens the inland gate.
 `src/pages/ExportCargo.jsx` is no longer used. To bring any view back, restore it from commit e1aa848.
+
+## Labour and roster removed (2026-12-01)
+
+Product owner's decision, made knowing it departs from M2: module M-19 (Annex 7.19) is gone from the sidebar, Home and
+the routes; the old `/labour` link opens Home. Its two roles, Workforce officer (TR-26) and Labour association or
+equipment contractor (TR-27), are taken out of the role switcher because they had no other screen; the warehouse
+manager (TR-07) loses the link. Missing as a result: tagging the labour association to a job, the RFID or day-card
+attendance, lifts and shifts, and the monthly contractor bill. Equipment and labour (M-08) under Administration is a
+separate page and stays. `src/pages/Labour.jsx` is no longer used; restore from commit 11dcbc5 if needed.

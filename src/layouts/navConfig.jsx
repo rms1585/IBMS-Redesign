@@ -21,7 +21,6 @@ export const navConfig = [
       { title: 'Transshipment', path: '/transshipment', icon: <SyncAltRoundedIcon /> },
       { title: 'Inland gate', path: '/inland-gate', icon: <SignpostRoundedIcon /> },
       { title: 'Billing and payment', path: '/billing', icon: <PaymentsRoundedIcon /> },
-      { title: 'Labour and roster', path: '/labour', icon: <PeopleAltRoundedIcon /> },
     ],
   },
   {
