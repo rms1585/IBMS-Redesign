@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Label from '../components/Label';
-import { Box, Button, Card, Divider, Link, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Divider, Stack, TextField, Typography } from '@mui/material';
 import FormDrawer from '../components/FormDrawer';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
@@ -135,7 +135,7 @@ export default function Billing() {
   if (role.id === 'bank') {
     return (<><PageHeader title="Take payment" subtitle={tr("Bank counter, Benapole")} /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
   }
-  // One row per bill; the manifest number opens its payment details (product owner, 2026-12-02). No status column.
+  // One row per bill; clicking the row opens its payment details (product owner, 2026-12-02). No status column.
   const manifestsOf = (bill) => {
     const dr = p.state.deliveryRequests.find((d) => d.id === bill.for.id);
     const boe = dr && p.state.boes.find((b) => b.id === dr.boe);
@@ -159,8 +159,9 @@ export default function Billing() {
           rowKey={(b) => b.id}
           rows={bills}
           empty={tr('No bill yet.')}
+          onRowClick={(b) => setOpenId(b.id)}
           columns={[
-            { label: 'Manifest no.', render: (b) => <Link component="button" type="button" variant="body2" underline="hover" onClick={() => setOpenId(b.id)} sx={{ fontWeight: 600, textAlign: 'left' }}>{manifestsOf(b)}</Link> },
+            { label: 'Manifest no.', render: (b) => <Box component="span" sx={{ fontWeight: 600 }}>{manifestsOf(b)}</Box> },
             { label: 'Delivery request', render: (b) => b.for.id },
             { label: 'C&F agency', priority: 'low', render: (b) => agencyName(b.party) },
             { label: 'Total', align: 'right', render: (b) => formatBDT(billTotals(b).total) },
