@@ -479,8 +479,9 @@ export function Confirmation({ text, onClose, severity = 'success' }) {
     return () => clearTimeout(timer);
   }, [text, onClose]);
   if (!text) return null;
+  // The close button stays on the message's row: the theme's wrap rule is for alerts with real buttons, not a toast's ×.
   return (
-    <Alert severity={severity} onClose={onClose} role="status" sx={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1400, boxShadow: 6, minWidth: 280, maxWidth: 'calc(100% - 32px)' }}>
+    <Alert severity={severity} onClose={onClose} role="status" sx={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 1400, boxShadow: 6, minWidth: 280, maxWidth: 'calc(100% - 32px)', flexWrap: 'nowrap', alignItems: 'center', '& .MuiAlert-message': { flex: '1 1 auto' }, '& .MuiAlert-action': { alignItems: 'center', pt: 0, ml: 2 } }}>
       {text}
     </Alert>
   );
