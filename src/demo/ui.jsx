@@ -77,9 +77,11 @@ export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, ext
           <Box component="span" sx={{ fontWeight: 600 }}>{blocker.label ?? 'Blocked'}: </Box>{blocker.text}
         </Typography>
       )}
-      <Stack direction="row" spacing={1.5}>
-        {secondary && <Button size="large" variant="outlined" color="inherit" onClick={secondary.onClick} sx={{ flex: 1 }}>{secondary.label}</Button>}
-        <Button size="large" variant="contained" color={color} disabled={Boolean(blocker) || disabled} onClick={onClick} fullWidth sx={{ flex: 1, whiteSpace: 'nowrap' }}>
+      {/* Side by side while both labels fit; otherwise the main action goes on top, full width, and Cancel under it
+          (wrap-reverse puts the second button's line above the first). */}
+      <Stack direction="row" useFlexGap gap={1.5} sx={{ flexWrap: 'wrap-reverse' }}>
+        {secondary && <Button size="large" variant="outlined" color="inherit" onClick={secondary.onClick} sx={{ flex: '1 1 0', minWidth: 'max-content', whiteSpace: 'nowrap' }}>{secondary.label}</Button>}
+        <Button size="large" variant="contained" color={color} disabled={Boolean(blocker) || disabled} onClick={onClick} sx={{ flex: '1 1 0', minWidth: 'max-content', whiteSpace: 'nowrap' }}>
           {label}{keyHint && <Box component="kbd" sx={{ ml: 1, px: 0.75, borderRadius: 0.5, border: 1, borderColor: 'currentColor', typography: 'caption', fontWeight: 700, fontFamily: 'inherit', opacity: 0.8 }}>{keyHint}</Box>}
         </Button>
       </Stack>
