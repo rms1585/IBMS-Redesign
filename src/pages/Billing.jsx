@@ -55,10 +55,7 @@ function BillDetail({ bill, onDone }) {
   ];
   return (
     <Stack spacing={3}>
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        {notSettled(bill) ? <Label color="info">{tr('Paid, not yet settled')}</Label> : <StatusPill word={bill.status} />}
-        {bill.adjustment && <Label color="warning">{tr('Adjustment bill after outage')}</Label>}
-      </Stack>
+      {bill.adjustment && <Box><Label color="warning">{tr('Adjustment bill after outage')}</Label></Box>}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 2 }}>
         {facts.map(([label, value]) => (
           <Box key={label} sx={{ minWidth: 0 }}>
@@ -174,6 +171,7 @@ export default function Billing() {
         onClose={() => setOpenId(null)}
         title="Payment details"
         subtitle={open ? `${tr('Manifest')} ${manifestsOf(open)}` : ''}
+        tag={open && (notSettled(open) ? <Label color="info">{tr('Paid, not yet settled')}</Label> : <StatusPill word={open.status} />)}
         width={560}
         actions={due
           ? <Button variant="contained" size="large" onClick={received}>{tr('Payment received')}</Button>

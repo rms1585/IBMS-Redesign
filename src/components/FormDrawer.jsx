@@ -11,8 +11,9 @@ import { tr } from '../i18n/LanguageContext';
 // `width` is 480 for a plain form; a stepped form with more on each step can ask for more room.
 // `dirty`: something has been typed. Escape, the close button or a click outside then asks before discarding,
 // and leaving the page warns too (Annex 24.3).
+// `tag`: a status label shown beside the subtitle (Billing: the bill's status beside its manifest number).
 // `why`: while the main action is disabled, the reason in plain words (Annex 24.4: a disabled action says why).
-export default function FormDrawer({ open, onClose, title: titleText, subtitle: subtitleText, actions, width = 480, dirty = false, why, children }) {
+export default function FormDrawer({ open, onClose, title: titleText, subtitle: subtitleText, tag, actions, width = 480, dirty = false, why, children }) {
   const [title, subtitle] = [tr(titleText), tr(subtitleText)];
   const titleId = `form-drawer-${String(titleText).replace(/\W+/g, '-').toLowerCase()}`;
   const [confirming, setConfirming] = useState(false);
@@ -39,7 +40,12 @@ export default function FormDrawer({ open, onClose, title: titleText, subtitle: 
       <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2} sx={{ px: 3, pt: 3, pb: 2 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography id={titleId} variant="h6" component="h2">{title}</Typography>
-          {subtitle && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{subtitle}</Typography>}
+          {(subtitle || tag) && (
+            <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1} rowGap={0.5} sx={{ mt: 0.5 }}>
+              {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
+              {tag}
+            </Stack>
+          )}
         </Box>
         <IconButton onClick={requestClose} aria-label={tr('Close')} edge="end"><CloseRoundedIcon /></IconButton>
       </Stack>
