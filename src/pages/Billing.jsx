@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Label from '../components/Label';
-import { Box, Button, Card, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Divider, Link, Stack, TextField, Typography } from '@mui/material';
+import FormDrawer from '../components/FormDrawer';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, billTotals, usePort } from '../demo/PortStore';
@@ -8,7 +9,8 @@ import { formatBDT, formatDateTime, searchKey } from '../demo/format';
 import { Confirmation, Id, ReasonField, Refusal, ResponsiveTable, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
-// M-09: bills built from recorded events and the tariff in force. Paid comes only from the provider; paid never means released.
+// M-09: bills built from recorded events and the tariff in force. Paid never means released. A port user may mark a
+// payment received by hand (product-owner exception to M2 Report 7.11, 2026-12-02); the audit trail records who.
 
 // Right edge lines up with the Amount column: table cells pad 16px, phone row cards pad 12px.
 // A payment the provider confirmed today settles to BLPA's account on the next settlement run (demo rule).
@@ -38,45 +40,60 @@ function BillTotals({ bill, tot }) {
   );
 }
 
+// The bill inside the payment drawer: who and what it is for, its lines with VAT, the totals, and the correcting line.
 function BillDetail({ bill, onDone }) {
   const p = usePort();
   const tot = billTotals(bill);
   const [correcting, setCorrecting] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
+  const facts = [
+    ['Payment ID', <Id key="id">{bill.paymentId}</Id>],
+    ['Delivery request', bill.for.id],
+    ['C&F agency', agencyName(bill.party)],
+    ['Raised', formatDateTime(bill.raisedAt)],
+  ];
   return (
-    <Card variant="outlined" sx={{ p: 3 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ mb: 2 }}>
-        <Box>
-          <Typography variant="subtitle1">{tr("Payment ID")} <Id sx={{ typography: 'subtitle1' }}>{bill.paymentId}</Id></Typography>
-          <Typography variant="body2" color="text.secondary">{agencyName(bill.party)} · {bill.for.id} · raised {formatDateTime(bill.raisedAt)} · {p.tariff.version}</Typography>
-        </Box>
-        <Stack direction="row" spacing={1}>{bill.adjustment && <Label color="warning">{tr("Adjustment bill after outage")}</Label>}{notSettled(bill) ? <Label color="info">{tr('Paid, not yet settled')}</Label> : <StatusPill word={bill.status} />}</Stack>
+    <Stack spacing={3}>
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        {notSettled(bill) ? <Label color="info">{tr('Paid, not yet settled')}</Label> : <StatusPill word={bill.status} />}
+        {bill.adjustment && <Label color="warning">{tr('Adjustment bill after outage')}</Label>}
       </Stack>
-      <ResponsiveTable
-        rowKey={(l) => l.what}
-        rows={bill.lines}
-        columns={[
-          { label: 'For', render: (l) => l.what },
-          { label: 'Quantity × rate', nowrap: true, render: (l) => `${l.qty} ${l.unit} × ${formatBDT(l.rate)}` },
-          { label: 'VAT', align: 'right', priority: 'low', render: (l) => formatBDT(l.qty * l.rate * p.tariff.vat) },
-          { label: 'Amount', align: 'right', render: (l) => formatBDT(l.qty * l.rate) },
-        ]}
-      />
-      <BillTotals bill={bill} tot={tot} />
-      <Divider sx={{ mt: 2.5, mb: 2 }} />
-      <Typography variant="body2" color="text.secondary">{tr("A billed line never changes. A correcting line is approved by a different person.")}</Typography>
-      {correcting ? (
-        <Stack spacing={1.5} sx={{ mt: 2 }}>
-          <TextField type="number" label={tr("Correcting amount (BDT, negative for a credit)")} value={amount} onChange={(e) => setAmount(e.target.value)} sx={{ maxWidth: 320 }} />
-          <ReasonField value={reason} onChange={setReason} />
-          <Stack direction="row" spacing={1}>
-            <Button variant="contained" disabled={!Number(amount) || !reason.trim()} onClick={() => { p.requestCorrection({ record: bill.paymentId, field: 'Correcting line', from: '–', to: formatBDT(Number(amount)), reason: reason.trim() }); setCorrecting(false); setAmount(''); setReason(''); onDone('Correcting line sent for approval'); }}>{tr("Send for approval")}</Button>
-            <Button variant="outlined" color="inherit" onClick={() => setCorrecting(false)}>{tr("Cancel")}</Button>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 2 }}>
+        {facts.map(([label, value]) => (
+          <Box key={label} sx={{ minWidth: 0 }}>
+            <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
+            <Typography variant="body2" component="div" sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>
+          </Box>
+        ))}
+      </Box>
+      <Box>
+        <ResponsiveTable
+          rowKey={(l) => l.what}
+          rows={bill.lines}
+          columns={[
+            { label: 'For', render: (l) => l.what },
+            { label: 'Quantity × rate', nowrap: true, render: (l) => `${l.qty} ${l.unit} × ${formatBDT(l.rate)}` },
+            { label: 'Amount', align: 'right', render: (l) => formatBDT(l.qty * l.rate) },
+          ]}
+        />
+        <BillTotals bill={bill} tot={tot} />
+      </Box>
+      <Box>
+        <Divider sx={{ mb: 2 }} />
+        <Typography variant="body2" color="text.secondary">{tr('A billed line never changes. A correcting line is approved by a different person.')}</Typography>
+        {correcting ? (
+          <Stack spacing={1.5} sx={{ mt: 2 }}>
+            <TextField type="number" label={tr('Correcting amount (BDT, negative for a credit)')} value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <ReasonField value={reason} onChange={setReason} />
+            <Stack direction="row" spacing={1}>
+              <Button variant="contained" disabled={!Number(amount) || !reason.trim()} onClick={() => { p.requestCorrection({ record: bill.paymentId, field: 'Correcting line', from: '–', to: formatBDT(Number(amount)), reason: reason.trim() }); setCorrecting(false); setAmount(''); setReason(''); onDone('Correcting line sent for approval'); }}>{tr('Send for approval')}</Button>
+              <Button variant="outlined" color="inherit" onClick={() => setCorrecting(false)}>{tr('Cancel')}</Button>
+            </Stack>
           </Stack>
-        </Stack>
-      ) : <Button size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={() => setCorrecting(true)}>{tr("Add a correcting line")}</Button>}
-    </Card>
+        ) : <Button size="small" variant="outlined" sx={{ mt: 1.5 }} onClick={() => setCorrecting(true)}>{tr('Add a correcting line')}</Button>}
+      </Box>
+    </Stack>
   );
 }
 
@@ -114,15 +131,55 @@ export default function Billing() {
   const t = useT();
   const { role } = useRole();
   const [msg, setMsg] = useState('');
+  const [openId, setOpenId] = useState(null);
   if (role.id === 'bank') {
     return (<><PageHeader title="Take payment" subtitle={tr("Bank counter, Benapole")} /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
   }
-  // Bills only (product owner, 2026-11-30). The supplementary-bill, Customs-decision, release-by-reference, Finance and
-  // stone-route sections were removed knowingly; see DESIGN_NOTES for the M2 functions this leaves out.
+  // One row per bill; the manifest number opens its payment details (product owner, 2026-12-02). No status column.
+  const manifestsOf = (bill) => {
+    const dr = p.state.deliveryRequests.find((d) => d.id === bill.for.id);
+    const boe = dr && p.state.boes.find((b) => b.id === dr.boe);
+    return boe?.manifest ?? '–';
+  };
+  const bills = [...p.state.bills].sort((a, b) => (a.raisedAt < b.raisedAt ? 1 : -1));
+  const open = bills.find((b) => b.id === openId);
+  const openTot = open && billTotals(open);
+  const due = openTot && openTot.total - openTot.paid > 0;
+  const received = () => {
+    p.markBillPaid(open.id);
+    setOpenId(null);
+    setMsg(`Payment received for ${manifestsOf(open)}`);
+  };
   return (
     <>
-      <PageHeader title={t('Billing and payment')} subtitle={`${p.tariff.version} · VAT 15% per line. No bill is computed from papers and no one marks a bill paid by hand.`} />
-      <Stack spacing={2}>{p.state.bills.map((b) => <BillDetail key={b.id} bill={b} onDone={setMsg} />)}</Stack>
+      <PageHeader title={t('Billing and payment')} subtitle={`${p.tariff.version} · VAT 15% per line`} />
+      {/* No top padding: the table's header row is the card's top edge. */}
+      <Card sx={{ px: 3, pt: 0, pb: 3 }}>
+        <ResponsiveTable
+          rowKey={(b) => b.id}
+          rows={bills}
+          empty={tr('No bill yet.')}
+          columns={[
+            { label: 'Manifest no.', render: (b) => <Link component="button" type="button" variant="body2" underline="hover" onClick={() => setOpenId(b.id)} sx={{ fontWeight: 600, textAlign: 'left' }}>{manifestsOf(b)}</Link> },
+            { label: 'Delivery request', render: (b) => b.for.id },
+            { label: 'C&F agency', priority: 'low', render: (b) => agencyName(b.party) },
+            { label: 'Total', align: 'right', render: (b) => formatBDT(billTotals(b).total) },
+            { label: 'Balance', align: 'right', render: (b) => { const x = billTotals(b); return formatBDT(x.total - x.paid); } },
+          ]}
+        />
+      </Card>
+      <FormDrawer
+        open={Boolean(open)}
+        onClose={() => setOpenId(null)}
+        title="Payment details"
+        subtitle={open ? `${tr('Manifest')} ${manifestsOf(open)}` : ''}
+        width={560}
+        actions={due
+          ? <Button variant="contained" size="large" onClick={received}>{tr('Payment received')}</Button>
+          : <Button variant="outlined" color="inherit" onClick={() => setOpenId(null)}>{tr('Close')}</Button>}
+      >
+        {open && <BillDetail key={open.id} bill={open} onDone={(m) => { setOpenId(null); setMsg(m); }} />}
+      </FormDrawer>
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );

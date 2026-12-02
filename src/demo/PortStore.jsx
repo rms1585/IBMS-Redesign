@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
-import { createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
+import { billsDemo, createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
 // One operating record per manifest and per truck visit, built from entries each checkpoint adds (M2 4.9).
@@ -30,6 +30,9 @@ const loadLocal = () => {
       }
       const hasDr = new Set((saved.deliveryRequests ?? []).map((d) => d.id));
       if (saved.deliveryRequests) saved.deliveryRequests = [...saved.deliveryRequests, ...inlandDemo().filter((d) => !hasDr.has(d.id))];
+      // and their unpaid bills (2026-12-02).
+      const hasBill = new Set((saved.bills ?? []).map((b) => b.id));
+      if (saved.bills) saved.bills = [...saved.bills, ...billsDemo().filter((b) => !hasBill.has(b.id))];
       return saved;
     }
   } catch { /* storage unavailable: start from the seed */ }
@@ -424,6 +427,16 @@ export function PortProvider({ children }) {
           log(`Delivery Request ${drId} closed for the day: ${d.closure.used} of ${d.closure.paid} paid slots used; ${unused.length} unused, each with a remark`, b.manifest, 'Keyed by the agency');
         }),
 
+      // Product-owner exception to M2 Report 7.11 (2026-12-02): a port user records a payment by hand. The audit
+      // trail keeps who did it, marked "Typed by hand", so it can be checked against the bank's statement.
+      markBillPaid: (billId) =>
+        change((n, { log }) => {
+          const bl = n.bills.find((x) => x.id === billId);
+          bl.status = 'Paid';
+          bl.paidAt = new Date().toISOString();
+          bl.provider = `Marked received by ${actor.name}`;
+          log(`Payment marked received by hand for ${bl.paymentId}`, bl.for.id, 'Typed by hand');
+        }),
       payBill: (billId) =>
         change((n, { log }) => {
           const bl = n.bills.find((x) => x.id === billId);

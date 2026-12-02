@@ -751,3 +751,15 @@ Product owner's request: on a wide screen the truck list and the record card are
 window's edge, like the Inland gate. Each card scrolls on its own and the page itself does not, so the Approve or
 Unloaded button stays pinned at the bottom of the record card. Below the three-column width the cards stack and the page
 scrolls as before.
+
+## Billing: bill table with a payment drawer, and "Payment received" by hand (2026-12-02)
+
+Product owner's decision, made knowing it departs from M2 Report 7.11 ("A bill is marked paid only on the provider's
+confirmation, and no user can mark it paid by hand"). Billing is now one table, one row per bill: manifest number,
+delivery request, C&F agency, total and balance; no status column. The manifest number opens a drawer with the payment
+details (payment ID, agency, when raised, lines, Net, VAT, Total, Paid, Balance) and, while a balance is due, a
+**Payment received** button. A port user clicking it marks the bill paid. The audit log records the person and marks
+the entry "Typed by hand", so it can be checked against the bank's statement; the drawer then shows "Marked received by"
+and the time. Risk: a bill can show as paid with no money behind it, and the confirmation to Customs through BNSW would
+rest on that click. The bank counter role keeps its own "Take payment" screen, confirmed through the bank interface.
+Five unpaid demo bills (BILL-0320 to 0324) were added for the inland delivery requests that already pointed to them.

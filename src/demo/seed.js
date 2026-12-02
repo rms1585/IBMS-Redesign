@@ -160,6 +160,20 @@ export function inlandDemo() {
   ];
 }
 
+// Unpaid bills for the five inland delivery requests, so Billing has bills to mark paid (2026-12-02).
+export function billsDemo() {
+  const bill = (no, party, h, tonnes, trucks, days) => ({
+    id: `BILL-0${no}`, paymentId: `PAY-601-26-0${no}`, party, for: { kind: 'dr', id: `DR-2026-0${no}` }, raisedAt: ago(h),
+    lines: [
+      { what: 'Storage', qty: tonnes * days, unit: 'tonne-day', rate: 25, note: `${tonnes} t, ${days} days` },
+      { what: 'Handling', qty: tonnes, unit: 'tonne', rate: 120 },
+      { what: 'Entrance fee, local truck', qty: trucks, unit: 'truck', rate: 115 },
+    ],
+    status: 'Payment due', paidAt: null, provider: null,
+  });
+  return [bill(320, '301045', 3, 12, 3, 4), bill(321, '301112', 2.5, 4, 2, 2), bill(322, '301112', 2, 9, 3, 5), bill(323, '301045', 1.8, 2, 1, 2), bill(324, '301112', 1.6, 3, 1, 3)];
+}
+
 export function createSeed() {
   const manifests = [
     {
@@ -432,7 +446,7 @@ export function createSeed() {
     holds,
     deliveryRequests: [...deliveryRequests, ...inlandDemo()],
     passes,
-    bills,
+    bills: [...bills, ...billsDemo()],
     events,
     corrections,
     truckChanges: [],
