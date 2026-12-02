@@ -204,7 +204,7 @@ function WarehouseBench({ onDone }) {
 
   const chosen = v ? requisitions[v.id] ?? NO_LIST : NO_LIST;
   return (
-    <Bench
+    <Bench fill
       queue={(
         <Stack spacing={1.5}>
           <Typography variant="subtitle2">{tr('Proposed to this shed')}</Typography>

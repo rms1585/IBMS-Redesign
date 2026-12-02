@@ -744,3 +744,10 @@ equipment contractor (TR-27), are taken out of the role switcher because they ha
 manager (TR-07) loses the link. Missing as a result: tagging the labour association to a job, the RFID or day-card
 attendance, lifts and shifts, and the monthly contractor bill. Equipment and labour (M-08) under Administration is a
 separate page and stays. `src/pages/Labour.jsx` is no longer used; restore from commit 11dcbc5 if needed.
+
+## Warehousing cards fill the screen (2026-12-02)
+
+Product owner's request: on a wide screen the truck list and the record card are the same height and end just above the
+window's edge, like the Inland gate. Each card scrolls on its own and the page itself does not, so the Approve or
+Unloaded button stays pinned at the bottom of the record card. Below the three-column width the cards stack and the page
+scrolls as before.
