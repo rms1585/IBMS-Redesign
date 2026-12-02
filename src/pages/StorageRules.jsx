@@ -13,7 +13,6 @@ import { useStoredState } from '../demo/PortStore';
 import { tr } from '../i18n/LanguageContext';
 
 const categories = ['Food', 'Chemical', 'Baby products', 'Textile', 'Rubber', 'Stone'];
-const stateColor = { Active: 'success', 'Waiting for approval': 'warning', Draft: 'default' };
 
 const EMPTY_RULE = { a: 'Food', b: 'Chemical', scope: 'adjacent', gap: 1, reason: '' };
 
@@ -90,7 +89,6 @@ export default function StorageRules() {
   const [fmt, setFmt] = useState(false);
   const [toast, setToast] = useState('');
   const rows = rules.filter((r) => r.state === tab);
-  const count = (s) => rules.filter((r) => r.state === s).length;
 
   return (
     <>
@@ -107,7 +105,7 @@ export default function StorageRules() {
       />
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>
         {['Active', 'Waiting for approval', 'Draft'].map((s) => (
-          <Tab key={s} value={s} label={<Stack direction="row" spacing={1} alignItems="center"><span>{s === 'Draft' ? 'Drafts' : s}</span><Label color={stateColor[s]}>{count(s)}</Label></Stack>} />
+          <Tab key={s} value={s} label={s === 'Draft' ? 'Drafts' : s} />
         ))}
       </Tabs>
       <DataTable

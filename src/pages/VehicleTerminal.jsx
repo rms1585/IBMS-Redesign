@@ -7,7 +7,7 @@ import Label from '../components/Label';
 import { useStoredState } from '../demo/PortStore';
 import { tr } from '../i18n/LanguageContext';
 
-const blocks = [
+export const blocks = [
   { code: 'A', use: 'Foreign trucks', rows: 3, cols: 8 },
   { code: 'B', use: 'Foreign trucks', rows: 3, cols: 8 },
   { code: 'C', use: 'Local trucks', rows: 2, cols: 10 },
@@ -17,7 +17,7 @@ const initialVehicles = [
   { plate: 'WB-41-B-1207', kind: 'Foreign', use: 'Foreign trucks', manifest: '2026/601/08871', waiting: '7m' },
   { plate: 'JESSORE-TA-11-2101', kind: 'Local', use: 'Local trucks', manifest: '2026/601/08841', waiting: '4m' },
 ];
-const slotCode = (block, r, c) => `${block.code}-${r + 1}${String.fromCharCode(65 + c)}`;
+export const slotCode = (block, r, c) => `${block.code}-${r + 1}${String.fromCharCode(65 + c)}`;
 // Spacing follows the width of the centre column (the Workbench's `record` container), not the screen:
 // the side columns take more or less room depending on the screen and whether the navigation is open.
 const COMPACT = '@container record (max-width: 520px)';
@@ -53,7 +53,8 @@ function Slot({ code, state, onClick, onInspect, label }) {
   );
 }
 
-function BlockView({ block, vehicle, assigned, selected, onSelect }) {
+// Also used by Warehousing to choose the unloading slot.
+export function BlockView({ block, vehicle, assigned, selected, onSelect }) {
   const rows = Array.from({ length: block.rows }, (_, r) => r);
   const cols = Array.from({ length: block.cols }, (_, c) => c);
   const fits = !vehicle || vehicle.use === block.use;

@@ -303,6 +303,7 @@ function Header({ navWidth, onOpenNav }) {
 // Any state that changes what a user can do shows as a full-width strip on every screen (Annex 24.10).
 function StatusStrips() {
   const { state } = usePort();
+  const { pathname } = useLocation();
   const phase = state.outage?.phase ?? 'normal';
   const t = useT();
   const keyed = state.boes.filter((b) => b.source === 'Keyed by the agency').length + state.boes.filter((b) => b.release?.source === "Keyed from Customs' reference").length;
@@ -340,7 +341,8 @@ function StatusStrips() {
           <Typography variant="body2">{t('The exit check is down. Every truck at the exit lanes is held at the barrier until it is repaired or another gate is used.')}</Typography>
         </Alert>
       )}
-      {!state.bnswDown && keyed > 0 && (
+      {/* Not on the Border gate, the Weighbridge or Posting (product owner, 2026-11-30 and 2026-12-01). */}
+      {!state.bnswDown && keyed > 0 && !['/border-gate', '/weighbridge', '/posting', '/warehousing'].some((x) => pathname.startsWith(x)) && (
         <Alert severity="warning" icon={<InfoOutlinedIcon />} action={<Button component={NavLink} to="/external" size="small" color="inherit">{t('See the keyed values')}</Button>}>
           <Typography variant="body2">{keyed} keyed value{keyed === 1 ? '' : 's'} waiting to be checked against BNSW.</Typography>
         </Alert>

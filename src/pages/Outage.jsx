@@ -414,7 +414,7 @@ export default function Outage() {
         <Tab value="ranges" label={tr('Form ranges')} />
         <Tab value="entry" label={tr('Back-entry')} />
         <Tab value="missing" label={tr('Missing forms')} />
-        <Tab value="cases" label={`${tr('Exceptions')} (${data.cases.filter((c) => !c.referred).length})`} />
+        <Tab value="cases" label={tr('Exceptions')} />
         <Tab value="exits" label={tr('Exit review')} />
         <Tab value="report" label={tr('Reconciliation report')} />
       </Tabs>

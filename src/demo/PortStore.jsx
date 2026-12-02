@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
-import { createSeed, PARTIES, PORT, TARIFF } from './seed';
+import { createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
 // One operating record per manifest and per truck visit, built from entries each checkpoint adds (M2 4.9).
@@ -16,7 +16,22 @@ const TARES = { 'WB 23 D 1187': '2026-09-30', 'WB 11 C 4420': '2026-10-12', 'WB 
 const loadLocal = () => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      // A record saved before the ten posting-queue trucks existed gets them added once (2026-12-01).
+      // and the ten Warehousing trucks (2026-12-01).
+      const saved = JSON.parse(raw);
+      for (const demo of [postingDemo(), warehouseDemo()]) {
+        const has = new Set((saved.visits ?? []).map((v) => v.id));
+        if (saved.visits && !demo.visits.every((v) => has.has(v.id))) {
+          const hasM = new Set((saved.manifests ?? []).map((m) => m.id));
+          saved.manifests = [...(saved.manifests ?? []), ...demo.manifests.filter((m) => !hasM.has(m.id))];
+          saved.visits = [...saved.visits, ...demo.visits.filter((v) => !has.has(v.id))];
+        }
+      }
+      const hasDr = new Set((saved.deliveryRequests ?? []).map((d) => d.id));
+      if (saved.deliveryRequests) saved.deliveryRequests = [...saved.deliveryRequests, ...inlandDemo().filter((d) => !hasDr.has(d.id))];
+      return saved;
+    }
   } catch { /* storage unavailable: start from the seed */ }
   return createSeed();
 };
@@ -518,10 +533,11 @@ export function PortProvider({ children }) {
         }),
 
       // Posting (M-05)
-      sendToHolding: (visitId, reason) =>
+      // The officer's reason, an optional note and the situation at the time are kept, so the holding area shows why.
+      sendToHolding: (visitId, reason, { note, situation } = {}) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
-          v.holding = { since: new Date().toISOString(), reason };
+          v.holding = { since: new Date().toISOString(), reason, ...(note && { note }), ...(situation && { situation }), by: actor.name, byRole: actor.role };
           log(`${v.plate} placed in the holding area: ${reason}`, v.manifests[0] ?? v.carPassManifest);
         }),
       callForward: (visitId) =>
@@ -530,12 +546,14 @@ export function PortProvider({ children }) {
           v.holding = null;
           log(`${v.plate} called forward from the holding area; ${agencyName(v.enteredBy)} alerted`, v.manifests[0]);
         }),
-      proposePosting: (visitId, shed) =>
+      // `lineSheds` (line id → place) and `stops` (places in unloading order) when lines go to different places;
+      // `shed` stays the first stop for the screens that read one place.
+      proposePosting: (visitId, shed, { lineSheds, stops } = {}) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
-          v.posting = { shed, accepted: null, proposedBy: actor.name, at: new Date().toISOString() };
+          v.posting = { shed, accepted: null, proposedBy: actor.name, at: new Date().toISOString(), ...(lineSheds && { lineSheds, stops }) };
           v.holding = null;
-          log(`Posting proposed for ${v.plate}: ${shed}`, v.manifests[0]);
+          log(`Posting proposed for ${v.plate}: ${stops?.length > 1 ? stops.join(' → ') : shed}`, v.manifests[0]);
         }),
 
       // PO-4: an accepted posting changes before unloading; the new shed decides it again, both stay on record.
@@ -587,6 +605,14 @@ export function PortProvider({ children }) {
           v.receipt = { ...(v.receipt ?? {}), association };
           log(`${association} tagged to the unloading of ${v.plate}; association notified`, v.manifests[0]);
         }),
+      // The bay the truck unloads in (Warehousing, product owner 2026-12-01).
+      // `lineSlots`: line id → { place, slot } when each line has its own slot in its place.
+      setUnloadSlot: (visitId, slot, lineSlots) =>
+        change((n, { log }) => {
+          const v = n.visits.find((x) => x.id === visitId);
+          v.receipt = { ...(v.receipt ?? {}), slot, ...(lineSlots && { lineSlots }) };
+          log(`${v.plate} given unloading slot ${slot}`, v.manifests[0]);
+        }),
       setJobTimes: (visitId, start, end) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
@@ -608,6 +634,22 @@ export function PortProvider({ children }) {
           v.receipt = { ...(v.receipt ?? {}), lines: out, locked: true, by: actor.name, at: new Date().toISOString(), truckDiffKg: diffKg };
           v.stage = 'Unloaded';
           log(`Receipt of ${v.plate} recorded and locked${diffKg ? `; truck-level difference of ${diffKg.toLocaleString('en-US')} kg flagged, not spread over the lines` : ''}`, v.manifests[0]);
+        }),
+      // Warehouse approval of an inland truck on a delivery request: labour association and equipment (2026-12-01).
+      approveLoadingTruck: (drId, slotIdx, association) =>
+        change((n, { log }) => {
+          const d = n.deliveryRequests.find((x) => x.id === drId);
+          const sl = d.slots[slotIdx];
+          sl.wh = { ...(sl.wh ?? {}), approved: true, association, by: actor.name, at: new Date().toISOString() };
+          log(`Warehouse approved ${sl.plate} to load on ${drId}; ${association} tagged`, d.boe);
+        }),
+      // The bay and the typed times for an inland truck's loading.
+      setLoadingJob: (drId, slotIdx, place, slot, start, end) =>
+        change((n, { log }) => {
+          const d = n.deliveryRequests.find((x) => x.id === drId);
+          const sl = d.slots[slotIdx];
+          sl.wh = { ...(sl.wh ?? {}), place, slot, times: { start, end, by: actor.name } };
+          log(`${sl.plate} loaded at ${place} · ${slot}`, d.boe);
         }),
       lockLoad: (drId, slotIdx, kg) =>
         change((n, { log }) => {

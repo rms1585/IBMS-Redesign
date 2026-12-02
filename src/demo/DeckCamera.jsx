@@ -59,7 +59,8 @@ function useStamp() {
 
 const STILL_AT = 12;
 
-export default function DeckCamera({ lane }) {
+// `bare` shows the still alone, without the credit line and the play button (Border gate, product owner 2026-11-30).
+export default function DeckCamera({ lane, bare = false }) {
   const theme = useTheme();
   const video = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -104,10 +105,10 @@ export default function DeckCamera({ lane }) {
         </Box>
         <Box sx={{ ...label, bottom: 6, left: 6 }}>{stamp}</Box>
       </Box>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap columnGap={1} sx={{ mt: 0.5 }}>
+      {!bare && <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" useFlexGap columnGap={1} sx={{ mt: 0.5 }}>
         <Typography variant="caption" color="text.secondary">{tr('Demo video')}: Suraphat Nuea-on, Pexels</Typography>
         <Button size="small" color="inherit" onClick={toggle} aria-pressed={playing}>{playing ? tr('Stop camera clip') : tr('Play camera clip')}</Button>
-      </Stack>
+      </Stack>}
     </Box>
   );
 }
