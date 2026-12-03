@@ -1,5 +1,7 @@
 // Annex 24.6: how identifiers, dates, money and weights read on every screen.
 
+import { tr } from '../i18n/LanguageContext';
+
 const pad = (n) => String(n).padStart(2, '0');
 
 // Bangladesh time (UTC+6, no daylight saving), whatever the viewer's own time zone is.
@@ -41,7 +43,9 @@ export const formatKg = (n) => (n == null ? '–' : `${Number(n).toLocaleString(
 
 // Billable weight: whole tonnes, always rounded up.
 export const billableTonnes = (kg) => (kg == null ? null : Math.ceil(kg / 1000));
-export const formatTonnes = (t) => (t == null ? '–' : `${t} t`);
+// Tonnes are written in full (product owner, 2026-12-03): "10 tons", never "10 t".
+export const tons = (n) => `${n} ${n === 1 ? tr('ton') : tr('tons')}`;
+export const formatTonnes = (t) => (t == null ? '–' : tons(t));
 
 // Searching ignores spaces, dashes, slashes and capitals (Annex 24.6).
 export const searchKey = (s) => String(s ?? '').replace(/[\s\-/.]/g, '').toUpperCase();

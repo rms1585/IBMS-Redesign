@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
 import { createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
-import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
+import { billableTonnes, dayKey, daysSince, formatBoe, searchKey, tons } from './format';
 
 // One operating record per manifest and per truck visit, built from entries each checkpoint adds (M2 4.9).
 // Every screen reads and writes this store, so a hold placed anywhere shows everywhere at once.
@@ -387,7 +387,7 @@ export function PortProvider({ children }) {
           const v = n.visits.find((x) => x.manifests.includes(b.manifest));
           const days = Math.max(1, daysSince(v?.receipt?.at));
           const lines = [
-            { what: 'Storage', qty: remainingT * days, unit: 'tonne-day', rate: effectiveTariff(n).rates.storage.rate, note: `${remainingT} t remaining, ${days} days` },
+            { what: 'Storage', qty: remainingT * days, unit: 'tonne-day', rate: effectiveTariff(n).rates.storage.rate, note: `${tons(remainingT)} remaining, ${days} days` },
             { what: 'Handling', qty: billableTonnes(kg), unit: 'tonne', rate: effectiveTariff(n).rates.handling.rate },
             { what: 'Entrance fee, local truck', qty: ceiling, unit: 'truck', rate: effectiveTariff(n).rates.entrance.rate },
           ];

@@ -7,7 +7,7 @@ import { PageHeader } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
-import { billableTonnes, formatDateTime, formatDuration, formatKg } from '../demo/format';
+import { billableTonnes, formatDateTime, formatDuration, formatKg, tons } from '../demo/format';
 import { ActionFoot, Bench, Confirmation, HoldRow, Plate, QueueList, ReasonField, SectionTitle, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
@@ -28,6 +28,8 @@ import { useT, tr } from '../i18n/LanguageContext';
 
 const ROUTE = { perishable: 'Transshipment', heavy: 'Open yard B', chemicals: 'Shed 31', general: 'Shed 12' };
 
+// Space needed, with the unit written in full (product owner, 2026-12-03).
+
 function useFreeSpace() {
   const p = usePort();
   return p.port.sheds.map((s) => {
@@ -41,7 +43,7 @@ function useFreeSpace() {
 // it. The checks that used to sit in a third column (route, free space, drop points) now show where they matter: under
 // a line, on the space bars and on the unloading stops. Propose posting sits at the foot of the record.
 const lineTonnes = (l) => Math.round(l.declaredKg / 100) / 10;
-const fmtT = (t) => `${Number.isInteger(t) ? t : t.toFixed(1)} t`;
+const fmtT = (t) => tons(Number.isInteger(t) ? t : Number(t.toFixed(1)));
 
 // Space bar under a line's place (product owner, 2026-12-01): this line's share in full colour, other lines of the same
 // truck going to the same place in a lighter tint, against that place's free space.
@@ -205,7 +207,7 @@ function PostingBench({ tab, onDone }) {
     && (x.posting.lineSheds ? Object.values(x.posting.lineSheds).includes(place) : x.posting.shed === place)).length;
   const placeOptions = (l) => space.map((s) => (
     <MenuItem key={s.id} value={s.id}>
-      {s.id} · {s.freeT} t {tr('free')} · {tr('takes')} {s.takes}{headingTo(s.id) ? ` · ${headingTo(s.id)} ${tr(headingTo(s.id) === 1 ? 'truck already heading there' : 'trucks already heading there')}` : ''}{l && s.takes !== l.category ? ` · ${tr('not for')} ${l.category}` : ''}{l && suggestedOf(l) === s.id ? ` · ${tr('suggested')}` : ''}
+      {s.id} · {tons(s.freeT)} {tr('free')} · {tr('takes')} {s.takes}{headingTo(s.id) ? ` · ${headingTo(s.id)} ${tr(headingTo(s.id) === 1 ? 'truck already heading there' : 'trucks already heading there')}` : ''}{l && s.takes !== l.category ? ` · ${tr('not for')} ${l.category}` : ''}{l && suggestedOf(l) === s.id ? ` · ${tr('suggested')}` : ''}
     </MenuItem>
   ));
   const held = v?.holding;
@@ -244,7 +246,7 @@ function PostingBench({ tab, onDone }) {
                 <Box sx={TILE_GRID}>
                   <Tile label="Holding place" value={`${holding.indexOf(v) + 1} ${tr('of')} ${rules.holdingPlaces}`} />
                   <Tile label="In holding for" value={formatDuration(held?.since ?? v.weigh?.at ?? v.gateIn?.at)} />
-                  <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
+                  <Tile label="Space needed" value={v.weigh ? tons(billableTonnes(v.weigh.kg)) : '–'} />
                 </Box>
                 <Box sx={{ px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
                   <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Why it is held')}</Typography>
@@ -264,7 +266,7 @@ function PostingBench({ tab, onDone }) {
             ) : (
               /* The three facts the place depends on, as tiles (product owner, 2026-12-01). */
               <Box sx={TILE_GRID}>
-                <Tile label="Space needed" value={`${billableTonnes(v.weigh.kg)} t`} />
+                <Tile label="Space needed" value={tons(billableTonnes(v.weigh.kg))} />
                 <Tile label="Weighed" value={formatKg(v.weigh.kg)} />
                 <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
               </Box>
@@ -297,11 +299,11 @@ function PostingBench({ tab, onDone }) {
                         </Stack>
                         <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {l.category} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
                         {l.category === 'perishable' ? (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ Transshipment ({tr('truck to truck; the tagged agency raises the transfer request')})</Typography>
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Transshipment ({tr('truck to truck; the tagged agency raises the transfer request')})</Typography>
                         ) : mode === 'per' || shedLines.length === 1 ? (
                           <TextField select fullWidth size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} sx={{ mt: 1.5 }}>{placeOptions(l)}</TextField>
                         ) : (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ {placeOf(l)}</Typography>
+                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{placeOf(l)}</Typography>
                         )}
                         {l.category !== 'perishable' && (() => {
                           const place = placeOf(l);
@@ -361,7 +363,7 @@ function AcceptedPostings({ onDone }) {
           const target = space.find((x) => x.id === shed);
           const category = lines[0]?.category ?? 'general';
           const why = open?.kind === 'move'
-            ? (started ? 'Receipt has started at the shed: the shed must shift it.' : !target ? 'Choose the new place.' : shed === v.posting.shed ? 'Choose a different place.' : target.freeT < needT ? `${shed} has ${target.freeT} t free; this truck needs ${needT} t.` : target.takes !== category && category !== 'perishable' ? `${shed} takes ${target.takes} goods, not ${category}.` : !reason.trim() ? 'Give the reason.' : '')
+            ? (started ? 'Receipt has started at the shed: the shed must shift it.' : !target ? 'Choose the new place.' : shed === v.posting.shed ? 'Choose a different place.' : target.freeT < needT ? `${shed} has ${tons(target.freeT)} free; this truck needs ${tons(needT)}.` : target.takes !== category && category !== 'perishable' ? `${shed} takes ${target.takes} goods, not ${category}.` : !reason.trim() ? 'Give the reason.' : '')
             : (!lineId ? 'Choose the line.' : !route ? 'Choose the new route.' : !reason.trim() ? 'Give the reason.' : '');
           return (
             <Box key={v.id} sx={{ pb: 2, borderBottom: 1, borderColor: 'divider' }}>
@@ -381,7 +383,7 @@ function AcceptedPostings({ onDone }) {
                 <Stack spacing={1.5} sx={{ mt: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                   {open.kind === 'move' ? (
                     <TextField select size="small" label={tr('New place')} value={shed} onChange={(e) => setShed(e.target.value)} disabled={started} sx={{ maxWidth: 360 }}>
-                      {space.map((x) => <MenuItem key={x.id} value={x.id}>{x.id} · {x.freeT} t free · takes {x.takes}</MenuItem>)}
+                      {space.map((x) => <MenuItem key={x.id} value={x.id}>{x.id} · {tons(x.freeT)} {tr('free')} · {tr('takes')} {x.takes}</MenuItem>)}
                     </TextField>
                   ) : (
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>

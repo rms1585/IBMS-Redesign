@@ -9,6 +9,7 @@ import Label from '../components/Label';
 import { facilities, bayState } from '../data/mock';
 import { AddRoundedIcon, MoreHorizRoundedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
+import { tons } from '../demo/format';
 
 // "1 zone", "0 bays": the word follows the number, in Bangla too.
 const countOf = (n, one, many) => `${n} ${tr(n === 1 ? one : many)}`;
@@ -33,7 +34,7 @@ function ZoneCard({ zone, onAction }) {
         <Box>
           <Typography variant="subtitle1">Zone {zone.code}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {zone.rows} × {zone.cols} bays · {zone.capacityT} t per bay · {st.used} in use · {st.blocked} blocked
+            {zone.rows} × {zone.cols} bays · {tons(zone.capacityT)} per bay · {st.used} in use · {st.blocked} blocked
           </Typography>
           <Stack direction="row" spacing={0.5} sx={{ mt: 1 }}>{zone.categories.map((c) => <Label key={c} color="info">{c}</Label>)}</Stack>
         </Box>

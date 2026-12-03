@@ -3,7 +3,7 @@ import { Alert, Box, Button, Card, Checkbox, Divider, FormControlLabel, MenuItem
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../components/common';
 import { agencyOf, billTotals, importerName, usePort } from '../demo/PortStore';
-import { dayKey, formatBDT, formatBoe, formatDateTime, formatKg } from '../demo/format';
+import { dayKey, formatBDT, formatBoe, formatDateTime, formatKg, tons } from '../demo/format';
 import { ApprovalRow, Confirmation, Fact, Facts, HoldRow, Id, Plate, ReasonField, Refusal, ResponsiveTable, SectionTitle, SourceMarker, StatusPill } from '../demo/ui';
 import { AgencyPicker, LicenceBanner, useAgency } from './CfPortal';
 import { tr } from '../i18n/LanguageContext';
@@ -330,7 +330,7 @@ export default function CfManifest() {
                 <StatusPill word={v.stage} />
                 {v.holding && <StatusPill word="In the holding area" />}
                 <Typography variant="body2" color="text.secondary">Car Pass {v.carPass} · {v.vehicleClass}</Typography>
-                {v.weigh && <Typography variant="body2" color="text.secondary">Weight {formatKg(v.weigh.kg)} · billable {Math.ceil(v.weigh.kg / 1000)} t</Typography>}
+                {v.weigh && <Typography variant="body2" color="text.secondary">Weight {formatKg(v.weigh.kg)} · billable {tons(Math.ceil(v.weigh.kg / 1000))}</Typography>}
                 {v.posting?.accepted && <Typography variant="body2" color="text.secondary">Drop point {v.posting.shed}</Typography>}
               </Stack>
             ))}

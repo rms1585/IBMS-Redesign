@@ -1,206 +1,406 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { PageHeader } from '../components/common';
+import { useCallback, useEffect, useState } from 'react';
+import { Box, Button, Card, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import { LocalShippingRoundedIcon } from '../components/icons';
+import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
-import { usePort, useStoredState } from '../demo/PortStore';
-import { DEMO_REQUEST, useTransferRequests } from '../demo/transfers';
-import { formatDateTime, formatKg } from '../demo/format';
-import { Confirmation, Fact, Facts, HoldRow, LockedValue, Plate, ReasonField, SectionTitle, StatusPill } from '../demo/ui';
+import { useStoredState } from '../demo/PortStore';
+import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
+import { ActionFoot, Bench, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable } from '../demo/ui';
+import { initialEquipment } from './Equipment';
+import { Tile } from './Warehousing';
+import TransferRequests from './TransferRequests';
 import { useT, tr } from '../i18n/LanguageContext';
 
-// M-07: truck-to-truck transfer of perishable lines against the agency's transfer request.
-// Requests come from the C&F portal (src/demo/transfers.js) beside one demo request; each keeps its own moves,
-// exceptions and closed state.
+// Transshipment management and history (product owner, 2026-12-03). Posting sends a foreign truck to a transshipment
+// shed; its C&F agency assigns the Bangladeshi trucks that take the goods straight from it. The list has two tabs.
+// Approval needed: the officer checks the truck, its lines and the Bangladeshi trucks, tags the labour association,
+// picks any equipment and approves. Waiting for unloading: the officer types the start and end times and completes the
+// transfer, which moves the truck to Transshipment history. The older transfer-request screen still opens at ?view=transfer.
 
-// The first receiving truck is already loaded when the screen opens.
-const FIRST_MOVES = [
-  { truck: 'Jessore-TA 11-4418', kg: 4000, by: 'Shahidul Islam', at: new Date(Date.now() - 40 * 60000).toISOString(), assoc: 'Benapole Port Labour Association No. 1' },
+const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port Labour Association No. 2', 'Benapole Port Labour Association No. 3'];
+const NO_STATE = { approved: {}, done: {} };
+const NO_TIMERS = {};
+const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
+const hhmmOf = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(11, 16) : '–');
+const shortLabour = (a) => (a ? a.replace('Benapole Port ', '') : '–');
+
+const bd = (plate, type, kg, driver, gate) => ({ plate, type, kg, driver, gate });
+const line = (goods, importer, kg, packages, unit, category) => ({ goods, importer, kg, packages, unit, category });
+
+// Foreign trucks Posting sent to a transshipment shed, each with the Bangladeshi trucks its C&F agency assigned.
+const TRUCKS = [
+  { id: 'TS-5512', plate: 'WB 37 C 5512', vehicleClass: '10-wheel truck', manifest: '2026/601/08841', agency: 'Jamuna C&F Services', weighedKg: 8120, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(1.2),
+    lines: [line('Lentils, red, split', 'Delta Foods Ltd', 8000, 400, 'bags', 'perishable')],
+    bd: [bd('Jessore-TA 11-4418', '6-wheel truck · 10 t', 4000, 'Abdul Karim', ago(0.9)), bd('Jessore-TA 11-5021', '6-wheel truck · 7.5 t', 2500, 'Monir Hossain', ago(0.5)), bd('Khulna-TA 14-7730', '4-wheel truck · 2.5 t', 1500, 'Rafiq Mia', null)] },
+  { id: 'TS-2209', plate: 'WB 18 F 2209', vehicleClass: '12-wheel truck', manifest: '2026/601/08938', agency: 'Padma C&F Agency', weighedKg: 15460, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(1.6),
+    lines: [line('Onions', 'Bharat Agro Imports', 9000, 360, 'bags', 'perishable'), line('Potatoes, fresh', 'Bharat Agro Imports', 6000, 240, 'bags', 'perishable')],
+    bd: [bd('Dhaka Metro-TA 15-3381', '6-wheel truck · 10 t', 4000, 'Selim Reza', ago(1.1)), bd('Dhaka Metro-TA 19-0472', '6-wheel truck · 8 t', 3000, 'Jahangir Alam', ago(0.8)), bd('Jessore-TA 12-6619', '6-wheel truck · 8 t', 3000, 'Babul Sheikh', ago(0.6)), bd('Khulna-TA 11-2045', '4-wheel truck · 5 t', 2500, 'Nurul Amin', null), bd('Satkhira-TA 11-0938', '4-wheel truck · 5 t', 2500, 'Kamrul Hasan', null)] },
+  { id: 'TS-6640', plate: 'WB 29 A 6640', vehicleClass: '10-wheel truck', manifest: '2026/601/08944', agency: 'Jamuna C&F Services', weighedKg: 6230, shed: 'Open yard B', proposedBy: 'Farhana Yasmin', at: ago(2.1),
+    lines: [line('Fresh apples', 'Delta Foods Ltd', 6000, 300, 'cartons', 'perishable')],
+    bd: [bd('Chattogram-TA 18-2276', '6-wheel truck · 10 t', 4000, 'Shafiqul Islam', ago(1.4)), bd('Jessore-TA 13-8804', '4-wheel truck · 3.5 t', 2000, 'Alamgir Hossain', null)] },
+  { id: 'TS-1078', plate: 'WB 33 K 1078', vehicleClass: '10-wheel truck', manifest: '2026/601/08951', agency: 'Padma C&F Agency', weighedKg: 9180, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(2.6),
+    lines: [line('Green chillies', 'Rahman Traders Ltd', 9000, 450, 'crates', 'perishable')],
+    bd: [bd('Jessore-TA 14-1120', '6-wheel truck · 8 t', 3000, 'Mizanur Rahman', ago(2)), bd('Jessore-TA 11-7712', '6-wheel truck · 8 t', 2500, 'Habib Ullah', ago(1.7)), bd('Khulna-TA 16-4453', '4-wheel truck · 5 t', 2000, 'Sohel Rana', null), bd('Narail-TA 11-0217', '4-wheel truck · 1.5 t', 1500, 'Liton Das', null)] },
+  { id: 'TS-3315', plate: 'WB 40 D 3315', vehicleClass: '12-wheel truck', manifest: '2026/601/08957', agency: 'Jamuna C&F Services', weighedKg: 12340, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(3),
+    lines: [line('Oranges, fresh', 'Delta Foods Ltd', 7000, 350, 'cartons', 'perishable'), line('Grapes, fresh', 'Delta Foods Ltd', 5000, 250, 'cartons', 'perishable')],
+    bd: [bd('Dhaka Metro-TA 21-5560', '6-wheel truck · 10 t', 4000, 'Ariful Haque', ago(2.4)), bd('Dhaka Metro-TA 13-9087', '6-wheel truck · 8 t', 3000, 'Shamim Ahmed', ago(2.2)), bd('Bogura-TA 12-3341', '6-wheel truck · 8 t', 3000, 'Mostafa Kamal', ago(1.9)), bd('Jessore-TA 15-6028', '4-wheel truck · 5 t', 2000, 'Rubel Hossain', null)] },
+  // Approved by the warehouse already: wait for the transfer.
+  { id: 'TS-4471', plate: 'WB 21 B 4471', vehicleClass: '10-wheel truck', manifest: '2026/601/08926', agency: 'Padma C&F Agency', weighedKg: 7140, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(4.5),
+    lines: [line('Tomatoes, fresh', 'Rahman Traders Ltd', 7000, 350, 'crates', 'perishable')],
+    bd: [bd('Jessore-TA 12-3307', '6-wheel truck · 10 t', 4000, 'Tariqul Islam', ago(3.8)), bd('Jessore-TA 16-5512', '6-wheel truck · 8 t', 3000, 'Faruk Ahmed', ago(3.5))],
+    approved: { association: 'Benapole Port Labour Association No. 1', equipment: ['Forklift 3 t'], by: 'Shahidul Islam', at: ago(3.2) } },
+  { id: 'TS-8830', plate: 'WB 16 E 8830', vehicleClass: '12-wheel truck', manifest: '2026/601/08919', agency: 'Jamuna C&F Services', weighedKg: 14220, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(5),
+    lines: [line('Cauliflower', 'Bharat Agro Imports', 8000, 400, 'crates', 'perishable'), line('Cabbage', 'Bharat Agro Imports', 6000, 300, 'crates', 'perishable')],
+    bd: [bd('Dhaka Metro-TA 17-2290', '6-wheel truck · 10 t', 4000, 'Anwar Hossain', ago(4.2)), bd('Dhaka Metro-TA 22-0815', '6-wheel truck · 10 t', 4000, 'Delwar Hossain', ago(4)), bd('Khulna-TA 13-6604', '6-wheel truck · 8 t', 3000, 'Imran Khan', ago(3.6)), bd('Jessore-TA 11-9930', '6-wheel truck · 8 t', 3000, 'Nasir Uddin', ago(3.4))],
+    approved: { association: 'Benapole Port Labour Association No. 2', equipment: [], by: 'Shahidul Islam', at: ago(3.8) } },
+  { id: 'TS-5096', plate: 'WB 27 H 5096', vehicleClass: '10-wheel truck', manifest: '2026/601/08931', agency: 'Padma C&F Agency', weighedKg: 5110, shed: 'Open yard B', proposedBy: 'Farhana Yasmin', at: ago(5.5),
+    lines: [line('Pomegranates', 'Delta Foods Ltd', 5000, 250, 'cartons', 'perishable')],
+    bd: [bd('Chattogram-TA 14-7781', '6-wheel truck · 8 t', 3000, 'Rashed Karim', ago(4.6)), bd('Jessore-TA 13-2264', '4-wheel truck · 5 t', 2000, 'Masud Rana', ago(4.4))],
+    approved: { association: 'Benapole Port Labour Association No. 3', equipment: ['Forklift 3 t', 'Reach stacker'], by: 'Shahidul Islam', at: ago(4.1) } },
+  { id: 'TS-9902', plate: 'WB 12 G 9902', vehicleClass: '10-wheel truck', manifest: '2026/601/08922', agency: 'Jamuna C&F Services', weighedKg: 8060, shed: 'Shed 9', proposedBy: 'Farhana Yasmin', at: ago(6),
+    lines: [line('Ginger, fresh', 'Rahman Traders Ltd', 8000, 320, 'bags', 'perishable')],
+    bd: [bd('Jessore-TA 14-6650', '6-wheel truck · 10 t', 4000, 'Kawsar Ahmed', ago(5.1)), bd('Khulna-TA 12-3398', '6-wheel truck · 8 t', 3000, 'Sabbir Hossain', ago(4.9)), bd('Narail-TA 11-4402', '4-wheel truck · 1 t', 1000, 'Rana Sheikh', ago(4.7))],
+    approved: { association: 'Benapole Port Labour Association No. 1', equipment: [], by: 'Shahidul Islam', at: ago(4.6) } },
 ];
-const NO_LIST = [];
-const SEED_WORK = { [DEMO_REQUEST.id]: { moves: FIRST_MOVES, exceptions: [], closed: false } };
-const NO_WORK = { moves: NO_LIST, exceptions: NO_LIST, closed: false };
-const EXCEPTION_KINDS = ['Damaged', 'Short', 'Refused by the receiver'];
-const MANAGERS = ['warehouse-manager', 'super-admin', 'port-incharge'];
-const toLocalInput = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(0, 16) : '');
-const fromLocalInput = (v) => new Date(`${v}:00+06:00`).toISOString();
 
-const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port Labour Association No. 2'];
+// Transfers finished before today, for Transshipment history.
+const HISTORY_DEMO = [
+  { plate: 'WB 31 C 2018', vehicle: '10-wheel truck', manifest: '2026/601/08702', equipment: ['Forklift 3 t'], goods: 'Lentils, red, split', weight: '9,000 kg · 450 bags', party: 'Delta Foods Ltd · Jamuna C&F Services', trucks: ['Jessore-TA 11-2208', 'Jessore-TA 14-3317', 'Khulna-TA 12-0941'], shed: 'Shed 9', labour: 'Labour Association No. 1', time: '15:10–16:20', day: 'Yesterday' },
+  { plate: 'WB 22 A 7714', vehicle: '12-wheel truck', manifest: '2026/601/08695', equipment: ['Forklift 5 t'], goods: 'Onions', weight: '12,000 kg · 480 bags', party: 'Bharat Agro Imports · Padma C&F Agency', trucks: ['Dhaka Metro-TA 18-2271', 'Dhaka Metro-TA 11-6603', 'Jessore-TA 12-0058', 'Satkhira-TA 11-4410'], shed: 'Shed 9', labour: 'Labour Association No. 2', time: '11:40–13:05', day: 'Yesterday' },
+  { plate: 'WB 19 F 3360', vehicle: '10-wheel truck', manifest: '2026/601/08681', equipment: [], goods: 'Fresh apples', weight: '6,000 kg · 300 cartons', party: 'Delta Foods Ltd · Jamuna C&F Services', trucks: ['Chattogram-TA 21-1180', 'Jessore-TA 15-2296'], shed: 'Open yard B', labour: 'Labour Association No. 3', time: '09:15–10:00', day: 'Yesterday' },
+  { plate: 'WB 35 K 6027', vehicle: '10-wheel truck', manifest: '2026/601/08644', equipment: ['Forklift 3 t'], goods: 'Green chillies', weight: '7,500 kg · 375 crates', party: 'Rahman Traders Ltd · Padma C&F Agency', trucks: ['Jessore-TA 13-7742', 'Khulna-TA 16-0019', 'Narail-TA 11-5536'], shed: 'Shed 9', labour: 'Labour Association No. 1', time: '16:30–17:25', day: '30 Nov' },
+  { plate: 'WB 14 D 8851', vehicle: '10-wheel truck', manifest: '2026/601/08637', equipment: [], goods: 'Tomatoes, fresh', weight: '8,000 kg · 400 crates', party: 'Rahman Traders Ltd · Padma C&F Agency', trucks: ['Jessore-TA 11-3304', 'Jessore-TA 16-8817', 'Khulna-TA 14-2290'], shed: 'Shed 9', labour: 'Labour Association No. 2', time: '13:00–14:10', day: '30 Nov' },
+  { plate: 'WB 28 B 4402', vehicle: '12-wheel truck', manifest: '2026/601/08610', equipment: ['Forklift 5 t'], goods: 'Oranges, fresh', weight: '10,000 kg · 500 cartons', party: 'Delta Foods Ltd · Jamuna C&F Services', trucks: ['Dhaka Metro-TA 14-7789', 'Dhaka Metro-TA 20-3315', 'Bogura-TA 11-6620'], shed: 'Shed 9', labour: 'Labour Association No. 1', time: '10:20–11:45', day: '29 Nov' },
+  { plate: 'WB 11 H 1937', vehicle: '12-wheel truck', manifest: '2026/601/08598', equipment: ['Forklift 5 t'], goods: 'Potatoes, fresh', weight: '11,000 kg · 440 bags', party: 'Bharat Agro Imports · Padma C&F Agency', trucks: ['Jessore-TA 12-9902', 'Jessore-TA 14-0076', 'Satkhira-TA 11-2281', 'Khulna-TA 11-8834'], shed: 'Shed 9', labour: 'Labour Association No. 3', time: '15:45–17:10', day: '29 Nov' },
+  { plate: 'WB 39 E 5524', vehicle: '6-wheel truck', manifest: '2026/601/08583', equipment: [], goods: 'Grapes, fresh', weight: '4,000 kg · 200 cartons', party: 'Delta Foods Ltd · Jamuna C&F Services', trucks: ['Chattogram-TA 16-4408', 'Jessore-TA 13-1159'], shed: 'Open yard B', labour: 'Labour Association No. 2', time: '08:50–09:30', day: '28 Nov' },
+];
 
-export default function Transshipment() {
-  const p = usePort();
-  const t = useT();
-  const { role } = useRole();
-  const { requests } = useTransferRequests();
-  const [reqId, setReqId] = useState(DEMO_REQUEST.id);
-  const REQUEST = requests.find((r) => r.id === reqId) ?? DEMO_REQUEST;
-  const [work, setWork] = useStoredState('transshipmentWork', SEED_WORK);
-  const mine = work[REQUEST.id] ?? NO_WORK;
-  // Writes one part (moves, exceptions or closed) of the selected request's work.
-  const setPart = (key) => (update) => setWork((all) => {
-    const cur = all[REQUEST.id] ?? NO_WORK;
-    return { ...all, [REQUEST.id]: { ...cur, [key]: typeof update === 'function' ? update(cur[key]) : update } };
-  });
-  const { moves } = mine;
-  const setMoves = setPart('moves');
-  const [truck, setTruck] = useState('');
-  const [kg, setKg] = useState('');
-  const [assoc, setAssoc] = useState('');
-  const [msg, setMsg] = useState('');
-  const { exceptions, closed } = mine;
-  const setExceptions = setPart('exceptions');
-  const setClosed = setPart('closed');
-  const [raising, setRaising] = useState(false);
-  const [excKind, setExcKind] = useState(EXCEPTION_KINDS[0]);
-  const [excKg, setExcKg] = useState('');
-  const [excNote, setExcNote] = useState('');
-  const updateMove = (truckPlate, change) => setMoves((all) => all.map((m) => (m.truck === truckPlate ? { ...m, ...change } : m)));
-  const explainedKg = exceptions.reduce((s, e) => s + e.kg, 0);
-  const moved = moves.reduce((s, m) => s + m.kg, 0);
-  const left = REQUEST.totalKg - moved;
-  const holds = p.holdsOnManifest(REQUEST.manifest);
-  const admitted = REQUEST.slots.filter(Boolean);
-  const n = Number(kg);
-  const blockers = [holds.length && `${holds[0].body} hold: ${holds[0].reason}. The transfer stops until it is lifted.`, n > left && `Only ${formatKg(left)} is left on the foreign truck.`, !assoc && 'Tag the labour association first.'].filter(Boolean);
-  const lock = () => {
-    setMoves([...moves, { truck, kg: n, by: role.person, at: new Date().toISOString(), assoc }]);
-    setMsg(`Transfer to ${truck} locked`);
-    setTruck(''); setKg('');
-  };
+const totalKg = (t) => t.lines.reduce((n, l) => n + l.kg, 0);
+
+// The foreign truck as Posting sent it: the facts, and where each line goes.
+// Space needed, with the unit written in full (product owner, 2026-12-03).
+
+function ForeignTruck({ t }) {
   return (
     <>
-      <PageHeader title={t('Transshipment')} subtitle={tr("Only perishables go truck to truck. Customs assesses the goods during the transfer, outside IBMS.")} />
-      <Stack spacing={3}>
-        <Card sx={{ p: 3 }}>
-          {requests.length > 1 && (
-            <TextField select size="small" label={tr('Transfer request')} value={REQUEST.id} onChange={(e) => { setReqId(e.target.value); setTruck(''); setKg(''); setRaising(false); }} sx={{ mb: 2, minWidth: 280 }}>
-              {requests.map((r) => <MenuItem key={r.id} value={r.id}>{r.id} · {r.foreign} · {r.line}</MenuItem>)}
-            </TextField>
-          )}
-          <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" sx={{ mb: 2 }}>
-            <Typography variant="h6">Transfer request {REQUEST.id}</Typography>
-            <StatusPill word={closed ? 'Closed' : 'Open'} />
-          </Stack>
-          <Facts cols={4}>
-            <Fact label={tr("Foreign truck")}><Plate>{REQUEST.foreign}</Plate></Fact>
-            <Fact label={tr("Importer")}>{REQUEST.importer}</Fact>
-            <Fact label={tr("C&F agency")}>{REQUEST.agency}</Fact>
-            <Fact label={tr("Line")}>{REQUEST.line}</Fact>
-            <Fact label={tr("Moved")}>{formatKg(moved)}</Fact>
-            <Fact label={tr("Left on the foreign truck")}>{formatKg(left)}</Fact>
-            <Fact label={tr("Receiving trucks admitted")}>{admitted.length} of {REQUEST.slots.length} slots</Fact>
-            <Fact label={tr("Explained by an exception")}>{formatKg(explainedKg)}</Fact>
-          </Facts>
-          {holds.map((h) => <Box key={h.id} sx={{ mt: 2 }}><HoldRow hold={h} /></Box>)}
-          {!closed && (
-            <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end" sx={{ mt: 2 }}>
-              {left - explainedKg > 0 && <Typography variant="caption" color="text.secondary" role="status" sx={{ flex: 1 }}>{formatKg(left - explainedKg)} is left unexplained. Move it or raise an exception before closing.</Typography>}
-              <Button variant="outlined" color="inherit" disabled={left - explainedKg > 0} onClick={() => { setClosed(true); setMsg(`Transfer request ${REQUEST.id} closed`); }}>{tr("Close the request")}</Button>
-            </Stack>
-          )}
-        </Card>
-
-        <Card sx={{ p: 3 }}>
-          <SectionTitle>{tr("Record a transfer")}</SectionTitle>
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1fr' } }}>
-            <TextField select label={tr("Receiving truck")} value={truck} onChange={(e) => setTruck(e.target.value)}>
-              {admitted.filter((x) => !moves.some((m) => m.truck === x)).map((x) => <MenuItem key={x} value={x}>{x}</MenuItem>)}
-            </TextField>
-            <TextField type="number" label={tr("Quantity moved (kg)")} value={kg} onChange={(e) => setKg(e.target.value)} helperText={tr("What this truck actually took, never an even split")} />
-            <TextField select label={tr("Labour association")} value={assoc} onChange={(e) => setAssoc(e.target.value)}>
-              {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-            </TextField>
-          </Box>
-          {blockers.length > 0 && truck && <Alert severity="error" variant="outlined" sx={{ mt: 2 }}>{blockers.join(' ')}</Alert>}
-          <Button variant="contained" sx={{ mt: 2 }} disabled={!truck || !n || blockers.length > 0} onClick={lock}>{tr("Lock transfer")}</Button>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>{tr("The warehouse manager enters the start and end times of each transfer under Transfers. Each receiving truck leaves on its own Customs exit note, once the foreign truck's exit is recorded and its bill is paid.")}</Typography>
-        </Card>
-
-        <Card sx={{ p: 3 }}>
-          <SectionTitle>{tr("Transfers")}</SectionTitle>
-          {moves.length === 0 && <Typography variant="body2" color="text.secondary">{tr("No transfer locked yet.")}</Typography>}
-          {moves.map((m) => (
-            <Stack key={m.truck} spacing={1.5} sx={{ py: 2, borderBottom: 1, borderColor: 'divider' }}>
-              <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Plate>{m.truck}</Plate>
-                <LockedValue>{formatKg(m.kg)}</LockedValue>
-                <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>{m.assoc} · {m.by}, {formatDateTime(m.at)}</Typography>
-                {m.pass
-                  ? <Typography variant="body2">Exit Pass {m.pass} approved by {m.passBy}</Typography>
-                  : <Button size="small" variant="outlined" color="inherit" onClick={() => { const pass = `BEN-PASS-0${44 + moves.indexOf(m)}7${moves.indexOf(m)}`; updateMove(m.truck, { pass, passBy: role.person }); setMsg(`Exit Pass ${pass} approved for ${m.truck}`); }}>{tr("Approve Exit Pass")}</Button>}
-              </Stack>
-              <TransferTimes move={m} canEnter={MANAGERS.includes(role.id)} onEnter={(times) => { updateMove(m.truck, { times: { ...times, by: role.person } }); setMsg(`Transfer times entered for ${m.truck}`); }} />
+      <Box>
+        <Plate size="hero">{t.plate}</Plate>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.vehicleClass} · {tr('manifest')} {t.manifest} · {t.agency}</Typography>
+      </Box>
+      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+        <Tile label="Space needed" value={tons(billableTonnes(t.weighedKg))} />
+        <Tile label="Weighed" value={formatKg(t.weighedKg)} />
+        <Tile label="Packages" value={`${t.lines.reduce((n, l) => n + l.packages, 0).toLocaleString('en-US')} ${new Set(t.lines.map((l) => l.unit)).size === 1 ? tr(t.lines[0].unit) : tr('packages')}`} />
+      </Box>
+      <Box>
+        <Typography variant="subtitle1">{tr('Where each line goes')}</Typography>
+        <Stack spacing={1} sx={{ mt: 1 }}>
+          {t.lines.map((l) => (
+            <Stack key={l.goods} direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                <Typography variant="caption" color="text.secondary">{l.importer} · {formatKg(l.kg)} · {l.packages.toLocaleString('en-US')} {tr(l.unit)} · {tr(l.category)}</Typography>
+              </Box>
+              <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{t.shed} · {tr('transshipment')}</Typography>
             </Stack>
           ))}
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>{tr("The Exit Pass covers only the goods this receiving truck took; the Customs officer co-approves it in the Customs workspace.")}</Typography>
-        </Card>
+        </Stack>
+      </Box>
+    </>
+  );
+}
 
-        <Card sx={{ p: 3 }}>
-          <SectionTitle>{tr("Exceptions")}</SectionTitle>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr("Cargo damaged, short or refused by the receiver. The C&F agency is told at once.")}</Typography>
-          {exceptions.length > 0 && (
-            <Stack spacing={1} sx={{ mb: 2 }}>
-              {exceptions.map((e) => <Typography key={e.id} variant="body2">{e.kind}: {formatKg(e.kg)} · {e.note} · {e.by}, {formatDateTime(e.at)} · {REQUEST.agency} told</Typography>)}
-            </Stack>
-          )}
-          {raising ? (
-            <Stack spacing={2}>
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
-                <TextField select label={tr("What happened")} value={excKind} onChange={(e) => setExcKind(e.target.value)}>{EXCEPTION_KINDS.map((k) => <MenuItem key={k} value={k}>{k}</MenuItem>)}</TextField>
-                <TextField label={tr("Quantity affected (kg)")} inputMode="numeric" value={excKg} onChange={(e) => setExcKg(e.target.value.replace(/\D/g, ''))} error={Number(excKg) > left} helperText={Number(excKg) > left ? `Only ${formatKg(left)} is left on the foreign truck.` : ' '} />
-              </Box>
-              <ReasonField label={tr("What you saw")} value={excNote} onChange={setExcNote} />
-              <Stack direction="row" spacing={1.5} justifyContent="flex-end">
-                <Button variant="outlined" color="inherit" onClick={() => setRaising(false)}>{tr("Cancel")}</Button>
-                <Button variant="contained" disabled={!Number(excKg) || Number(excKg) > left || !excNote.trim()} onClick={() => { setExceptions((all) => [...all, { id: `TX-${all.length + 1}`, kind: excKind, kg: Number(excKg), note: excNote.trim(), by: role.person, at: new Date().toISOString() }]); setRaising(false); setExcKg(''); setExcNote(''); setMsg(`Exception raised; ${REQUEST.agency} told`); }}>{tr("Raise exception")}</Button>
-              </Stack>
-            </Stack>
-          ) : <Button variant="outlined" color="inherit" disabled={closed} onClick={() => setRaising(true)}>{tr("Raise an exception")}</Button>}
-        </Card>
-        <AfterTransfer request={REQUEST} closed={closed} onDone={setMsg} />
+const clock = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n) => String(n).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+};
+
+// Waiting for unloading only: how long this Bangladeshi truck has been loading. A foreign truck fills one Bangladeshi
+// truck at a time, so Start now is off on the others while one runs.
+function LoadingTimer({ timer, blocked, onStart, onStop }) {
+  const running = Boolean(timer?.start && !timer.end);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!running) return undefined;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [running]);
+  const elapsed = timer?.start ? (timer.end ? new Date(timer.end) : now) - new Date(timer.start) : 0;
+  return (
+    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mt: 1, pt: 1.25, borderTop: '1px dashed', borderColor: 'divider' }}>
+      <Stack direction="row" alignItems="center" spacing={0.75} sx={running ? { px: 1, py: 0.25, borderRadius: 1, bgcolor: 'success.lighter', color: 'success.dark' } : { color: timer?.end ? 'text.primary' : 'text.secondary' }}>
+        {running && <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', '@keyframes tsPulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.25 } }, animation: 'tsPulse 1.2s ease-in-out infinite' }} />}
+        <Typography variant="subtitle2" component="span" role="timer" aria-live="off" sx={{ fontVariantNumeric: 'tabular-nums' }}>{clock(elapsed)}</Typography>
       </Stack>
+      {timer?.end ? (
+        <Typography variant="body2" color="text.secondary">{tr('Stopped')}</Typography>
+      ) : running ? (
+        <Button size="small" variant="contained" color="error" disableElevation onClick={onStop}>{tr('Stop now')}</Button>
+      ) : (
+        <Button size="small" variant="contained" color="success" disableElevation disabled={blocked} onClick={onStart}>{tr('Start now')}</Button>
+      )}
+    </Stack>
+  );
+}
+
+// The Bangladeshi trucks the C&F agency assigned to take this foreign truck's goods.
+function ReceivingTrucks({ t, timers, setTimers }) {
+  const keyOf = (b) => `${t.id}|${b.plate}`;
+  const busy = timers ? t.bd.some((b) => timers[keyOf(b)]?.start && !timers[keyOf(b)].end) : false;
+  const stamp = (b, field) => setTimers((all) => ({ ...all, [keyOf(b)]: { ...all[keyOf(b)], [field]: new Date().toISOString() } }));
+  const row = (k, v) => (
+    <Stack direction="row" justifyContent="space-between" spacing={1}>
+      <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
+      <Typography variant="body2" sx={{ textAlign: 'right' }}>{v}</Typography>
+    </Stack>
+  );
+  return (
+    <Box>
+      <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={2} flexWrap="wrap">
+        <Typography variant="subtitle1">{tr('Bangladeshi trucks to receive the goods')}</Typography>
+        <Typography variant="caption" color="text.secondary">{tr('Assigned by')} {t.agency}</Typography>
+      </Stack>
+      <Box sx={{ mt: 1, display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', '@container (max-width: 520px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+        {t.bd.map((b) => (
+          <Box key={b.plate} sx={{ px: 1.5, py: 1.25, border: 1, borderColor: timers?.[keyOf(b)]?.start && !timers[keyOf(b)].end ? 'success.main' : 'divider', borderRadius: 1.5 }}>
+            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 0.75 }}>
+              <Box sx={{ width: 36, height: 36, flexShrink: 0, borderRadius: '50%', bgcolor: 'warning.lighter', color: 'warning.dark', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <LocalShippingRoundedIcon sx={{ fontSize: 20 }} />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="subtitle2">{b.plate}</Typography>
+                <Typography variant="caption" color="text.secondary">{b.type.split(' · ')[0]}</Typography>
+              </Box>
+            </Stack>
+            <Stack sx={{ gap: '8px', pt: 0.5, pb: 0.5 }}>
+              {row('Capacity', b.type.includes(' · ') ? tons(parseFloat(b.type.split(' · ')[1])) : '–')}
+              {row('Driver', b.driver)}
+            </Stack>
+            {timers && (
+              <LoadingTimer
+                timer={timers[keyOf(b)]}
+                blocked={busy}
+                onStart={() => stamp(b, 'start')}
+                onStop={() => stamp(b, 'end')}
+              />
+            )}
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+function TransshipBench({ onDone }) {
+  const { role } = useRole();
+  const [work, setWork] = useStoredState('transshipmentBench', NO_STATE);
+  const [machines] = useStoredState('equipmentCategories', initialEquipment);
+  const [timers, setTimers] = useStoredState('transshipmentTimers', NO_TIMERS);
+  const [tab, setTab] = useState('approve');
+  const [q, setQ] = useState('');
+  const [selBy, setSelBy] = useState({});
+  const [forms, setForms] = useState({});
+  const approvalOf = (t) => work.approved[t.id] ?? t.approved;
+  const k = searchKey(q);
+  const list = TRUCKS
+    .filter((t) => !work.done[t.id] && (tab === 'approve' ? !approvalOf(t) : Boolean(approvalOf(t))))
+    .filter((t) => !k || searchKey(`${t.plate} ${t.manifest} ${t.agency} ${t.lines.map((l) => l.goods).join(' ')} ${t.bd.map((b) => b.plate).join(' ')}`).includes(k));
+  const t = list.find((x) => x.id === selBy[tab]) ?? list[0];
+  const f = t ? forms[t.id] ?? { association: '', equipment: [] } : null;
+  const setF = (patch) => setForms((all) => ({ ...all, [t.id]: { ...f, ...patch } }));
+  const approval = t ? approvalOf(t) : null;
+
+  const approve = useCallback(() => {
+    if (!t || !f.association) return;
+    setWork((w) => ({ ...w, approved: { ...w.approved, [t.id]: { association: f.association, equipment: f.equipment.map((c) => machines.find((m) => m.code === c)?.name ?? c), by: role.person, at: new Date().toISOString() } } }));
+    onDone(`${t.plate} approved. It moved to Waiting for unloading`);
+  }, [t, f, machines, role.person, setWork, onDone]);
+
+  // Unloading completed opens only once every Bangladeshi truck has a start and an end on its timer.
+  const runs = t ? t.bd.map((b) => timers[`${t.id}|${b.plate}`]) : [];
+  const blocker = !t ? null : runs.every((r) => r?.start && r?.end) ? null : 'Finish loading every Bangladeshi truck.';
+  const complete = useCallback(() => {
+    if (!t || blocker) return;
+    const starts = runs.map((r) => r.start).sort();
+    const ends = runs.map((r) => r.end).sort();
+    setWork((w) => ({ ...w, done: { ...w.done, [t.id]: { start: starts[0], end: ends[ends.length - 1], loads: t.bd.map((b, i) => ({ plate: b.plate, start: runs[i].start, end: runs[i].end })), by: role.person, at: new Date().toISOString() } } }));
+    onDone(`${t.plate} unloaded. It is now in Transshipment history`);
+  }, [t, runs, blocker, role.person, setWork, onDone]);
+
+  return (
+    <Bench
+      queue={(
+        <Stack spacing={1.5}>
+          <Typography variant="subtitle2">{tr('Sent for transshipment')}</Typography>
+          <SearchField value={q} onChange={setQ} placeholder="Plate, goods or manifest" sx={{ minWidth: 0 }} />
+          <ToggleButtonGroup exclusive fullWidth size="small" value={tab} onChange={(_, v) => v && setTab(v)} aria-label={tr('Sent for transshipment')}>
+            <ToggleButton value="approve" sx={{ px: 0.5 }}>{tr('Approval needed')}</ToggleButton>
+            <ToggleButton value="unload" sx={{ px: 0.5 }}>{tr('Waiting for unloading')}</ToggleButton>
+          </ToggleButtonGroup>
+          <QueueList
+            title="Sent for transshipment"
+            noHeader
+            items={list}
+            selected={t?.id}
+            onSelect={(id) => setSelBy((m) => ({ ...m, [tab]: id }))}
+            empty={k ? tr('Nothing matches. Try the plate without spaces.') : tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for unloading.')}
+            render={(x) => (
+              <>
+                <Plate>{x.plate}</Plate>
+                <Typography variant="caption" color="text.secondary" component="div">{x.lines.length} {x.lines.length === 1 ? tr('line') : tr('lines')} · {x.shed} · {x.bd.length} {tr('Bangladeshi trucks')}</Typography>
+              </>
+            )}
+          />
+        </Stack>
+      )}
+      center={t ? (
+        <Stack spacing={2.5}>
+          <ForeignTruck t={t} />
+          <ReceivingTrucks t={t} timers={tab === 'unload' ? timers : null} setTimers={setTimers} />
+          {tab === 'approve' ? (
+            <>
+              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })}>
+                {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+              </TextField>
+              <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+              <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
+            </>
+          ) : (
+            <>
+              <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+                {[
+                  ['Labour association', approval?.association ?? '–'],
+                  ['Equipment', approval?.equipment?.length ? approval.equipment.join(', ') : tr('None')],
+                  ['Approved by', approval?.by ?? '–'],
+                ].map(([key, val], j, arr) => (
+                  <Stack key={key} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 1, borderBottom: j < arr.length - 1 ? 1 : 0, borderColor: 'divider' }}>
+                    <Typography variant="body2" color="text.secondary">{tr(key)}</Typography>
+                    <Typography variant="body2" sx={{ textAlign: 'right' }}>{val}</Typography>
+                  </Stack>
+                ))}
+              </Box>
+              <ActionFoot label={tr('Unloading completed')} onClick={complete} disabled={Boolean(blocker)} extraBlocker={blocker ? { label: tr('Not yet'), text: tr(blocker) } : undefined} />
+            </>
+          )}
+        </Stack>
+      ) : <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for unloading.')}</Typography>}
+    />
+  );
+}
+
+// Demo history: the Bangladeshi trucks loaded one after another inside the unloading window, with a few minutes
+// between them for the next truck to back in.
+const secOf = (hhmm) => Number(hhmm.slice(0, 2)) * 3600 + Number(hhmm.slice(3)) * 60;
+const hhmmSec = (sec) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}`;
+function demoLoads(trucks, time) {
+  const [from, to] = time.split('–').map(secOf);
+  const gap = 180;
+  const weights = [1.15, 0.85, 1.05, 0.95, 1].slice(0, trucks.length);
+  const sum = weights.reduce((n, w) => n + w, 0);
+  const work = to - from - gap * (trucks.length - 1);
+  let at = from;
+  return trucks.map((plate, i) => {
+    const took = i === trucks.length - 1 ? to - at : Math.round((work * weights[i]) / sum) - ((i * 17 + 13) % 50);
+    const start = at;
+    at = start + took + gap;
+    return { plate, range: `${hhmmSec(start)}–${hhmmSec(start + took)}`, took: took * 1000 };
+  });
+}
+
+function TransshipHistory() {
+  const [work] = useStoredState('transshipmentBench', NO_STATE);
+  const [timers] = useStoredState('transshipmentTimers', NO_TIMERS);
+  const [q, setQ] = useState('');
+  const done = TRUCKS.filter((t) => work.done[t.id]).sort((a, b) => (work.done[a.id].at < work.done[b.id].at ? 1 : -1)).map((t) => {
+    const d = work.done[t.id];
+    const a = work.approved[t.id] ?? t.approved;
+    const timed = t.bd.map((b) => {
+      const r = d.loads?.find((x) => x.plate === b.plate) ?? timers[`${t.id}|${b.plate}`];
+      return { plate: b.plate, range: r?.start && r?.end ? `${hhmmOf(r.start)}–${hhmmOf(r.end)}` : '–', took: r?.start && r?.end ? new Date(r.end) - new Date(r.start) : null };
+    });
+    // A record finished before the per-truck timers existed is spread over its unloading window like the demo rows.
+    const loads = timed.some((l) => l.took != null) ? timed : demoLoads(t.bd.map((b) => b.plate), `${hhmmOf(d.start)}–${hhmmOf(d.end)}`);
+    return {
+      plate: t.plate,
+      vehicle: t.vehicleClass,
+      manifest: t.manifest,
+      equipment: a?.equipment ?? [],
+      loads,
+      total: new Date(d.end) - new Date(d.start),
+      goods: t.lines.map((l) => l.goods).join(' · '),
+      weight: `${formatKg(totalKg(t))} · ${t.lines.reduce((n, l) => n + l.packages, 0).toLocaleString('en-US')} ${new Set(t.lines.map((l) => l.unit)).size === 1 ? tr(t.lines[0].unit) : tr('packages')}`,
+      party: `${[...new Set(t.lines.map((l) => l.importer))].join(', ')} · ${t.agency}`,
+      trucks: t.bd.map((b) => b.plate),
+      shed: t.shed,
+      labour: shortLabour(a?.association),
+      time: `${hhmmOf(d.start)}–${hhmmOf(d.end)}`,
+      day: 'Today',
+    };
+  });
+  const k = searchKey(q);
+  const demo = HISTORY_DEMO.map((r) => {
+    const [from, to] = r.time.split('–').map(secOf);
+    return { ...r, loads: demoLoads(r.trucks, r.time), total: (to - from) * 1000 };
+  });
+  const rows = [...done, ...demo].filter((r) => !k || searchKey(`${r.plate} ${r.manifest} ${r.goods} ${r.party} ${r.trucks.join(' ')}`).includes(k));
+  return (
+    <Card sx={{ p: 3 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ mb: 2 }}>
+        <Typography variant="h6">{tr('Transshipment history')}</Typography>
+        <SearchField value={q} onChange={setQ} placeholder="Plate, goods or Bangladeshi truck" sx={{ minWidth: 280 }} />
+      </Stack>
+      <ResponsiveTable
+        scroll
+        rowKey={(r) => r.plate}
+        rows={rows}
+        empty={tr('Nothing matches. Try the plate without spaces.')}
+        columns={[
+          { label: 'Foreign truck', minWidth: 200, render: (r) => <><Plate>{r.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{r.vehicle}</Typography><Typography variant="caption" color="text.secondary" component="div">{tr('Manifest')} {r.manifest}</Typography></> },
+          { label: 'Goods and weight', minWidth: 240, render: (r) => <><Typography variant="body2">{r.goods}</Typography><Typography variant="caption" color="text.secondary">{r.weight}</Typography></> },
+          { label: 'Importer · C&F', minWidth: 260, render: (r) => r.party },
+          { label: 'Bangladeshi trucks and loading time', minWidth: 320, render: (r) => (
+            <Stack spacing={1}>
+              {r.loads.map((l) => (
+                <Stack key={l.plate} direction="row" justifyContent="space-between" spacing={2}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{l.plate}</Typography>
+                    <Typography variant="caption" color="text.secondary">{l.range}</Typography>
+                  </Box>
+                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{l.took == null ? '–' : clock(l.took)}</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          ) },
+          { label: 'Shed', minWidth: 120, render: (r) => r.shed },
+          { label: 'Labour and equipment', minWidth: 220, render: (r) => <><Typography variant="body2">{r.labour}</Typography><Typography variant="caption" color="text.secondary">{r.equipment.length ? r.equipment.join(', ') : tr('No equipment')}</Typography></> },
+          { label: 'Unloading time', render: (r) => <Box sx={{ whiteSpace: 'nowrap' }}><Typography variant="body2">{r.time}</Typography><Typography variant="caption" color="text.secondary">{tr('Total')} {clock(r.total)}</Typography></Box> },
+          { label: 'Day', render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{tr(r.day)}</Box> },
+        ]}
+      />
+    </Card>
+  );
+}
+
+export default function Transshipment() {
+  const t = useT();
+  const [params, setParams] = useSearchParams();
+  const view = params.get('view');
+  const [msg, setMsg] = useState('');
+  if (view === 'transfer') return <TransferRequests />;
+  const page = view === 'history' ? 'history' : 'manage';
+  return (
+    <>
+      <PageHeader title={t('Transshipment')} />
+      <ToggleButtonGroup exclusive size="small" value={page} onChange={(_, v) => v && setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Transshipment')} sx={{ mt: -2, mb: 3 }}>
+        <ToggleButton value="manage">{t('Transshipment management')}</ToggleButton>
+        <ToggleButton value="history">{t('Transshipment history')}</ToggleButton>
+      </ToggleButtonGroup>
+      {page === 'manage' ? <TransshipBench onDone={setMsg} /> : <TransshipHistory />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );
 }
 
-// Only the warehouse manager enters a transfer's start and end; the end may not be earlier than the start.
-function TransferTimes({ move, canEnter, onEnter }) {
-  const [start, setStart] = useState(toLocalInput(move.times?.start));
-  const [end, setEnd] = useState(toLocalInput(move.times?.end));
-  const bad = start && end && end < start;
-  if (move.times && !canEnter) return <Typography variant="body2" color="text.secondary">Transfer {formatDateTime(move.times.start)} to {formatDateTime(move.times.end)} · entered by {move.times.by}</Typography>;
-  if (!canEnter) return <Typography variant="body2" color="text.secondary">{tr("Start and end times: the warehouse manager enters them.")}</Typography>;
-  return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }}>
-      <TextField size="small" type="datetime-local" label={tr("Transfer started")} value={start} onChange={(e) => setStart(e.target.value)} InputLabelProps={{ shrink: true }} />
-      <TextField size="small" type="datetime-local" label={tr("Transfer ended")} value={end} onChange={(e) => setEnd(e.target.value)} InputLabelProps={{ shrink: true }} error={Boolean(bad)} helperText={bad ? 'The end cannot be earlier than the start.' : ' '} />
-      <Button size="small" variant="outlined" color="inherit" disabled={!start || !end || Boolean(bad)} onClick={() => onEnter({ start: fromLocalInput(start), end: fromLocalInput(end) })}>{move.times ? 'Update times' : 'Enter times'}</Button>
-    </Stack>
-  );
-}
-
-// TS-4: once the request is closed, lines still aboard the foreign truck go to posting (space check, each drop point
-// in turn); with nothing left aboard the truck goes to exit.
-function AfterTransfer({ request, closed, onDone }) {
-  const p = usePort();
-  const v = p.state.visits.find((x) => x.plate === request.foreign && x.stage !== 'Exited');
-  if (!closed) return null;
-  if (!v || !request.lineId) {
-    return <Alert severity="info">{tr('The foreign truck of this demo request is not in the demo record, so what follows the transfer is not shown here.')}</Alert>;
-  }
-  const done = (v.transferredLines ?? []).includes(request.lineId);
-  const remaining = p.linesOfVisit(v).filter((l) => l.id !== request.lineId && !(v.transferredLines ?? []).includes(l.id));
-  return (
-    <Card sx={{ p: 3 }}>
-      <SectionTitle>{tr('After the transfer')}</SectionTitle>
-      {done ? (
-        <Typography variant="body2">{remaining.length ? `${remaining.length} line${remaining.length === 1 ? '' : 's'} still aboard ${v.plate} went to posting: ${remaining.map((l) => l.goods).join(', ')}.` : `Nothing left aboard ${v.plate}; it went to exit.`}</Typography>
-      ) : (
-        <Stack spacing={1.5}>
-          <Typography variant="body2">{remaining.length ? `Still aboard ${v.plate}: ${remaining.map((l) => `line ${l.no}, ${l.goods}`).join('; ')}. They go through the space check and posting, and the truck visits each drop point in turn.` : `Nothing is left aboard ${v.plate}, so it goes to exit.`}</Typography>
-          <Box><Button variant="contained" onClick={() => { p.afterTransfer(v.id, [request.lineId], remaining.length); onDone(remaining.length ? 'Lines still aboard sent to posting' : 'Truck sent to exit'); }}>{remaining.length ? tr('Send to posting') : tr('Send to exit')}</Button></Box>
-        </Stack>
-      )}
-    </Card>
-  );
-}

@@ -1,4 +1,5 @@
 import { usePort, useStoredState } from './PortStore';
+import { tons } from './format';
 
 // The stone route (Bhomra and Burimari, BO-7; M2 Report 3.4.5): IBMS bills the whole shipment as soon as its lines
 // are routed, including the charges each truck is expected to accrue, and the loaded truck leaves the fence only once
@@ -22,7 +23,7 @@ const tonnes = (kg) => Math.ceil(kg / 1000);
 
 export function truckCharges(rates, kg, nights) {
   return [
-    { what: `Stone, ${tonnes(kg)} t`, amount: tonnes(kg) * rates.stone.rate },
+    { what: `Stone, ${tons(tonnes(kg))}`, amount: tonnes(kg) * rates.stone.rate },
     { what: 'Entry gate', amount: rates.gateEntry.rate },
     { what: 'Weighbridge, loaded and empty', amount: rates.weighbridge.rate * 2 },
     { what: `Overnight stay, ${nights} night${nights === 1 ? '' : 's'}`, amount: rates.overnight.rate * nights },

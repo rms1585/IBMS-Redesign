@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, Card, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
 import { CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
@@ -7,6 +7,51 @@ import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
 import DeckCamera from './DeckCamera';
+
+// Equipment picked from a dropdown; each choice sits inside the field as a chip with a cross (product owner, 2026-12-03).
+// The menu closes after each pick so the new chip shows; the cross takes a choice out without opening the menu.
+export function EquipmentField({ machines, value, onChange, label = 'Equipment needed' }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const nameOf = (code) => machines.find((m) => m.code === code)?.name ?? code;
+  return (
+    <TextField
+      select
+      fullWidth
+      label={t(label)}
+      value={value}
+      onChange={(e) => { setOpen(false); onChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value); }}
+      SelectProps={{
+        multiple: true,
+        open,
+        onOpen: () => setOpen(true),
+        onClose: () => setOpen(false),
+        renderValue: (chosen) => (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
+            {chosen.map((code) => (
+              <Chip
+                key={code}
+                size="small"
+                label={nameOf(code)}
+                // The chip never takes focus: a focused chip that is then deleted leaves the field looking selected
+                // after the user clicks away (2026-12-03). The press also must not open the menu.
+                tabIndex={-1}
+                onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                onDelete={() => onChange(value.filter((c) => c !== code))}
+              />
+            ))}
+          </Box>
+        ),
+      }}
+    >
+      {machines.map((m) => (
+        <MenuItem key={m.code} value={m.code} disabled={!m.available}>
+          {m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
+}
 
 // A status word in its one tone (Annex 24.5). Never a dot alone.
 export function StatusPill({ word, sx }) {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -10,8 +10,8 @@ import Label from '../components/Label';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
-import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
+import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey, tons } from '../demo/format';
+import { ActionFoot, ApprovalRow, Bench, EquipmentField, Checklist, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -42,7 +42,7 @@ const validTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 const minutes = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
 
 // Time typed as four digits: 0930 becomes 09:30; the arrow keys step by five minutes.
-function TimeField({ label, value, onChange, error }) {
+export function TimeField({ label, value, onChange, error }) {
   const step = (d) => { const m = validTime(value) ? minutes(value) : 0; const t = (((m + d) % 1440) + 1440) % 1440; onChange(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); };
   return (
     <TextField
@@ -60,7 +60,7 @@ function TimeField({ label, value, onChange, error }) {
   );
 }
 
-function Tile({ label, value }) {
+export function Tile({ label, value }) {
   return (
     <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
       <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
@@ -71,6 +71,8 @@ function Tile({ label, value }) {
 
 // Blocks inside every shed or yard where a truck unloads (product owner, 2026-12-01).
 const PLACE_BLOCKS = [{ code: 'A', rows: 3, cols: 8 }, { code: 'B', rows: 3, cols: 8 }];
+
+// Space needed, with the unit written in full (product owner, 2026-12-03).
 
 // What Posting decided for the truck: the facts it was posted on and where each line goes. With `slots`, each line card
 // opens on its place's blocks so a slot is chosen inside the card (Waiting for unloading).
@@ -85,13 +87,13 @@ function PostedTruck({ v, slots }) {
         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ')} · {agencyName(v.enteredBy)}</Typography>
       </Box>
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
-        <Tile label="Space needed" value={`${billableTonnes(v.weigh?.kg ?? 0)} t`} />
+        <Tile label="Space needed" value={tons(billableTonnes(v.weigh?.kg ?? 0))} />
         <Tile label="Weighed" value={formatKg(v.weigh?.kg)} />
         <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
       </Box>
       {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
       <Box>
-        <Typography variant="subtitle1">{tr('Where each line goes')} <Typography component="span" variant="body2" color="text.secondary">· {tr('from Posting')}</Typography></Typography>
+        <Typography variant="subtitle1">{tr('Where each line goes')}</Typography>
         <Stack spacing={1} sx={{ mt: 1 }}>
           {lines.map((l) => {
             const place = placeOf(l);
@@ -115,7 +117,7 @@ function PostedTruck({ v, slots }) {
                       <span>{place} · {chosen ? `${tr('Block')} ${chosen.split('-')[0]} · ${chosen.split('-')[1]}` : tr('choose a slot')}</span>
                       <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none' }} />
                     </Stack>
-                  ) : <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>→ {place}</Typography>}
+                  ) : <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{place}</Typography>}
                 </Box>
                 {open && (
                   <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
@@ -135,7 +137,6 @@ function PostedTruck({ v, slots }) {
             );
           })}
         </Stack>
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('Proposed by')} {v.posting.proposedBy ?? '–'}{v.posting.at ? ` · ${formatDateTime(v.posting.at)}` : ''}</Typography>
       </Box>
     </>
   );
@@ -238,19 +239,10 @@ function WarehouseBench({ onDone }) {
           <PostedTruck v={v} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
           {tab === 'approve' ? (
             <>
-              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
+              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })}>
                 {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
               </TextField>
-              <Box>
-                <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setF({ equipment: [...f.equipment, e.target.value] })} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')} SelectProps={{ displayEmpty: false }}>
-                  {machines.filter((m) => !f.equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
-                </TextField>
-                {f.equipment.length > 0 && (
-                  <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
-                    {f.equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setF({ equipment: f.equipment.filter((c) => c !== code) })} />)}
-                  </Stack>
-                )}
-              </Box>
+              <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
             </>
           ) : (
@@ -261,7 +253,7 @@ function WarehouseBench({ onDone }) {
                   ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
                   ['Approved by', v.posting.by ?? '–'],
                 ].map(([k, val], i, arr) => (
-                  <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+                  <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 1, borderBottom: i < arr.length - 1 ? 1 : 0, borderColor: 'divider' }}>
                     <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
                     <Typography variant="body2" sx={{ textAlign: 'right' }}>{val}</Typography>
                   </Stack>
@@ -409,19 +401,10 @@ function InlandTruck({ item, tab, onDone }) {
       </Box>
       {tab === 'approve' ? (
         <>
-          <TextField select label={tr('Labour association')} required value={association} onChange={(e) => setAssociation(e.target.value)} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
+          <TextField select label={tr('Labour association')} required value={association} onChange={(e) => setAssociation(e.target.value)}>
             {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
           </TextField>
-          <Box>
-            <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setEquipment([...equipment, e.target.value])} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')}>
-              {machines.filter((m) => !equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
-            </TextField>
-            {equipment.length > 0 && (
-              <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
-                {equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setEquipment(equipment.filter((c) => c !== code))} />)}
-              </Stack>
-            )}
-          </Box>
+          <EquipmentField machines={machines} value={equipment} onChange={setEquipment} />
           <ActionFoot label={tr('Approve')} onClick={approve} disabled={!association} extraBlocker={association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
         </>
       ) : (
@@ -432,7 +415,7 @@ function InlandTruck({ item, tab, onDone }) {
               ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
               ['Approved by', first.sl.wh?.by ?? '–'],
             ].map(([k, val], j, arr) => (
-              <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: j < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+              <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 1, borderBottom: j < arr.length - 1 ? 1 : 0, borderColor: 'divider' }}>
                 <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
                 <Typography variant="body2" sx={{ textAlign: 'right' }}>{val}</Typography>
               </Stack>

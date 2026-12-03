@@ -291,7 +291,7 @@ export function createSeed() {
       stage: 'Weighed',
       gateIn: { at: ago(3.2), gate: 'Border gate 1', lane: 'Lane 1', by: 'Abdul Karim' },
       weigh: { kg: 12930, at: ago(2.9), scale: 'Scale 2', source: 'Device', declaredKg: 12600, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
-      holding: { since: ago(2.6), reason: 'No free space in Shed 7', note: 'Shed 7 full until the afternoon delivery clears', situation: 'Shed 7 had 0 t free; this truck needs 13 t', by: 'Shafiq Rahman', byRole: 'Posting officer' },
+      holding: { since: ago(2.6), reason: 'No free space in Shed 7', note: 'Shed 7 full until the afternoon delivery clears', situation: 'Shed 7 had 0 tons free; this truck needs 13 tons', by: 'Shafiq Rahman', byRole: 'Posting officer' },
       events: {},
     },
     {
@@ -377,7 +377,7 @@ export function createSeed() {
     {
       id: 'BILL-0311', paymentId: 'PAY-601-26-0311', party: '301045', for: { kind: 'dr', id: 'DR-2026-0311' }, raisedAt: ago(8),
       lines: [
-        { what: 'Storage', qty: 15, unit: 'tonne-day', rate: 25, note: '15 t remaining, 6 days' },
+        { what: 'Storage', qty: 15, unit: 'tonne-day', rate: 25, note: '15 tons remaining, 6 days' },
         { what: 'Handling', qty: 9, unit: 'tonne', rate: 120 },
         { what: 'Entrance fee, local truck', qty: 2, unit: 'truck', rate: 115 },
         { what: 'Truck charges, WB 19 A 2001 (entry gate, weighbridge, 2 nights)', qty: 1, unit: 'visit', rate: 1380 },
@@ -387,7 +387,7 @@ export function createSeed() {
     {
       id: 'BILL-0312', paymentId: 'PAY-601-26-0312', party: '301045', for: { kind: 'dr', id: 'DR-2026-0312' }, raisedAt: ago(4),
       lines: [
-        { what: 'Storage', qty: 22, unit: 'tonne-day', rate: 25, note: '22 t, 1 day' },
+        { what: 'Storage', qty: 22, unit: 'tonne-day', rate: 25, note: '22 tons, 1 day' },
         { what: 'Handling', qty: 18, unit: 'tonne', rate: 120 },
         { what: 'Entrance fee, local truck', qty: 3, unit: 'truck', rate: 115 },
       ],

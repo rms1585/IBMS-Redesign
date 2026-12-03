@@ -8,7 +8,7 @@ import { KpiCard, PageHeader, SectionCard } from '../components/common';
 import Label from '../components/Label';
 import { BlockRoundedIcon, FileDownloadOutlinedIcon, LocalShippingRoundedIcon, TimerOutlinedIcon } from '../components/icons';
 import { billTotals, usePort } from '../demo/PortStore';
-import { formatBDT, formatDateTime, formatDuration } from '../demo/format';
+import { formatBDT, formatDateTime, formatDuration, tons } from '../demo/format';
 import { ResponsiveTable } from '../demo/ui';
 import { indicators } from '../data/indicators';
 import { useT } from '../i18n/LanguageContext';
@@ -190,7 +190,7 @@ function liveIndicators(f) {
   return {
     holds: `${f.holds} open${f.holdText !== 'None open' ? ` (${f.holdText})` : ''}`,
     weightFlags: `${f.flags} flag${f.flags === 1 ? '' : 's'}`,
-    occupancy: `${Math.round((used / capacity) * 100)}% used (${used} of ${capacity} t)`,
+    occupancy: `${Math.round((used / capacity) * 100)}% used (${used} of ${tons(capacity)})`,
     exitCompleteness: visits.length ? `${Math.round((exited / Math.max(1, visits.filter((v) => v.stage === 'Exited' || v.exitAt || v.stage === 'Unloaded').length)) * 100)}% of finished visits` : '–',
     breaches: cases.filter((c) => c.cls === 'E').length ? `${cases.filter((c) => c.cls === 'E').length} incident(s), referred to Customs and BLPA` : 'None',
     manualPeriods: outage.declaredAt ? `1 period from ${formatDateTime(outage.declaredAt)}${outage.normalAt ? ` to ${formatDateTime(outage.normalAt)}` : ', not yet closed'} · ${(s.backEntries ?? []).length} forms back-entered · ${cases.filter((c) => !c.referred).length} exceptions open` : 'None this period',
@@ -323,7 +323,7 @@ function Resources({ f, scope }) {
             margin={{ top: 40, right: 16, left: 48, bottom: 30 }}
           />
         </Box>
-        <ChartInWords>{f.sheds.map((s) => `${s.id} ${s.usedT} of ${s.capacityT} t used`).join('; ')}.</ChartInWords>
+        <ChartInWords>{f.sheds.map((s) => `${s.id} ${s.usedT} of ${tons(s.capacityT)} used`).join('; ')}.</ChartInWords>
       </SectionCard>
       <Box><IndicatorGrid group="Resources" scope={scope} f={f} /></Box>
     </Stack>
