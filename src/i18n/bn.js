@@ -958,6 +958,7 @@ const bn = {
   'Perishables go truck to truck. The tagged agency raises a transfer request.': 'পচনশীল পণ্য ট্রাক থেকে ট্রাকে যায়। ট্যাগ করা এজেন্সি স্থানান্তর অনুরোধ করে।',
   'Place': 'স্থান',
   'Plate read': 'পড়া প্লেট',
+  'Scan number plate': 'নম্বর প্লেট স্ক্যান করুন',
   'Plate read at the scale matches the visit': 'স্কেলে পড়া প্লেট ভিজিটের সাথে মেলে',
   'Preview for Bhomra and Burimari. The stone route stays disabled in IBMS until NBR and BLPA decide its control; Benapole has no outside yard.': 'ভোমরা ও বুড়িমারীর জন্য প্রাকদর্শন। এনবিআর ও বিএলপিএ নিয়ন্ত্রণ ঠিক না করা পর্যন্ত আইবিএমএসে পাথরের রুট বন্ধ থাকে; বেনাপোলে বাইরের ইয়ার্ড নেই।',
   'Provider': 'প্রদানকারী',

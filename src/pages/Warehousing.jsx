@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
-import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon } from '../components/icons';
+import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import Auction from './Auction';
 import { initialEquipment } from './Equipment';
@@ -141,7 +141,7 @@ function PostedTruck({ v, slots }) {
   );
 }
 
-function WarehouseBench({ onDone }) {
+function WarehouseBench({ onDone, scanCount }) {
   const p = usePort();
   const [machines] = useStoredState('equipmentCategories', initialEquipment);
   const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
@@ -163,6 +163,18 @@ function WarehouseBench({ onDone }) {
   const items = [...groups[0], ...groups[1]];
   const [selBy, setSelBy] = useState({});
   const item = items.find((x) => x.id === selBy[tab]) ?? items[0];
+  // Scan number plate (product owner, 2026-12-03): the demo reads the plate of another truck proposed to this shed and
+  // opens it on whichever tab it waits in. Keyed on the scan count, so each press reads once.
+  useEffect(() => {
+    if (!scanCount) return;
+    const pending = [...[...foreign(false), ...inland(false)].map((x) => ['approve', x]), ...[...foreign(true), ...inland(true)].map((x) => ['unload', x])];
+    const others = pending.filter(([, x]) => x.id !== item?.id);
+    if (!others.length) { onDone(pending.length ? `Plate read: ${pending[0][1].plate}. It is already open` : 'Plate read. No truck proposed to this shed has that plate'); return; }
+    const [onTab, hit] = others[Math.floor(Math.random() * others.length)];
+    setTab(onTab);
+    setSelBy((m) => ({ ...m, [onTab]: hit.id }));
+    onDone(`Plate read: ${hit.plate}. Opened in ${onTab === 'approve' ? 'Approval needed' : 'Waiting for unloading'}`);
+  }, [scanCount]);
   const v = item?.kind === 'foreign' ? item.v : null;
   const inl = item?.kind === 'inland' ? item : null;
   // Per-truck form state, so switching trucks keeps what was entered.
@@ -555,10 +567,15 @@ export default function Warehousing() {
   const [params, setParams] = useSearchParams();
   const view = params.get('view');
   const [msg, setMsg] = useState('');
+  const [scanCount, setScanCount] = useState(0);
   const page = view === 'history' ? 'history' : 'manage';
+  const onBench = page === 'manage' && !['load', 'custody', 'aging'].includes(view);
   return (
     <>
-      <PageHeader title={t('Warehousing')} />
+      <PageHeader
+        title={t('Warehousing')}
+        action={onBench && <Button variant="contained" startIcon={<ScanRoundedIcon />} onClick={() => setScanCount((n) => n + 1)}>{t('Scan number plate')}</Button>}
+      />
       {['load', 'custody', 'aging'].includes(view) ? (
         <>
           {view === 'load' && <LoadingBench onDone={setMsg} />}
@@ -571,7 +588,7 @@ export default function Warehousing() {
             <ToggleButton value="manage">{t('Warehouse management')}</ToggleButton>
             <ToggleButton value="history">{t('Warehouse history')}</ToggleButton>
           </ToggleButtonGroup>
-          {page === 'manage' ? <WarehouseBench onDone={setMsg} /> : <WarehouseHistory />}
+          {page === 'manage' ? <WarehouseBench onDone={setMsg} scanCount={scanCount} /> : <WarehouseHistory />}
         </>
       )}
       <Confirmation text={msg} onClose={() => setMsg('')} />

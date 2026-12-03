@@ -7,7 +7,7 @@ import {
   CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
-  Plug01Icon, Route01Icon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
+  Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
 } from '@hugeicons/core-free-icons';
 
@@ -90,6 +90,7 @@ export const RequestQuoteRoundedIcon = createIcon(Invoice01Icon, 'RequestQuoteRo
 export const RuleRoundedIcon = createIcon(CheckListIcon, 'RuleRoundedIcon');
 export const RvHookupRoundedIcon = createIcon(DeliveryTruck01Icon, 'RvHookupRoundedIcon');
 export const ScaleRoundedIcon = createIcon(WeightScaleIcon, 'ScaleRoundedIcon');
+export const ScanRoundedIcon = createIcon(ScanIcon, 'ScanRoundedIcon');
 export const SearchRoundedIcon = createIcon(Search01Icon, 'SearchRoundedIcon');
 export const SettingsEthernetRoundedIcon = createIcon(Plug01Icon, 'SettingsEthernetRoundedIcon');
 export const SignpostRoundedIcon = createIcon(SignpostIcon, 'SignpostRoundedIcon');
