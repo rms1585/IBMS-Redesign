@@ -763,3 +763,13 @@ the entry "Typed by hand", so it can be checked against the bank's statement; th
 and the time. Risk: a bill can show as paid with no money behind it, and the confirmation to Customs through BNSW would
 rest on that click. The bank counter role keeps its own "Take payment" screen, confirmed through the bank interface.
 Five unpaid demo bills (BILL-0320 to 0324) were added for the inland delivery requests that already pointed to them.
+
+## Posting: "Accepted, not yet unloaded" removed; cards fill the screen (2026-12-03)
+
+Product owner's decision. The list of trucks whose posting was accepted but not yet unloaded is gone from Posting, with
+its two actions: **Change place** (move a posting to another shed before receipt starts, the new shed deciding again;
+M2 PO-4) and **Correct a line's route** (yard staff change a line's route with a reason; M2 YD-2). No other screen
+offers them now, so a wrong posting or route can only be corrected through the Inbox correction flow. The store actions
+(`changePosting`, `correctRoute`) stay, unused, so the screen can come back from commit ab744e9.
+The queue and the record card now fill the window at equal height and scroll inside, like Warehousing and the Inland
+gate; the Place in holding area and Propose posting buttons stay pinned at the bottom of the record card.
