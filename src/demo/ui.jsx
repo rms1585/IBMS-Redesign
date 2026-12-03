@@ -1,12 +1,46 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, InputAdornment, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
-import { CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
 import DeckCamera from './DeckCamera';
+
+// A clock at the end of a time field, so it reads as a time before anything is typed (product owner, 2026-12-03).
+export function ClockAdornment() {
+  return <InputAdornment position="end"><AccessTimeRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} /></InputAdornment>;
+}
+
+// A date-and-time field with the clock in place of the browser's own calendar mark; the clock opens the browser's picker.
+export function DateTimeField({ label, disabled, slotProps, sx, ...rest }) {
+  const input = useRef(null);
+  const open = () => { try { input.current?.showPicker(); } catch { input.current?.focus(); } };
+  return (
+    <TextField
+      type="datetime-local"
+      label={label}
+      disabled={disabled}
+      inputRef={input}
+      {...rest}
+      sx={{ '& input::-webkit-calendar-picker-indicator': { display: 'none' }, ...sx }}
+      slotProps={{
+        ...slotProps,
+        inputLabel: { shrink: true, ...slotProps?.inputLabel },
+        input: {
+          endAdornment: (
+            <InputAdornment position="end">
+              <IconButton size="small" edge="end" onClick={open} disabled={disabled} aria-label={`${label}: open picker`}>
+                <AccessTimeRoundedIcon fontSize="small" />
+              </IconButton>
+            </InputAdornment>
+          ),
+        },
+      }}
+    />
+  );
+}
 
 // A status word in its one tone (Annex 24.5). Never a dot alone.
 export function StatusPill({ word, sx }) {

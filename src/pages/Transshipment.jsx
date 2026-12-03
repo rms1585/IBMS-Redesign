@@ -5,7 +5,7 @@ import { useRole } from '../RoleContext';
 import { usePort, useStoredState } from '../demo/PortStore';
 import { DEMO_REQUEST, useTransferRequests } from '../demo/transfers';
 import { formatDateTime, formatKg } from '../demo/format';
-import { Confirmation, Fact, Facts, HoldRow, LockedValue, Plate, ReasonField, SectionTitle, StatusPill } from '../demo/ui';
+import { Confirmation, DateTimeField, Fact, Facts, HoldRow, LockedValue, Plate, ReasonField, SectionTitle, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-07: truck-to-truck transfer of perishable lines against the agency's transfer request.
@@ -172,8 +172,8 @@ function TransferTimes({ move, canEnter, onEnter }) {
   if (!canEnter) return <Typography variant="body2" color="text.secondary">{tr("Start and end times: the warehouse manager enters them.")}</Typography>;
   return (
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }}>
-      <TextField size="small" type="datetime-local" label={tr("Transfer started")} value={start} onChange={(e) => setStart(e.target.value)} InputLabelProps={{ shrink: true }} />
-      <TextField size="small" type="datetime-local" label={tr("Transfer ended")} value={end} onChange={(e) => setEnd(e.target.value)} InputLabelProps={{ shrink: true }} error={Boolean(bad)} helperText={bad ? 'The end cannot be earlier than the start.' : ' '} />
+      <DateTimeField size="small" label={tr("Transfer started")} value={start} onChange={(e) => setStart(e.target.value)} />
+      <DateTimeField size="small" label={tr("Transfer ended")} value={end} onChange={(e) => setEnd(e.target.value)} error={Boolean(bad)} helperText={bad ? 'The end cannot be earlier than the start.' : ' '} />
       <Button size="small" variant="outlined" color="inherit" disabled={!start || !end || Boolean(bad)} onClick={() => onEnter({ start: fromLocalInput(start), end: fromLocalInput(end) })}>{move.times ? 'Update times' : 'Enter times'}</Button>
     </Stack>
   );

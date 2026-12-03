@@ -50,6 +50,7 @@ function createIcon(icon, displayName) {
   return Icon;
 }
 
+export const AccessTimeRoundedIcon = createIcon(Clock01Icon, 'AccessTimeRoundedIcon');
 export const AddRoundedIcon = createIcon(Add01Icon, 'AddRoundedIcon');
 export const AdminPanelSettingsRoundedIcon = createIcon(UserShield01Icon, 'AdminPanelSettingsRoundedIcon');
 export const AltRouteRoundedIcon = createIcon(Route01Icon, 'AltRouteRoundedIcon');

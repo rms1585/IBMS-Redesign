@@ -4,7 +4,7 @@ import { PageHeader } from '../components/common';
 import Label from '../components/Label';
 import { usePort, useStoredState } from '../demo/PortStore';
 import { formatBDT, formatDateTime } from '../demo/format';
-import { ResponsiveTable, SectionTitle } from '../demo/ui';
+import { DateTimeField, ResponsiveTable, SectionTitle } from '../demo/ui';
 import { tr } from '../i18n/LanguageContext';
 
 // M-13 back-entry and reconciliation (M2 Report 4.16, Annex 7.13 Table 60, Annex 24.10). When a port cannot
@@ -210,7 +210,7 @@ function BackEntry({ data }) {
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0,1fr))' } }}>
           <TextField select label={tr('Form')} value={f.form} onChange={field('form')}>{FORM_TYPES.map((t) => <MenuItem key={t.key} value={t.key}>{t.name}</MenuItem>)}</TextField>
           <TextField label={tr('Form number')} inputMode="numeric" value={f.no} onChange={field('no')} helperText={`${tr('Range')} ${range.from}–${range.to}`} />
-          <TextField type="datetime-local" label={tr('Time of the event (on the form)')} value={f.eventAt} onChange={field('eventAt')} disabled={f.spoiled} slotProps={{ inputLabel: { shrink: true } }} />
+          <DateTimeField label={tr('Time of the event (on the form)')} value={f.eventAt} onChange={field('eventAt')} disabled={f.spoiled} />
           <TextField label={tr('Plate on the form')} value={f.plate} onChange={field('plate')} disabled={f.spoiled} placeholder="WB 41 B 2240" />
           <TextField label={tr('What the form records')} value={f.what} onChange={field('what')} disabled={f.spoiled} />
           {f.form === 'weigh' && <TextField label={tr('Charge noted on the form (BDT)')} inputMode="decimal" value={f.charge} onChange={(e) => setF((x) => ({ ...x, charge: e.target.value.replace(/[^\d.]/g, '') }))} disabled={f.spoiled} helperText={tr('Left empty if none was noted')} />}

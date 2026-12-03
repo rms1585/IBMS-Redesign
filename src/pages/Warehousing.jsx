@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ClockAdornment, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -53,7 +53,7 @@ function TimeField({ label, value, onChange, error }) {
       value={value}
       error={Boolean(error)}
       helperText={error || ' '}
-      inputProps={{ inputMode: 'numeric', 'aria-label': label }}
+      slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': label }, input: { endAdornment: <ClockAdornment /> } }}
       onChange={(e) => { let d = e.target.value.replace(/\D/g, '').slice(0, 4); if (d.length >= 3) d = `${d.slice(0, 2)}:${d.slice(2)}`; onChange(d); }}
       onKeyDown={(e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); step(e.key === 'ArrowUp' ? 5 : -5); } }}
     />
