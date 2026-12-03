@@ -60,7 +60,7 @@ function TimeField({ label, value, onChange, error }) {
   );
 }
 
-function Tile({ label, value }) {
+export function Tile({ label, value }) {
   return (
     <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
       <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>

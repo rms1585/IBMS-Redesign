@@ -342,7 +342,7 @@ function StatusStrips() {
         </Alert>
       )}
       {/* Not on the Border gate, the Weighbridge or Posting (product owner, 2026-11-30 and 2026-12-01). */}
-      {!state.bnswDown && keyed > 0 && !['/border-gate', '/weighbridge', '/posting', '/warehousing'].some((x) => pathname.startsWith(x)) && (
+      {!state.bnswDown && keyed > 0 && !['/border-gate', '/weighbridge', '/posting', '/warehousing', '/transshipment'].some((x) => pathname.startsWith(x)) && (
         <Alert severity="warning" icon={<InfoOutlinedIcon />} action={<Button component={NavLink} to="/external" size="small" color="inherit">{t('See the keyed values')}</Button>}>
           <Typography variant="body2">{keyed} keyed value{keyed === 1 ? '' : 's'} waiting to be checked against BNSW.</Typography>
         </Alert>

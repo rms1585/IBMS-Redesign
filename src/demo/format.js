@@ -1,3 +1,5 @@
+import { tr } from '../i18n/LanguageContext';
+
 // Annex 24.6: how identifiers, dates, money and weights read on every screen.
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -41,6 +43,8 @@ export const formatKg = (n) => (n == null ? '–' : `${Number(n).toLocaleString(
 
 // Billable weight: whole tonnes, always rounded up.
 export const billableTonnes = (kg) => (kg == null ? null : Math.ceil(kg / 1000));
+// Tonnes are written in full (product owner, 2026-12-03): "10 tons", never "10 t".
+export const tons = (n) => `${n} ${n === 1 ? tr('ton') : tr('tons')}`;
 export const formatTonnes = (t) => (t == null ? '–' : `${t} t`);
 
 // Searching ignores spaces, dashes, slashes and capitals (Annex 24.6).
