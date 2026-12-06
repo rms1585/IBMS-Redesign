@@ -231,7 +231,7 @@ function TransshipBench({ onDone }) {
   }, [t, runs, blocker, role.person, setWork, onDone]);
 
   return (
-    <Bench
+    <Bench fill
       queue={(
         <Stack spacing={1.5}>
           <Typography variant="subtitle2">{tr('Sent for transshipment')}</Typography>
