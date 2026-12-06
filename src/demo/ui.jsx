@@ -246,7 +246,9 @@ export function Bench({ context, queue, center, right, fill = false }) {
       >
         {queue && <Card sx={{ p: 2, minWidth: 0, ...scroll }}>{queue}</Card>}
         {/* A size container, so the hero plate can scale to the card. */}
-        <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size', ...scroll }}>{center}</Card>
+        {/* In a fixed-height bench the action foot sticks to the card's very bottom edge and carries the padding itself;
+            with the card's own bottom padding, content would show through the strip below the foot (2026-12-06). */}
+        <Card sx={{ p: { xs: 2, sm: 3 }, minWidth: 0, containerType: 'inline-size', ...scroll, ...(fixed && { [BENCH_THREE]: { ...scroll[BENCH_THREE], '&:has(.action-foot)': { pb: 0 }, '& .action-foot': { pb: 3 } } }) }}>{center}</Card>
         {right !== undefined && <Card sx={{ p: 2.5, minWidth: 0, overflow: 'visible', display: 'flex', flexDirection: 'column', [BENCH_THREE]: { minHeight: 440, ...(fixed && { minHeight: 0, height: '100%', overflowY: 'auto', overscrollBehavior: 'contain', pb: 0, '& .action-foot': { pb: 2.5 } }) } }}>{right}</Card>}
       </Box>
     </Stack>
