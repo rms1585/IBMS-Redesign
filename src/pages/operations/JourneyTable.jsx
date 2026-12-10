@@ -35,7 +35,9 @@ export default function JourneyTable({ port, period, onOpen }) {
     >
       {/* Below about 1,100px the table keeps its columns and scrolls sideways rather than squeezing each note
           onto three lines (the app's rule for wide tables, product owner 2026-12-01). */}
-      <Box sx={{ '& > div': { overflowX: 'auto' }, '& table': { minWidth: 1040 } }}>
+      {/* The table is not the card's last item (the port totals follow), so it drops the negative bottom margin it
+          takes when it closes a card; otherwise the totals strip covers the last row. */}
+      <Box sx={{ '& > div': { overflowX: 'auto' }, '& > div:last-child': { mb: 0 }, '& table': { minWidth: 1040 } }}>
         <ResponsiveTable columns={columns} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.journey)} />
       </Box>
       <PortTotals port={port} p={p} />
