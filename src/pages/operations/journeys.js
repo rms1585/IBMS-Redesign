@@ -1,13 +1,13 @@
 import { DirectionsBusRoundedIcon, LocalShippingRoundedIcon, PublicRoundedIcon, TrainRoundedIcon } from '../../components/icons';
 
-// Journeys are told apart by icon and name, never by colour: green, blue, amber, red and grey mean status
-// only (audit H5, Annex 24.5).
+// Each journey has an icon, a name and a palette colour for its icon tile (product owner, 2026-12-10).
+// The name always goes with the colour, so colour is never the only key (Annex 24.8).
 export const JOURNEYS = {
   all: { label: 'All journeys' },
-  imp: { label: 'Import', unit: 'trucks', Icon: LocalShippingRoundedIcon },
-  exp: { label: 'Export', unit: 'trucks', Icon: PublicRoundedIcon },
-  pax: { label: 'Passengers and buses', short: 'Passengers', unit: 'people', Icon: DirectionsBusRoundedIcon },
-  rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon },
+  imp: { label: 'Import', unit: 'trucks', Icon: LocalShippingRoundedIcon, color: 'primary' },
+  exp: { label: 'Export', unit: 'trucks', Icon: PublicRoundedIcon, color: 'info' },
+  pax: { label: 'Passengers and buses', short: 'Passengers', unit: 'people', Icon: DirectionsBusRoundedIcon, color: 'success' },
+  rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon, color: 'grey' },
 };
 
 export const journeysOf = (port) => ['all', 'imp', 'exp', ...(port.hasPax ? ['pax'] : []), ...(port.hasRail ? ['rail'] : [])];

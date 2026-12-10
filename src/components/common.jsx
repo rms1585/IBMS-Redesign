@@ -93,7 +93,7 @@ export function KpiCard({ title, value, change, icon, color = 'primary', caption
   const theme = useTheme();
   const wall = useWall();
   const up = change == null ? null : change >= 0;
-  const tile = wall ? 64 : 40;
+  const tile = wall ? 56 : 40;
   const body = (
     <>
       <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={1}>
@@ -112,7 +112,7 @@ export function KpiCard({ title, value, change, icon, color = 'primary', caption
               width: tile, height: tile, borderRadius: 1.25, display: 'grid', placeItems: 'center', flexShrink: 0,
               color: theme.palette.mode === 'light' ? theme.palette[color].text ?? theme.palette[color].dark : theme.palette[color].light,
               bgcolor: alpha(theme.palette[color].main, 0.12),
-              ...(wall && { '& > span': { fontSize: 36 } }),
+              ...(wall && { '& > span': { fontSize: 32 } }),
             }}
           >
             {icon}

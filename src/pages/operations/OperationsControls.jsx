@@ -1,13 +1,11 @@
 import { ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { useWall } from '../../components/WallDensity';
 import { PILOT_PORTS } from '../../data/portOperations';
 import { useT } from '../../i18n/LanguageContext';
 import { JOURNEYS, PERIODS } from './journeys';
 
 // Large buttons rather than a dropdown or tabs: TV browsers draw native dropdowns badly, and the remote's
-// arrow keys reach every button (audit I1).
+// arrow keys reach every button (audit I1). The chosen one is filled in the brand green.
 function Picker({ label, value, options, onChange }) {
-  const wall = useWall();
   const t = useT();
   return (
     <ToggleButtonGroup
@@ -16,26 +14,19 @@ function Picker({ label, value, options, onChange }) {
       onChange={(_, v) => v && onChange(v)}
       aria-label={t(label)}
       data-picker={label}
-      sx={{
-        flexWrap: 'wrap',
-        gap: wall ? 2 : 0,
-        ...(wall && {
-          '& .MuiToggleButtonGroup-grouped': { border: 0, borderRadius: '12px !important', m: 0 },
-        }),
-      }}
+      sx={{ gap: 2, '& .MuiToggleButtonGroup-grouped': { m: 0, border: (th) => `1px solid ${th.palette.divider}`, borderRadius: '12px !important' } }}
     >
       {options.map(([key, text, Icon]) => (
         <ToggleButton
           key={key}
           value={key}
           sx={{
-            gap: 1,
-            ...(wall
-              ? { typography: 'wallLabel', minHeight: (th) => th.wall.target, px: 3, bgcolor: 'background.paper', boxShadow: (th) => th.customShadows.card, '&.Mui-selected': { bgcolor: 'text.primary', color: 'background.paper', '&:hover': { bgcolor: 'text.primary' } } }
-              : { typography: 'subtitle2', minHeight: 40, px: 2 }),
+            typography: 'wallLabel', whiteSpace: 'nowrap', gap: 1, height: 56, px: 2.5, color: 'text.secondary', bgcolor: 'background.paper',
+            '&:hover': { bgcolor: 'action.hover' },
+            '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'primary.main', color: 'primary.contrastText', borderColor: 'primary.main' },
           }}
         >
-          {Icon && <Icon sx={wall ? { fontSize: 32 } : undefined} />}
+          {Icon && <Icon sx={{ fontSize: 32 }} />}
           {t(text)}
         </ToggleButton>
       ))}
@@ -44,7 +35,7 @@ function Picker({ label, value, options, onChange }) {
 }
 
 export function JourneyPicker({ value, journeys, onChange }) {
-  return <Picker label="Journey" value={value} onChange={onChange} options={journeys.map((j) => [j, JOURNEYS[j].label, JOURNEYS[j].Icon])} />;
+  return <Picker label="Journey" value={value} onChange={onChange} options={journeys.map((j) => [j, JOURNEYS[j].short ?? JOURNEYS[j].label, JOURNEYS[j].Icon])} />;
 }
 
 export function PeriodPicker({ value, onChange }) {

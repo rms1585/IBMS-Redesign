@@ -73,9 +73,9 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Exceptions:** collapsed-nav labels and badges are 10px (caption clips in the 88px rail); the Weighbridge live
   reading is fluid, 32–56px; KPI card values are h3 that shrinks with the card, down to 16px.
 - **White and black** come from `common.white` / `common.black`, never `#fff` / `#000`.
-- **Wall display sizes** (Port operations in wall mode only, 2026-12-10): `wallHero` 72/80 bold, `wallTitle` 40/48
-  bold, `wallLabel` 28/36 semibold, `wallBody` 24/32 regular. Nothing on the wall is under 24px. Desktop pages never
-  use them.
+- **TV sizes** (the Port operations screen only, 2026-12-10): `wallHero` 72/80 bold, `wallTitle` 40/48 bold,
+  `wallLabel` 28/36 semibold, `wallBody` 24/32 regular. Nothing on that screen is under 24px. Other pages never use
+  them.
 - `public/style-guide.html` shows these colours and styles; update it in the same commit as the theme.
 
 ## 4. Icons (`src/components/icons.jsx`)
@@ -149,7 +149,7 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - KPI grids: `xs 12 · sm 6 · lg 3` (4-up rows) or `lg 4` (3-up rows).
 - Optional `status` (a status word, shown as a pill before the caption) and `onClick` + `ariaLabel` (the whole card
   becomes one button that names its value in words). Inside `WallDensity` the card uses the wall sizes: title
-  `wallLabel`, value `wallHero`, caption `wallBody`, 64px icon tile (2026-12-10).
+  `wallLabel`, value `wallHero`, caption `wallBody`, 56px icon tile (2026-12-10).
 
 ## 10. Layout and responsive behaviour
 
@@ -788,15 +788,19 @@ three-port HQ view follow.
 
 - **A separate page** (`/operations`, "Port operations" under Overview), next to the existing Dashboard, which stays as
   it is (product owner). Demo figures in `src/data/portOperations.js` for the three pilot ports.
-- **One page, two densities:** `/operations/wall` is the same page and components inside `WallDensity`
-  (`src/components/WallDensity.jsx`), full screen with no navigation, dark by default (glare and burn-in), with its own
-  light/dark switch. It fits one 1920×1080 screen.
+- **One TV-first screen, no separate desktop version** (product owner, 2026-12-10, replacing the first two-version
+  build). `/operations` is designed once on a 1920×1080 canvas and scaled to fit any screen (`TvStage`): 1.0 on the
+  TV, about 0.75 on a 1440 laptop. Full screen with no sidebar; "Exit to IBMS" returns to the app. It uses the app's
+  palette and the app's light or dark mode: grey page, white cards, brand-green selected buttons. Components switch
+  to the TV sizes inside `WallDensity`.
 - **Order on the page:** Needs attention (0–3 items, most serious first, or "Nothing needs attention"), then Now
   (live, not affected by the period), then Every journey for the chosen period, then Trend. Each attention item,
   Now card and journey row opens its journey.
 - **One comparison**, named above the Every journey table ("compared with the same hours yesterday").
-- **Colour means status only:** journeys are told apart by icon and name. Slow is amber; red is only for holds and
-  stops. Chart series are neutral greys.
+- **Colour:** journeys have a coloured icon tile (import green, export blue, passengers green, rail grey) and always
+  their name. In the chart, in is brand green and out brand blue, as on the Dashboard (product owner, overriding the
+  audit's neutral-grey advice). Status stays as before: slow is amber, red only for holds and stops, and attention
+  items are tinted in their status colour with the word in a pill.
 - **Formats:** money in M2's form, `BDT 1,234.56` on desktop and whole taka on the wall (product owner: follow M2,
   no lakh). Durations as text, "2 h 40 min". Dates `2026-12-10 (Thu)`.
 - **No automatic return** to the overview (product owner, following Annex 24.8). "Back to overview" is always on
@@ -810,4 +814,5 @@ three-port HQ view follow.
 - **What the wall may show: everything** (product owner), including revenue and, from phase 3, record lists. This is
   safe only if the TV signs in with a read-only display account (no editing, approvals, Inbox or export) in a locked
   kiosk browser. The demo cannot enforce that; the product must.
-- **Search is hidden in wall mode** (no on-screen keyboard).
+- **No search** on this screen (no on-screen keyboard on a TV). The journey and period buttons sit under the top
+  bar; the port buttons sit in the top bar. The screen shows one trend chart (trucks); passengers are in the table.
