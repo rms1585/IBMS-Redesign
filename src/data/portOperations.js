@@ -35,17 +35,17 @@ const SPEC = {
   BEN: {
     days: { in: [318, 334, 322, 196, 305, 341, 326], out: [312, 329, 318, 205, 298, 333, 320], coll: [25.3, 26.4, 25.1, 13.9, 24.2, 28.6, 27.5] },
     prevWeek: { in: 2051, out: 2030, coll: 162.0 },
-    now: { q: [18, 4, 40, 34, 27, 6, 9], eq: [6, 14, 2, 21, 5, 18, 4], holdCap: 40, shedT: 1694, shedCap: 1970 },
+    now: { q: [18, 4, 40, 34, 27, 6, 9], eq: [6, 14, 2, 21, 5, 18, 4], holdCap: 40, shedT: 1694, shedCap: 1970, yard: [6, 10], shedDays: 9.6, lots30to60: 8, lotsOver60: 4 },
     stages: { usual: [10, 8, 40, 60, 44, 35, 27], yesterday: [11, 8, 44, 61, 43, 36, 25], today: [12, 9, 56, 62, 41, 38, 21], week: [11, 8, 45, 61, 42, 35, 26] },
     xst: { usual: [8, 35, 8, 95, 12, 20], yesterday: [8, 38, 8, 99, 12, 21], today: [9, 48, 8, 118, 14, 22], week: [8, 39, 8, 101, 12, 21] },
-    pax: { days: [6120, 6380, 6250, 5480, 6900, 7210, 6640], prevWeek: 43100, online: 0.62, bus: [44, 47, 45, 40, 49, 52, 46], busPrev: 310 },
-    rail: { wagons: [26, 0, 31, 0, 24, 29, 0], prevWeek: 104, todayWagons: 22, siding: 9 },
+    pax: { days: [6120, 6380, 6250, 5480, 6900, 7210, 6640], prevWeek: 43100, online: 0.62, bus: [44, 47, 45, 40, 49, 52, 46], busPrev: 310, busNow: 7, busUnpaid: 2 },
+    rail: { wagons: [26, 0, 31, 0, 24, 29, 0], prevWeek: 104, todayWagons: 22, siding: 9, vehiclesWaiting: 5 },
     signals: { holds: [{ body: 'Customs', word: 'Customs hold', trucks: 3 }], weighbridgeDown: false, weightFlags: 4 },
   },
   BHO: {
     days: { in: [116, 121, 113, 68, 109, 128, 120], out: [112, 118, 112, 74, 104, 122, 118], coll: [10.1, 10.6, 9.8, 5.2, 9.4, 11.3, 10.8] },
     prevWeek: { in: 742, out: 731, coll: 61.2 },
-    now: { q: [3, 1, 6, 11, 8, 2, 12], eq: [2, 4, 1, 6, 1, 7, 2], holdCap: 25, shedT: 432, shedCap: 900 },
+    now: { q: [3, 1, 6, 11, 8, 2, 12], eq: [2, 4, 1, 6, 1, 7, 2], holdCap: 25, shedT: 432, shedCap: 900, yard: [2, 6], shedDays: 6.1, lots30to60: 2, lotsOver60: 0 },
     stages: { usual: [9, 7, 22, 56, 40, 30, 26], yesterday: [9, 7, 20, 56, 39, 31, 26], today: [8, 6, 18, 58, 38, 29, 25], week: [9, 7, 21, 57, 40, 30, 26] },
     xst: { usual: [7, 25, 7, 80, 10, 18], yesterday: [7, 24, 7, 78, 10, 18], today: [7, 22, 7, 76, 10, 17], week: [7, 25, 7, 80, 10, 18] },
     pax: { days: [520, 540, 505, 430, 560, 600, 545], prevWeek: 3600, online: 0.4, bus: null },
@@ -55,7 +55,7 @@ const SPEC = {
   BUR: {
     days: { in: [52, 55, 49, 30, 47, 58, 54], out: [50, 53, 48, 33, 45, 55, 52], coll: [3.4, 3.6, 3.1, 1.8, 3.0, 3.8, 3.6] },
     prevWeek: { in: 331, out: 325, coll: 21.0 },
-    now: { q: [3, 6, 5, 4, 3, 1, 2], eq: [1, 3, 2, 2, 0, 4, 1], holdCap: 20, shedT: 245, shedCap: 700 },
+    now: { q: [3, 6, 5, 4, 3, 1, 2], eq: [1, 3, 2, 2, 0, 4, 1], holdCap: 20, shedT: 245, shedCap: 700, yard: [3, 6], shedDays: 7.4, lots30to60: 3, lotsOver60: 1 },
     stages: { usual: [12, 10, 40, 62, 43, 32, 26], yesterday: [12, 10, 42, 63, 44, 33, 27], today: [15, 38, 52, 70, 45, 36, 30], week: [12, 11, 41, 63, 44, 33, 26] },
     xst: { usual: [9, 30, 10, 85, 11, 20], yesterday: [9, 31, 10, 86, 11, 20], today: [10, 33, 36, 90, 12, 21], week: [9, 31, 11, 86, 11, 20] },
     pax: { days: [360, 380, 350, 300, 390, 420, 385], prevWeek: 2500, online: 0, bus: null },
@@ -189,11 +189,16 @@ function buildPort(code, now) {
     shedT: s.now.shedT, shedCap: s.now.shedCap,
     wagonsInSiding: s.rail?.siding ?? null,
     queuedTransship: q[TS],
+    queuedGateAndHolding: q[GATE] + q[HOLD],
+    yardUsed: s.now.yard[0], yardCap: s.now.yard[1],
+    shedDays: s.now.shedDays, lots30to60: s.now.lots30to60, lotsOver60: s.now.lotsOver60,
+    busesInTerminal: s.pax?.busNow ?? 0, busesUnpaid: s.pax?.busUnpaid ?? 0,
+    railVehiclesWaiting: s.rail?.vehiclesWaiting ?? 0,
   };
 
   return {
     code, name: PILOT_PORTS.find((p) => p.code === code).name,
-    hasPax: Boolean(s.pax), hasBus: Boolean(s.pax?.bus), hasRail: Boolean(s.rail),
+    hasPax: Boolean(s.pax), hasBus: Boolean(s.pax?.bus), hasRail: Boolean(s.rail), paxOnline: online,
     usual: { importMinutes: importMinutes(s.stages.usual), exportMinutes: exportMinutes(s.xst.usual), importStages: s.stages.usual, exportStages: s.xst.usual },
     live, periods,
     attention: attentionItems(s, live, s.stages, s.xst, now),

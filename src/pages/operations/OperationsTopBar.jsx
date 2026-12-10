@@ -40,7 +40,7 @@ export default function OperationsTopBar({ port, state, updatedAt, now }) {
       <Typography variant="wallHero" component="p" aria-label={fill(t('Time {at}'), { at: clockLabel(now) })} sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0 }}>{clockLabel(now)}</Typography>
       <Stack direction="row" gap={1.5} sx={{ flexShrink: 0 }}>
         <TopBarButton label={t('Full screen')} onClick={toggleFullScreen}><FullscreenRoundedIcon /></TopBarButton>
-        <TopBarButton label={t('Exit to IBMS')} onClick={() => navigate('/')}><LogoutRoundedIcon /></TopBarButton>
+        <TopBarButton label={t('Exit TV display')} onClick={() => navigate(`/operations?${state.search}`)}><LogoutRoundedIcon /></TopBarButton>
       </Stack>
     </Stack>
   );

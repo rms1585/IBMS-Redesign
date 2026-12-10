@@ -4,6 +4,7 @@ import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
 import PortOperations from './pages/PortOperations';
+import PortOperationsTv from './pages/PortOperationsTv';
 import CfPortal from './pages/CfPortal';
 import CfManifest from './pages/CfManifest';
 import TraderPortal from './pages/TraderPortal';
@@ -40,11 +41,12 @@ export default function App() {
   useAutoHideScrollbars();
   return (
     <Routes>
-      {/* Port operations is designed for a wall TV: full screen, with no navigation around it. */}
-      <Route path="operations" element={<PortOperations />} />
+      {/* The TV display of Port operations fills the screen, with no navigation around it. */}
+      <Route path="operations/tv" element={<PortOperationsTv />} />
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="operations" element={<PortOperations />} />
         <Route path="cf-portal" element={<CfPortal />} />
         <Route path="cf-portal/:manifestId" element={<CfManifest />} />
         <Route path="trader-portal" element={<TraderPortal />} />

@@ -788,14 +788,19 @@ three-port HQ view follow.
 
 - **A separate page** (`/operations`, "Port operations" under Overview), next to the existing Dashboard, which stays as
   it is (product owner). Demo figures in `src/data/portOperations.js` for the three pilot ports.
-- **One TV-first screen, no separate desktop version** (product owner, 2026-12-10, replacing the first two-version
-  build). `/operations` is designed once on a 1920×1080 canvas and scaled to fit any screen (`TvStage`): 1.0 on the
-  TV, about 0.75 on a 1440 laptop. Full screen with no sidebar; "Exit to IBMS" returns to the app. It uses the app's
-  palette and the app's light or dark mode: grey page, white cards, brand-green selected buttons. Components switch
-  to the TV sizes inside `WallDensity`.
-- **Order on the page:** Needs attention (0–3 items, most serious first, or "Nothing needs attention"), then Now
-  (live, not affected by the period), then Every journey for the chosen period, then Trend. Each attention item,
-  Now card and journey row opens its journey.
+- **Desktop first, TV parked** (product owner, 2026-12-10, replacing the TV-first single screen, which read too
+  big on a desktop). `/operations` is an ordinary page in the app layout, built like the Dashboard: page header with
+  port and period buttons and a "TV display" button, journey tabs, section cards at the normal type sizes.
+  `/operations/tv` keeps the TV screen (full screen, scaled 1920×1080 canvas, TV sizes) until its design is decided.
+- **Everything in the wireframe stays:** the Every journey table keeps In, Out, In port now, Time through the port
+  (bar against usual, with the slowest stage under it: the wireframe's Slowest stage column, folded in to keep the
+  table to one screen width) and Revenue with its share of the port. Passengers and Buses are separate rows, and the
+  port's totals sit under the table. Then trucks and passengers hour by hour (or day by day), and Space used: sheds,
+  import holding area, transshipment yard, average days in shed, and lots 30 to 60 and over 60 days.
+- **The table keeps its columns** and scrolls sideways below about 1,100px rather than squeezing its notes.
+- **Order on the page:** Needs attention (0–3 items, most serious first, or "Nothing needs attention"), then Every
+  journey for the chosen period, then the two charts and Space used. The TV screen also has a Now band of live
+  cards. Each attention item, Now card and journey row opens its journey.
 - **One comparison**, named above the Every journey table ("compared with the same hours yesterday").
 - **Colour:** journeys have a coloured icon tile (import green, export blue, passengers green, rail grey) and always
   their name. In the chart, in is brand green and out brand blue, as on the Dashboard (product owner, overriding the
