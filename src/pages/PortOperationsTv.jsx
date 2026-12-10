@@ -35,7 +35,6 @@ export default function PortOperationsTv() {
 
 function OperationsScreen() {
   const rootRef = useRef(null);
-  const backRef = useRef(null);
   const returnTo = useRef(null);
   const state = useOperationsState();
   const { updatedAt, now, state: freshness } = useFreshness();
@@ -51,11 +50,11 @@ function OperationsScreen() {
   }, [state]);
   useArrowNavigation(rootRef, { onBack });
 
-  // Focus starts on the selected journey; inside a journey on "Back to overview"; back on the overview, on the
-  // item that was opened (audit I1).
+  // Focus starts on the selected journey, also inside a journey; back on the overview, on the item that was
+  // opened (audit I1).
   useEffect(() => {
     const root = rootRef.current;
-    if (state.journey !== 'all') { backRef.current?.focus(); return; }
+    if (state.journey !== 'all') { root.querySelector('[data-picker="Journey"] .Mui-selected')?.focus(); return; }
     const opened = returnTo.current && root.querySelector(`[data-return-id="${returnTo.current}"]`);
     returnTo.current = null;
     const target = opened ? (opened.matches('button') ? opened : opened.querySelector('button')) : null;
@@ -76,7 +75,7 @@ function OperationsScreen() {
       <OperationsTopBar port={port} state={state} updatedAt={updatedAt} now={now} />
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.75, px: 3, pt: 2, pb: 3, minHeight: 0 }}>
         <FreshnessStrip state={freshness} updatedAt={updatedAt} />
-        <OperationsBands port={port} state={state} onOpen={onOpen} backRef={backRef} />
+        <OperationsBands port={port} state={state} onOpen={onOpen} />
       </Box>
     </Box>
   );

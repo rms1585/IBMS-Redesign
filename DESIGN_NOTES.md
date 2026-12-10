@@ -823,8 +823,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   items are tinted in their status colour with the word in a pill.
 - **Formats:** money in M2's form, `BDT 1,234.56` on desktop and whole taka on the wall (product owner: follow M2,
   no lakh). Durations as text, "2 h 40 min". Dates `2026-12-10 (Thu)`.
-- **No automatic return** to the overview (product owner, following Annex 24.8). "Back to overview" is always on
-  screen inside a journey, and the remote's Back key does the same.
+- **No automatic return** to the overview (product owner, following Annex 24.8). On the TV screen, "All journeys" and
+  the remote's Back key return to the overview; there is no separate "Back to overview" button (product owner,
+  2026-12-10).
 - **Remote and mouse:** arrow keys move to the nearest control in that direction (`useArrowNavigation`); OK opens;
   Back goes up one level; focus starts on the selected journey and returns to the opened item. The pickers are large
   buttons, not dropdowns. Test on the actual TV browser before go-live.

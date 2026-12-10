@@ -1520,7 +1520,6 @@ const bn = {
   'compared with the same hours yesterday': 'গতকালের একই সময়ের তুলনায়',
   'compared with the day before': 'আগের দিনের তুলনায়',
   'compared with the 7 days before': 'আগের ৭ দিনের তুলনায়',
-  'Back to overview': 'সারসংক্ষেপে ফিরুন',
   'Updated {at}': '{at}-এ হালনাগাদ',
   'Time {at}': 'সময় {at}',
   'Light mode': 'হালকা মোড',
