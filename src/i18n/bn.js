@@ -1553,6 +1553,7 @@ const bn = {
   'Shed space': 'শেডের জায়গা',
   'used: {used} of {cap} tons': 'ব্যবহৃত: {cap} টনের মধ্যে {used} টন',
   'TV display': 'টিভি প্রদর্শন',
+  TV: 'টিভি',
   'Exit TV display': 'টিভি প্রদর্শন বন্ধ করুন',
   'today 00:00 to {now}': 'আজ 00:00 থেকে {now}',
   'Demonstration figures.': 'প্রদর্শনী সংখ্যা।',
