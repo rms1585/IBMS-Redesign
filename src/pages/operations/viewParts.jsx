@@ -12,13 +12,12 @@ export function StatRow({ children }) {
   );
 }
 
-// The journey's stages, left to right. Below about 1,000px the flow keeps its shape and scrolls sideways.
+// The journey's stages, left to right. The card grows with its content and never scrolls on its own: the page
+// is the only scroll (product owner, 2026-12-10).
 export function FlowCard({ title, subheader, children }) {
   return (
     <SectionCard title={title} subheader={subheader} sx={{ mb: 3 }} contentSx={{ px: 3, pb: 3 }}>
-      <Box sx={{ overflowX: 'auto', mx: -3, px: 3, pb: 0.5 }}>
-        <Box sx={{ minWidth: 960 }}>{children}</Box>
-      </Box>
+      {children}
     </SectionCard>
   );
 }

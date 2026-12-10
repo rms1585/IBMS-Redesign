@@ -102,9 +102,10 @@ export default function ImportView({ port, period }) {
 // A branch of the journey: its label on top and its stages under it, on a light tint.
 export function Lane({ label, children }) {
   return (
-    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
+    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'background.neutral', display: 'flex', flexDirection: 'column' }}>
       <Box sx={{ mb: 1 }}>{label}</Box>
-      {children}
+      {/* The stages fill what is left under the label, so they never spill out of the lane. */}
+      <Box sx={{ flex: 1, display: 'grid' }}>{children}</Box>
     </Box>
   );
 }

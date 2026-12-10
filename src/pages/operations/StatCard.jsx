@@ -2,18 +2,18 @@ import { Box, Card, Stack, Typography } from '@mui/material';
 import { StatusPill } from '../../demo/ui';
 import { useT } from '../../i18n/LanguageContext';
 
-// One headline figure of a journey view: title, the figure, how it compares, and what it is made of as a split
+// One headline figure of a journey view (the figure shrinks to fit a narrow card rather than being cut off): title, the figure, how it compares, and what it is made of as a split
 // bar with a key (the wireframe's KPI cards). `parts` colours are theme colours; the key always names each part.
 export default function StatCard({ title, live, value, compare, parts = [], footer, children }) {
   const t = useT();
   const total = parts.reduce((sum, p) => sum + p.value, 0) || 1;
   return (
-    <Card sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <Card sx={{ p: 2.5, height: '100%', display: 'flex', flexDirection: 'column', containerType: 'inline-size' }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 24 }}>
         <Typography variant="subtitle2" color="text.secondary">{t(title)}</Typography>
         {live && <StatusPill word="Live" />}
       </Stack>
-      <Typography variant="h4" component="p" sx={{ mt: 1, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{value}</Typography>
+      <Typography variant="h4" component="p" sx={{ mt: 1, fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', fontSize: 'min(2rem, 11cqi)' }}>{value}</Typography>
       {compare && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{compare}</Typography>}
       <Box sx={{ flex: 1 }} />
       {children}

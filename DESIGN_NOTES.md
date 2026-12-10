@@ -808,8 +808,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   how many are there now (big), minutes per truck against usual (bar, the tick is usual; amber from 10 min over) and
   what was done in the period. Stages outside the port are dashed; another agency's step or an exception is grey,
   with "Not in IBMS" where IBMS cannot see it. Export keeps its exceptions row (returned loaded, cancelled by Customs,
-  re-export lots due soon). Passengers keep the departing, arriving and bus lanes. Below about 1,000px the flow keeps
-  its shape and scrolls sideways; below 1,536px the charges card takes its own row.
+  re-export lots due soon). Passengers keep the departing, arriving and bus lanes. The flow card never scrolls on its own
+  (product owner, 2026-12-10): it grows with its stages and the page is the only scroll. Below 1,536px the charges
+  card takes its own row, and a headline figure shrinks to fit its card rather than being cut off.
 - **HQ view across ports:** "All ports (3)" at the top of the Port dropdown (not for a port in-charge), instead of
   the wireframe's Port in-charge / HQ switch, since the role already comes from the signed-in user. Six headline
   cards added up across ports (time in port weighted by each port's foreign trucks), four rankings (revenue, trucks,
