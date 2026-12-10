@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, Card, Grid2 as Grid, Stack, Tab, Tabs, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, Box, Button, Card, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { EmptyState, PageHeader } from '../components/common';
 import { TvRoundedIcon } from '../components/icons';
@@ -36,9 +36,9 @@ export default function PortOperations() {
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             {state.canPickPort && (
-              <ToggleButtonGroup size="small" exclusive value={state.port} onChange={(_, v) => v && state.setPort(v)} aria-label={t('Port')}>
-                {PILOT_PORTS.map((pp) => <ToggleButton key={pp.code} value={pp.code}>{pp.name}</ToggleButton>)}
-              </ToggleButtonGroup>
+              <TextField select size="small" label={t('Port')} value={state.port} onChange={(e) => state.setPort(e.target.value)} sx={{ minWidth: 160 }}>
+                {PILOT_PORTS.map((pp) => <MenuItem key={pp.code} value={pp.code}>{pp.name}</MenuItem>)}
+              </TextField>
             )}
             <ToggleButtonGroup size="small" exclusive value={state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
               {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key}>{t(pd.label)}</ToggleButton>)}
