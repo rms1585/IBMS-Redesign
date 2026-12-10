@@ -17,7 +17,7 @@ export default function SpaceUsed({ live }) {
     { label: 'Transshipment yard', detail: fill(t('{used} of {cap} bays'), { used: live.yardUsed, cap: live.yardCap }), used: live.yardUsed, cap: live.yardCap },
   ];
   const stays = [
-    [`${live.shedDays} ${t('days')}`, t('average in shed')],
+    [`${live.shedDays} ${t('days')}`, live.shedDaysUsual ? fill(t('average in shed (usual {n})'), { n: live.shedDaysUsual }) : t('average in shed')],
     [live.lots30to60, t('lots 30 to 60 days')],
     [live.lotsOver60, t('over 60 days')],
   ];

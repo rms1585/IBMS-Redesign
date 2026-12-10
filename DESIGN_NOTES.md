@@ -783,8 +783,8 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
 ## Port operations dashboard and wall display (2026-12-10, branch `dashboard-tv`)
 
 Built from the "Dashboard · port operations" wireframe and the UI/UX audit's hierarchy review
-(`IBMS Audits/dashboard-tv-wireframe-hierarchy-review-2026-12-10.md`). Phase 1: the overview; journey views and the
-three-port HQ view follow.
+(`IBMS Audits/dashboard-tv-wireframe-hierarchy-review-2026-12-10.md`). The desktop page has every view of the
+wireframe: the overview, the four journey views and the HQ view across ports. The TV screen has the overview only.
 
 - **A separate page** (`/operations`, "Port operations" under Overview), next to the existing Dashboard, which stays as
   it is (product owner). Demo figures in `src/data/portOperations.js` for the three pilot ports.
@@ -802,7 +802,21 @@ three-port HQ view follow.
   journey for the chosen period, then the two charts and Space used. The TV screen also has a Now band of live
   cards. Each attention item, Now card and journey row opens its journey.
 - **One comparison**, named above the Every journey table ("compared with the same hours yesterday").
-- **Colour:** journeys have a coloured icon tile (import green, export blue, passengers green, rail grey) and always
+- **Journey views** (Import, Export, Passengers and buses, Rail; a tab each, only where the port has that journey).
+  Each follows the wireframe: six headline cards (figure, comparison, a split bar with a key), the journey as stages
+  left to right, then a chart, a live or reconciliation card and the charges by head with VAT on top. A stage shows
+  how many are there now (big), minutes per truck against usual (bar, the tick is usual; amber from 10 min over) and
+  what was done in the period. Stages outside the port are dashed; another agency's step or an exception is grey,
+  with "Not in IBMS" where IBMS cannot see it. Export keeps its exceptions row (returned loaded, cancelled by Customs,
+  re-export lots due soon). Passengers keep the departing, arriving and bus lanes. Below about 1,000px the flow keeps
+  its shape and scrolls sideways; below 1,536px the charges card takes its own row.
+- **HQ view across ports:** "All ports (3)" at the top of the Port dropdown (not for a port in-charge), instead of
+  the wireframe's Port in-charge / HQ switch, since the role already comes from the signed-in user. Six headline
+  cards added up across ports (time in port weighted by each port's foreign trucks), four rankings (revenue, trucks,
+  passengers, time in port with usual), each port row opens that port, and three trends: the last 7 days and today,
+  the chosen period drawn at full strength and the rest faint. The wireframe lists 20 ports; the demo has the three
+  pilot ports, so the "N other ports" roll-up is not shown.
+- **Colour:** journeys have a coloured icon tile (import green, export blue, passengers orange, rail grey) and always
   their name. In the chart, in is brand green and out brand blue, as on the Dashboard (product owner, overriding the
   audit's neutral-grey advice). Status stays as before: slow is amber, red only for holds and stops, and attention
   items are tinted in their status colour with the word in a pill.
@@ -815,7 +829,8 @@ three-port HQ view follow.
   buttons, not dropdowns. Test on the actual TV browser before go-live.
 - **Freshness:** "Updated HH:MM" by the clock; an amber strip after 2 minutes without an update, red when the
   connection is lost (Annex 24.10). Nothing flashes.
-- **A port in-charge sees only their own port** (no port picker); other roles with access choose among the pilot ports.
+- **A port in-charge sees only their own port** (no port picker); other roles with access choose among the pilot ports
+  or All ports. The TV screen shows one port; opened from All ports, it shows the port in the address (Benapole).
 - **What the wall may show: everything** (product owner), including revenue and, from phase 3, record lists. This is
   safe only if the TV signs in with a read-only display account (no editing, approvals, Inbox or export) in a locked
   kiosk browser. The demo cannot enforce that; the product must.
