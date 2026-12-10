@@ -73,6 +73,9 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Exceptions:** collapsed-nav labels and badges are 10px (caption clips in the 88px rail); the Weighbridge live
   reading is fluid, 32–56px; KPI card values are h3 that shrinks with the card, down to 16px.
 - **White and black** come from `common.white` / `common.black`, never `#fff` / `#000`.
+- **Wall display sizes** (Port operations in wall mode only, 2026-12-10): `wallHero` 72/80 bold, `wallTitle` 40/48
+  bold, `wallLabel` 28/36 semibold, `wallBody` 24/32 regular. Nothing on the wall is under 24px. Desktop pages never
+  use them.
 - `public/style-guide.html` shows these colours and styles; update it in the same commit as the theme.
 
 ## 4. Icons (`src/components/icons.jsx`)
@@ -144,6 +147,9 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
   card: `clamp(16px, 13cqi, 32px)` (the card is a size container). All cards in a row share a size, so their values
   match.
 - KPI grids: `xs 12 · sm 6 · lg 3` (4-up rows) or `lg 4` (3-up rows).
+- Optional `status` (a status word, shown as a pill before the caption) and `onClick` + `ariaLabel` (the whole card
+  becomes one button that names its value in words). Inside `WallDensity` the card uses the wall sizes: title
+  `wallLabel`, value `wallHero`, caption `wallBody`, 64px icon tile (2026-12-10).
 
 ## 10. Layout and responsive behaviour
 
@@ -773,3 +779,35 @@ offers them now, so a wrong posting or route can only be corrected through the I
 (`changePosting`, `correctRoute`) stay, unused, so the screen can come back from commit ab744e9.
 The queue and the record card now fill the window at equal height and scroll inside, like Warehousing and the Inland
 gate; the Place in holding area and Propose posting buttons stay pinned at the bottom of the record card.
+
+## Port operations dashboard and wall display (2026-12-10, branch `dashboard-tv`)
+
+Built from the "Dashboard · port operations" wireframe and the UI/UX audit's hierarchy review
+(`IBMS Audits/dashboard-tv-wireframe-hierarchy-review-2026-12-10.md`). Phase 1: the overview; journey views and the
+three-port HQ view follow.
+
+- **A separate page** (`/operations`, "Port operations" under Overview), next to the existing Dashboard, which stays as
+  it is (product owner). Demo figures in `src/data/portOperations.js` for the three pilot ports.
+- **One page, two densities:** `/operations/wall` is the same page and components inside `WallDensity`
+  (`src/components/WallDensity.jsx`), full screen with no navigation, dark by default (glare and burn-in), with its own
+  light/dark switch. It fits one 1920×1080 screen.
+- **Order on the page:** Needs attention (0–3 items, most serious first, or "Nothing needs attention"), then Now
+  (live, not affected by the period), then Every journey for the chosen period, then Trend. Each attention item,
+  Now card and journey row opens its journey.
+- **One comparison**, named above the Every journey table ("compared with the same hours yesterday").
+- **Colour means status only:** journeys are told apart by icon and name. Slow is amber; red is only for holds and
+  stops. Chart series are neutral greys.
+- **Formats:** money in M2's form, `BDT 1,234.56` on desktop and whole taka on the wall (product owner: follow M2,
+  no lakh). Durations as text, "2 h 40 min". Dates `2026-12-10 (Thu)`.
+- **No automatic return** to the overview (product owner, following Annex 24.8). "Back to overview" is always on
+  screen inside a journey, and the remote's Back key does the same.
+- **Remote and mouse:** arrow keys move to the nearest control in that direction (`useArrowNavigation`); OK opens;
+  Back goes up one level; focus starts on the selected journey and returns to the opened item. The pickers are large
+  buttons, not dropdowns. Test on the actual TV browser before go-live.
+- **Freshness:** "Updated HH:MM" by the clock; an amber strip after 2 minutes without an update, red when the
+  connection is lost (Annex 24.10). Nothing flashes.
+- **A port in-charge sees only their own port** (no port picker); other roles with access choose among the pilot ports.
+- **What the wall may show: everything** (product owner), including revenue and, from phase 3, record lists. This is
+  safe only if the TV signs in with a read-only display account (no editing, approvals, Inbox or export) in a locked
+  kiosk browser. The demo cannot enforce that; the product must.
+- **Search is hidden in wall mode** (no on-screen keyboard).

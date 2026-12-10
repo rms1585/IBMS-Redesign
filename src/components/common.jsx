@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import {
-  Box, Stack, Typography, Breadcrumbs, Link, Card, InputAdornment, TextField, Avatar, Button,
+  Box, Stack, Typography, Breadcrumbs, Link, Card, CardActionArea, InputAdornment, TextField, Avatar, Button,
 } from '@mui/material';
 import { Dialog, DialogTitle, DialogContent, DialogActions } from '../demo/InPlace';
 import { alpha, useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import { InboxOutlinedIcon, SearchRoundedIcon, TrendingDownRoundedIcon, TrendingUpRoundedIcon } from './icons';
 import Label from './Label';
+import { StatusPill } from '../demo/ui';
+import { useWall } from './WallDensity';
 import { tr } from '../i18n/LanguageContext';
 
 export function PageHeader({ title, links = [], action, subtitle }) {
@@ -86,28 +88,31 @@ export function EmptyState({ title = 'No data', description, sx }) {
   );
 }
 
-export function KpiCard({ title, value, change, icon, color = 'primary', caption, note, noteTo }) {
+export function KpiCard({ title, value, change, icon, color = 'primary', caption, note, noteTo, status, onClick, ariaLabel }) {
   [title, caption] = [tr(title), tr(caption)];
   const theme = useTheme();
+  const wall = useWall();
   const up = change == null ? null : change >= 0;
-  return (
-    <Card sx={{ p: 2, height: '100%', containerType: 'inline-size' }}>
+  const tile = wall ? 64 : 40;
+  const body = (
+    <>
       <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={1}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2" color="text.secondary">{title}</Typography>
+          <Typography variant={wall ? 'wallLabel' : 'subtitle2'} component="p" color="text.secondary">{title}</Typography>
           {/* Short note under the title, e.g. "(View queue)"; a link when noteTo is given. */}
           {note && (noteTo ? (
             <Link component={RouterLink} to={noteTo} variant="caption" underline="hover" sx={{ display: 'block' }}>({note})</Link>
           ) : (
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>({note})</Typography>
+            <Typography variant={wall ? 'wallBody' : 'caption'} color="text.secondary" sx={{ display: 'block' }}>({note})</Typography>
           ))}
         </Box>
         {icon && (
           <Box
             sx={{
-              width: 40, height: 40, borderRadius: 1.25, display: 'grid', placeItems: 'center', flexShrink: 0,
+              width: tile, height: tile, borderRadius: 1.25, display: 'grid', placeItems: 'center', flexShrink: 0,
               color: theme.palette.mode === 'light' ? theme.palette[color].text ?? theme.palette[color].dark : theme.palette[color].light,
               bgcolor: alpha(theme.palette[color].main, 0.12),
+              ...(wall && { '& > span': { fontSize: 36 } }),
             }}
           >
             {icon}
@@ -116,8 +121,15 @@ export function KpiCard({ title, value, change, icon, color = 'primary', caption
       </Stack>
       {/* The value spans the card under the title/icon row and stays on one line,
           shrinking with the card (cqi = 1% of the card's content width). A recorded exception to the type
-          scale: it is h3 at full width and never goes below body1. */}
-      <Typography variant="h3" noWrap sx={{ mt: 1.5, mb: 0.5, fontSize: 'clamp(16px, 13cqi, 32px)' }}>{value}</Typography>
+          scale: it is h3 at full width and never goes below body1. On a wall it is the wall hero size. */}
+      <Typography
+        variant={wall ? 'wallHero' : 'h3'}
+        component="p"
+        noWrap
+        sx={wall ? { mt: 0.5 } : { mt: 1.5, mb: 0.5, fontSize: 'clamp(16px, 13cqi, 32px)' }}
+      >
+        {value}
+      </Typography>
       {change != null ? (
         <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={0.5}>
           {up ? <TrendingUpRoundedIcon fontSize="small" color="success" /> : <TrendingDownRoundedIcon fontSize="small" color="error" />}
@@ -125,11 +137,31 @@ export function KpiCard({ title, value, change, icon, color = 'primary', caption
           <Typography variant="body2" color="text.secondary" component="span">{caption ?? 'vs. last period'}</Typography>
         </Stack>
       ) : (
-        caption && <Typography variant="body2" color="text.secondary">{caption}</Typography>
+        (caption || status) && (
+          <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1}>
+            {status && <StatusPill word={status} sx={wall ? WALL_LABEL_SX : undefined} />}
+            {caption && <Typography variant={wall ? 'wallBody' : 'body2'} color="text.secondary">{caption}</Typography>}
+          </Stack>
+        )
+      )}
+    </>
+  );
+  // A card that opens something is one button, named in words with its value (audit I1: remote and screen reader).
+  return (
+    <Card sx={{ height: '100%', containerType: 'inline-size', overflow: 'visible' }}>
+      {onClick ? (
+        <CardActionArea onClick={onClick} aria-label={ariaLabel} sx={{ p: 2, height: '100%', borderRadius: 'inherit', display: 'block' }}>
+          {body}
+        </CardActionArea>
+      ) : (
+        <Box sx={{ p: 2, height: '100%' }}>{body}</Box>
       )}
     </Card>
   );
 }
+
+// A status pill at the wall's secondary-line size (24px), tall enough to read from across the room.
+export const WALL_LABEL_SX = { height: 40, px: 1.5, borderRadius: '10px', fontSize: '1.5rem', lineHeight: 1, '& svg': { width: 24, height: 24 } };
 
 export function SectionCard({ title, subheader, action, children, sx, contentSx }) {
   [title, subheader] = [tr(title), tr(subheader)];

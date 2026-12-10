@@ -269,6 +269,26 @@
         </table>
       </div>
 
+      <h3>Wall display sizes</h3>
+      <p>Only inside the wall display mode of Port operations (a 55-inch screen at 1920×1080, read from 3 to 4 m). Never on desktop pages. Added 2026-12-10 with the product owner's OK.</p>
+      <div class="card scroll" style="padding:0">
+        <table>
+          <thead><tr><th>Style</th><th>Used for</th><th>Size / line height</th><th>Weight</th><th>Specimen</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">wallHero</td><td class="meta">Hero numbers (Now cards)</td><td class="meta">72 / 80</td><td class="meta">700</td><td><p class="specimen" style="font-size:72px;line-height:80px;font-weight:700">190</p></td></tr>
+            <tr><td class="mono">wallTitle</td><td class="meta">Port name, clock, attention figures</td><td class="meta">40 / 48</td><td class="meta">700</td><td><p class="specimen" style="font-size:40px;line-height:48px;font-weight:700">Benapole 14:35</p></td></tr>
+            <tr><td class="mono">wallLabel</td><td class="meta">Labels, buttons, table figures</td><td class="meta">28 / 36</td><td class="meta">600</td><td><p class="specimen" style="font-size:28px;line-height:36px;font-weight:600">Trucks in port</p></td></tr>
+            <tr><td class="mono">wallBody</td><td class="meta">Secondary lines, sentences, pills</td><td class="meta">24 / 32</td><td class="meta">400</td><td><p class="specimen" style="font-size:24px;line-height:32px">138 import · 52 export</p></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="rules" style="margin-top:16px">
+        <li><strong>Nothing on the wall is smaller than 24px,</strong> chart axis labels included.</li>
+        <li><strong>Wall focus ring:</strong> 4px solid in the primary text colour, 4px offset (<code>theme.wall.focusRing</code>), so a TV-remote user can see it from across the room. Desktop keeps the 2px green ring.</li>
+        <li><strong>Wall targets:</strong> buttons and icon buttons at least 64px tall (<code>theme.wall.target</code>) with 16px gaps, for an air mouse.</li>
+        <li><strong>No ripple, flashing or pulsing on the wall</strong>, and nothing changes view by itself (Annex 24.8).</li>
+      </ul>
+
       <h3>Typography rules</h3>
       <ul class="rules">
         <li><strong>Page titles are h4; card titles are h6.</strong> Body text in tables and forms is body2.</li>

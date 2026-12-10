@@ -67,6 +67,12 @@ export const STATUS_WORDS = {
   // Links, licences and workforce
   Live: 'green',
   Down: 'red',
+  // Port operations dashboard (2026-12-10): slow is amber, red only for holds and stops (audit H6).
+  Full: 'amber',
+  'Slower than usual': 'amber',
+  'Manual procedure': 'amber',
+  'Not updated': 'amber',
+  'Connection lost': 'red',
   Verified: 'green',
   Unverified: 'amber',
   Expired: 'red',

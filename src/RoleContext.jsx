@@ -21,7 +21,7 @@ export const roles = [
   { id: 'inland-gate', ref: 'TR-12', name: 'Inland gate operator', person: 'Ruhul Amin', paths: ['/inland-gate', LOOKUP], landing: '/inland-gate' },
   { id: 'supervisor', ref: 'TR-13', name: 'Supervisor', person: 'Jahangir Alam', paths: ['/', '/inbox', '/dashboard', '/audit', '/back-entry', LOOKUP, '/border-gate', '/inland-gate', '/weighbridge', '/posting', '/warehousing'], landing: '/', inboxFirst: true },
   { id: 'port-incharge', ref: 'TR-14', name: 'Port in-charge', person: 'Md. Shafiqul Islam', paths: null, landing: '/', inboxFirst: true },
-  { id: 'management', ref: 'TR-15', name: 'Management (head office)', person: 'Director (Traffic), BLPA HQ', paths: ['/', '/dashboard', LOOKUP], landing: '/dashboard' },
+  { id: 'management', ref: 'TR-15', name: 'Management (head office)', person: 'Director (Traffic), BLPA HQ', paths: ['/', '/dashboard', '/operations', LOOKUP], landing: '/dashboard' },
   { id: 'port-admin', ref: 'TR-16', name: 'Port configuration administrator', person: 'Arif Chowdhury', paths: ['/', '/port-setup', '/warehouse-layout', '/storage-rules', '/routing', '/vehicle-classes', '/equipment', '/charges', '/technical', '/exceptions'], landing: '/port-setup' },
   { id: 'access-admin', ref: 'TR-17', name: 'Access administrator', person: 'Sabina Yasmin', paths: ['/', '/roles', '/users', '/audit'], landing: '/users' },
   { id: 'revenue-config', ref: 'TR-18', name: 'Revenue configurator', person: 'Delwar Hossain', paths: ['/charges', '/billing'], landing: '/charges' },

@@ -29,6 +29,14 @@ export function formatDuration(fromIso, toIso = new Date().toISOString()) {
   return h ? `${h} h ${mins % 60} min` : `${mins} min`;
 }
 
+// A number of minutes as text, "2 h 40 min", so a screen reader says it as a duration (audit, Annex 24.6).
+export function formatMinutes(mins) {
+  if (mins == null) return '–';
+  const h = Math.floor(mins / 60);
+  if (!h) return `${mins} min`;
+  return mins % 60 ? `${h} h ${mins % 60} min` : `${h} h`;
+}
+
 // Storage and halting count in days.
 export function daysSince(iso, toIso = new Date().toISOString()) {
   if (!iso) return 0;
@@ -38,6 +46,12 @@ export function daysSince(iso, toIso = new Date().toISOString()) {
 // A non-breaking space keeps the currency or unit with its number, so an amount never splits across lines.
 export const formatBDT = (n) =>
   n == null ? '–' : `BDT\u00a0${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Whole taka, for the wall display: the same BDT form, without the paisa, so it reads from across the room.
+export const formatBDTWhole = (n) => (n == null ? '–' : `BDT\u00a0${Math.round(n).toLocaleString('en-US')}`);
+
+// Counts with thousands separators.
+export const formatCount = (n) => (n == null ? '–' : Math.round(n).toLocaleString('en-US'));
 
 export const formatKg = (n) => (n == null ? '–' : `${Number(n).toLocaleString('en-US')}\u00a0kg`);
 

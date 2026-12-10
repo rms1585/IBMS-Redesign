@@ -46,6 +46,18 @@ export function createAppTheme(mode = 'light') {
       caption: { fontWeight: 400, fontSize: pxToRem(12), lineHeight: 16 / 12 },
       overline: { fontWeight: 700, fontSize: pxToRem(12), lineHeight: 16 / 12, textTransform: 'uppercase' },
       button: { fontWeight: 600, fontSize: pxToRem(14), lineHeight: 20 / 14, textTransform: 'none' },
+      // Wall display sizes (Port operations on a 55-inch screen read from 3 to 4 m; audit T2, product owner
+      // 2026-12-10). Used only inside wall mode, never on desktop pages.
+      wallHero: { fontWeight: 700, fontSize: pxToRem(72), lineHeight: 80 / 72 },
+      wallTitle: { fontWeight: 700, fontSize: pxToRem(40), lineHeight: 48 / 40 },
+      wallLabel: { fontWeight: 600, fontSize: pxToRem(28), lineHeight: 36 / 28 },
+      wallBody: { fontWeight: 400, fontSize: pxToRem(24), lineHeight: 32 / 24 },
+    },
+    // Wall display: a focus ring that reads from 3 to 4 m, and targets an air-mouse pointer can hit (audit I1).
+    wall: {
+      focusRing: { outline: `4px solid ${palette.text.primary}`, outlineOffset: 4 },
+      target: 64,
+      gap: 2,
     },
     components: {
       MuiCssBaseline: {

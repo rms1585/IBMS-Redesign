@@ -3,6 +3,8 @@ import DashboardLayout from './layouts/DashboardLayout';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
+import PortOperations from './pages/PortOperations';
+import PortOperationsWall from './pages/PortOperationsWall';
 import CfPortal from './pages/CfPortal';
 import CfManifest from './pages/CfManifest';
 import TraderPortal from './pages/TraderPortal';
@@ -39,9 +41,12 @@ export default function App() {
   useAutoHideScrollbars();
   return (
     <Routes>
+      {/* The wall display fills the screen, with no navigation around it. */}
+      <Route path="operations/wall" element={<PortOperationsWall />} />
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="operations" element={<PortOperations />} />
         <Route path="cf-portal" element={<CfPortal />} />
         <Route path="cf-portal/:manifestId" element={<CfManifest />} />
         <Route path="trader-portal" element={<TraderPortal />} />

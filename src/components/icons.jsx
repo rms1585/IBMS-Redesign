@@ -8,7 +8,7 @@ import {
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
-  Tick02Icon, Train01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
+  Tick02Icon, Train01Icon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -60,6 +60,8 @@ export const CancelRoundedIcon = createIcon(CancelCircleIcon, 'CancelRoundedIcon
 export const CheckRoundedIcon = createIcon(Tick02Icon, 'CheckRoundedIcon');
 export const CheckCircleRoundedIcon = createIcon(CheckmarkCircle02Icon, 'CheckCircleRoundedIcon');
 export const ChevronLeftRoundedIcon = createIcon(ArrowLeft01Icon, 'ChevronLeftRoundedIcon');
+export const TvRoundedIcon = createIcon(Tv01Icon, 'TvRoundedIcon');
+export const LogoutRoundedIcon = createIcon(Logout01Icon, 'LogoutRoundedIcon');
 export const ChevronRightRoundedIcon = createIcon(ArrowRight01Icon, 'ChevronRightRoundedIcon');
 export const CloseRoundedIcon = createIcon(Cancel01Icon, 'CloseRoundedIcon');
 export const DarkModeOutlinedIcon = createIcon(Moon02Icon, 'DarkModeOutlinedIcon');
