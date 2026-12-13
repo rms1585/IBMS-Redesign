@@ -868,3 +868,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - **18 demo ports:** 13 more land ports were added to `data/mock.js`, with a new status **Not started** (grey label,
   0% ready, no administrator yet). Other screens that list ports (Users, Platform setup) now list all 18; Platform
   setup keeps a saved list, so it shows the new ports after the demo data is reset.
+
+## Keyed-values banner removed (2026-12-13, branch `dashboard-tv`)
+
+- **Off on every screen (product owner):** the amber strip "N keyed values waiting to be checked against BNSW" no
+  longer shows above any page. What is waiting is still listed on External systems (`/external`). The other status
+  strips (connection lost, reconnecting, recovery, BNSW-down mode, exit check down) are unchanged.
