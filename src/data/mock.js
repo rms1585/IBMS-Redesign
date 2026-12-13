@@ -5,6 +5,20 @@ export const ports = [
   { code: 'SON', name: 'Sonamasjid', station: 'Sonamasjid LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Nusrat Jahan', readiness: 72 },
   { code: 'AKH', name: 'Akhaura', station: 'Akhaura LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Awaiting go-live approval', admin: 'Tanvir Alam', readiness: 100 },
   { code: 'HIL', name: 'Hili', station: 'Hili LCS', tariff: 'TO-2025-11 (invented reference)', state: 'Setting up', admin: 'Sabbir Ahmed', readiness: 38 },
+  // More land ports, so Port setup is tried with a realistic number of ports (product owner, 2026-12-13).
+  { code: 'BHO', name: 'Bhomra', station: 'Bhomra LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Live', admin: 'Shahidul Islam', readiness: 100 },
+  { code: 'BBD', name: 'Banglabandha', station: 'Banglabandha LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Live', admin: 'Moushumi Akter', readiness: 100 },
+  { code: 'TAM', name: 'Tamabil', station: 'Tamabil LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Live', admin: 'Rashed Karim', readiness: 100 },
+  { code: 'DAR', name: 'Darshana', station: 'Darshana LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Awaiting go-live approval', admin: 'Kamrul Ahsan', readiness: 100 },
+  { code: 'TEK', name: 'Teknaf', station: 'Teknaf LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Jannatul Ferdous', readiness: 64 },
+  { code: 'BIB', name: 'Bibirbazar', station: 'Bibirbazar LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Arif Hossain', readiness: 55 },
+  { code: 'NAK', name: 'Nakugaon', station: 'Nakugaon LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Shirin Sultana', readiness: 41 },
+  { code: 'SHE', name: 'Sheola', station: 'Sheola LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Mahmudul Hasan', readiness: 27 },
+  { code: 'GOB', name: 'Gobrakura-Koroitoli', station: 'Gobrakura LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Setting up', admin: 'Rokeya Begum', readiness: 18 },
+  { code: 'RAM', name: 'Ramgarh', station: 'Ramgarh LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Not started', admin: '–', readiness: 0 },
+  { code: 'SNH', name: 'Sonahat', station: 'Sonahat LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Not started', admin: '–', readiness: 0 },
+  { code: 'DHA', name: 'Dhanua Kamalpur', station: 'Dhanua Kamalpur LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Not started', admin: '–', readiness: 0 },
+  { code: 'BIL', name: 'Bilonia', station: 'Bilonia LCS', tariff: 'TO-2026-03 (invented reference)', state: 'Not started', admin: '–', readiness: 0 },
 ];
 
 export const agencies = [

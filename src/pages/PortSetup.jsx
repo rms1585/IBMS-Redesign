@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   Box, Card, Stack, Typography, Button, Grid2 as Grid, TextField, Switch, Divider, Alert, Snackbar, MenuItem,
   Table, TableHead, TableRow, TableCell, TableBody, ButtonBase,
-  LinearProgress, Checkbox, Tabs, Tab,
+  LinearProgress, Checkbox,
 } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { PageHeader, SectionCard, UserAvatar } from '../components/common';
@@ -356,7 +356,20 @@ function StepGoLive({ port, modules, onRequest }) {
   );
 }
 
-const stateColor = (state) => (state === 'Live' ? 'success' : state.startsWith('Awaiting') ? 'info' : 'warning');
+const stateColor = (state) => (state === 'Live' ? 'success' : state.startsWith('Awaiting') ? 'info' : state === 'Not started' ? 'default' : 'warning');
+
+// One port's line in the picker and its closed field: name, code, and status in words as well as colour
+// (M2 Annex 24.5: never a coloured dot alone).
+function PortOption({ port }) {
+  return (
+    <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0, width: '100%' }}>
+      <Typography component="span" variant="body2" noWrap sx={{ fontWeight: 600 }}>{port.name}</Typography>
+      <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{port.code}</Typography>
+      <Box sx={{ flex: 1 }} />
+      <Label color={stateColor(port.state)}>{tr(port.state)}</Label>
+    </Stack>
+  );
+}
 
 export default function PortSetup() {
   const [portCode, setPortCode] = useState('SON');
@@ -370,29 +383,23 @@ export default function PortSetup() {
   return (
     <>
       <PageHeader title={tr("Port setup")} links={[{ name: 'Administration' }, { name: 'Port setup' }, { name: `${port.name} (${port.code})` }]} />
-      {/* Ports as compact tabs; the selected port's status and readiness show in the steps panel. */}
-      <Tabs
-        value={portCode}
-        onChange={(e, v) => { setPortCode(v); setStep(0); }}
-        variant="scrollable"
-        scrollButtons="auto"
-        sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}
-      >
-        {ports.map((p) => (
-          <Tab
-            key={p.code}
-            value={p.code}
-            label={
-              <Stack direction="row" spacing={1} alignItems="center">
-                <span>{p.name}</span>
-                <Typography component="span" variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>{p.code}</Typography>
-                {/* Status in words as well as colour (M2 Annex 24.5: never a coloured dot alone). */}
-                <Label color={stateColor(p.state)}>{tr(p.state)}</Label>
-              </Stack>
-            }
-          />
-        ))}
-      </Tabs>
+      {/* With 15 to 20 ports, tabs would scroll out of sight, so the port is picked from a list (product owner,
+          2026-12-13); the selected port's status and readiness also show in the steps panel. */}
+      <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap" sx={{ mb: 3 }}>
+        <TextField
+          select
+          label={tr('Port')}
+          value={portCode}
+          onChange={(e) => { setPortCode(e.target.value); setStep(0); }}
+          sx={{ width: { xs: '100%', sm: 420 } }}
+          slotProps={{ select: { renderValue: (code) => <PortOption port={ports.find((p) => p.code === code)} />, MenuProps: { slotProps: { paper: { sx: { maxHeight: 440 } } } } } }}
+        >
+          {ports.map((p) => <MenuItem key={p.code} value={p.code}><PortOption port={p} /></MenuItem>)}
+        </TextField>
+        <Typography variant="body2" color="text.secondary">
+          {ports.length} {tr('ports')} · {ports.filter((p) => p.state === 'Live').length} {tr('live')} · {ports.filter((p) => p.state !== 'Live' && p.state !== 'Not started').length} {tr('in setup')} · {ports.filter((p) => p.state === 'Not started').length} {tr('not started')}
+        </Typography>
+      </Stack>
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, lg: 3 }}>

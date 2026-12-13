@@ -1814,6 +1814,12 @@ const bn = {
   '{n} min slower than usual': 'স্বাভাবিকের চেয়ে {n} মিনিট ধীর',
   'Busiest so far: {hour}:00, {n} {in}.': 'এখন পর্যন্ত সবচেয়ে ব্যস্ত: {hour}:00, {n} {in}।',
   'Busiest day: {day}, {n} {in}.': 'সবচেয়ে ব্যস্ত দিন: {day}, {n} {in}।',
+  // Port setup: port picker (2026-12-13)
+  'Not started': 'শুরু হয়নি',
+  ports: 'বন্দর',
+  live: 'চালু',
+  'in setup': 'সেটআপ চলছে',
+  'not started': 'শুরু হয়নি',
 };
 
 export default bn;
