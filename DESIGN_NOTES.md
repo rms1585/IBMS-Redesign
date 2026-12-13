@@ -782,6 +782,12 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
 
 ## Port operations dashboard and wall display (2026-12-10, branch `dashboard-tv`)
 
+- **TV screen is the desktop design (product owner, 2026-12-13):** `/operations/tv` now renders the desktop
+  Dashboard itself on a 1920×1080 canvas, outside the app's navigation: same header, pickers, tabs, journey table,
+  charts and Space used. To fit one screen the table sits at full width on the left (it needs 1,040px) and the two
+  charts (110px tall) and Space used stack in a 520px column on the right. The TV button becomes Exit TV. The remote's
+  arrows move between controls and Back leaves a journey; a journey view or All ports may scroll. The wall-size
+  bands (Now, the TV journey table, Trend, top bar) are no longer used.
 - **Needs attention off the desktop page for now (product owner, 2026-12-13):** the strip (`AttentionStrip.jsx`)
   is not shown above the journey table. The TV screen's Needs attention band (`AttentionBand.jsx`) is off too; the
   freed height goes to the journey table and the two trend charts.

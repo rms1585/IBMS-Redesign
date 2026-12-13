@@ -46,6 +46,9 @@ export default function useArrowNavigation(rootRef, { onBack } = {}) {
       }
       const dir = DIRECTIONS[e.key];
       if (!dir) return;
+      // An open menu (the port picker's list) sits outside the screen and handles its own arrow keys.
+      const active = document.activeElement;
+      if (active && active !== document.body && !root.contains(active)) return;
       const candidates = [...root.querySelectorAll(FOCUSABLE)];
       const current = root.contains(document.activeElement) && document.activeElement !== root ? document.activeElement : null;
       const next = current ? nearest(current, candidates, dir) : candidates[0];

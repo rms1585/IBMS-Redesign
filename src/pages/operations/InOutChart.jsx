@@ -9,7 +9,7 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 
 // In and out over the period, hour by hour or day by day, with a sentence that says what the chart shows
 // (charts follow the Dashboard's, with a text equivalent). Hours after now are left empty.
-export default function InOutChart({ title, series, inKey, outKey, inLabel, outLabel, inColour, outColour, period }) {
+export default function InOutChart({ title, series, inKey, outKey, inLabel, outLabel, inColour, outColour, period, chartHeight = 220 }) {
   const t = useT();
   const byDay = period === 'week';
   const ins = series[inKey];
@@ -38,7 +38,7 @@ export default function InOutChart({ title, series, inKey, outKey, inLabel, outL
     >
       <Box sx={{ flex: 1, mx: -1 }} aria-hidden>
         <BarChart
-          height={220}
+          height={chartHeight}
           skipAnimation={reduceMotion()}
           borderRadius={4}
           grid={{ horizontal: true }}

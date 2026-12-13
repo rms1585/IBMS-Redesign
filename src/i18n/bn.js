@@ -1554,6 +1554,7 @@ const bn = {
   'TV display': 'টিভি প্রদর্শন',
   TV: 'টিভি',
   'Exit TV display': 'টিভি প্রদর্শন বন্ধ করুন',
+  'Exit TV': 'টিভি বন্ধ',
   'today 00:00 to {now}': 'আজ 00:00 থেকে {now}',
   'Demonstration figures.': 'প্রদর্শনী সংখ্যা।',
   'Select a row to open that journey.': 'যাত্রাটি খুলতে একটি সারি বেছে নিন।',

@@ -2,20 +2,17 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
-import { WallDensity } from '../components/WallDensity';
-import { clockLabel, portOperations } from '../data/portOperations';
 import { useRole } from '../RoleContext';
-import FreshnessStrip from './operations/FreshnessStrip';
-import OperationsBands from './operations/OperationsBands';
-import OperationsTopBar from './operations/OperationsTopBar';
+import PortOperations from './PortOperations';
 import TvStage from './operations/TvStage';
 import useArrowNavigation from './operations/useArrowNavigation';
-import useFreshness from './operations/useFreshness';
 import useOperationsState from './operations/useOperationsState';
 
-// Port operations on a wall TV (M-11, 2026-12-10): the desktop page's figures at TV sizes, on one 1920×1080
-// screen. Full screen, outside the app's navigation; nothing changes view by itself (Annex 24.8).
-// Parked while the desktop page is settled; the product owner decides its design next.
+// The Dashboard on a wall TV (product owner, 2026-12-13): the desktop design itself, outside the app's navigation,
+// laid out on a 1920×1080 canvas so the overview fits one 1080p screen without scrolling. Nothing changes
+// view by itself (Annex 24.8); the remote's arrows move between controls and Back leaves a journey.
+const CANVAS = { width: 1920, height: 1080 };
+
 export default function PortOperationsTv() {
   const { canOpen } = useRole();
   const appTheme = useTheme();
@@ -24,25 +21,16 @@ export default function PortOperationsTv() {
   if (!canOpen('/operations')) return <Navigate to="/" replace />;
   return (
     <ThemeProvider theme={theme}>
-      <WallDensity>
-        <TvStage>
-          <OperationsScreen />
-        </TvStage>
-      </WallDensity>
+      <TvStage {...CANVAS}>
+        <TvScreen />
+      </TvStage>
     </ThemeProvider>
   );
 }
 
-function OperationsScreen() {
+function TvScreen() {
   const rootRef = useRef(null);
-  const returnTo = useRef(null);
   const state = useOperationsState();
-  const { updatedAt, now, state: freshness } = useFreshness();
-  const minute = clockLabel(now);
-  // The figures follow the time of day, so they are worked out again each minute.
-  const port = useMemo(() => portOperations(state.port, now), [state.port, minute]);
-
-  const onOpen = useCallback((journey, from) => { returnTo.current = from; state.setJourney(journey); }, [state]);
   const onBack = useCallback(() => {
     if (state.journey === 'all') return false;
     state.setJourney('all');
@@ -50,33 +38,15 @@ function OperationsScreen() {
   }, [state]);
   useArrowNavigation(rootRef, { onBack });
 
-  // Focus starts on the selected journey, also inside a journey; back on the overview, on the item that was
-  // opened (audit I1).
+  // Focus starts on the selected journey tab, so the remote has somewhere to begin.
   useEffect(() => {
-    const root = rootRef.current;
-    if (state.journey !== 'all') { root.querySelector('[data-picker="Journey"] .Mui-selected')?.focus(); return; }
-    const opened = returnTo.current && root.querySelector(`[data-return-id="${returnTo.current}"]`);
-    returnTo.current = null;
-    const target = opened ? (opened.matches('button') ? opened : opened.querySelector('button')) : null;
-    if (target) target.focus();
-    else if (!root.contains(document.activeElement)) root.querySelector('[data-picker="Journey"] .Mui-selected')?.focus();
+    rootRef.current?.querySelector('[role="tab"][aria-selected="true"]')?.focus();
   }, [state.journey]);
 
   return (
-    <Box
-      ref={rootRef}
-      component="main"
-      sx={(th) => ({
-        flex: 1, display: 'flex', flexDirection: 'column', color: 'text.primary',
-        '& .Mui-focusVisible, & :focus-visible': { ...th.wall.focusRing },
-        '& .MuiCardActionArea-focusHighlight': { display: 'none' },
-      })}
-    >
-      <OperationsTopBar port={port} state={state} updatedAt={updatedAt} now={now} />
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, px: 3, pt: 2, pb: 2, minHeight: 0 }}>
-        <FreshnessStrip state={freshness} updatedAt={updatedAt} />
-        <OperationsBands port={port} state={state} onOpen={onOpen} />
-      </Box>
+    // A journey view or all ports can run past one screen; the overview fits.
+    <Box ref={rootRef} component="main" sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 4, pt: 3, pb: 3, bgcolor: 'background.default', color: 'text.primary' }}>
+      <PortOperations tv />
     </Box>
   );
 }
