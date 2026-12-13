@@ -840,4 +840,5 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   under it), rows have 8px above and below and share the card's height without ever shrinking under the header;
   the bands sit 8px apart to make that room on a 1920×1080 screen (product owner, 2026-12-13).
 - **No search** on this screen (no on-screen keyboard on a TV). The journey and period buttons sit under the top
-  bar; the port buttons sit in the top bar. The screen shows one trend chart (trucks); passengers are in the table.
+  bar; the port buttons sit in the top bar. The Trend band shows trucks in and out and, at ports with passengers,
+  passengers arrived and departed, as in the wireframe (product owner, 2026-12-13); each chart has a one-line sentence.

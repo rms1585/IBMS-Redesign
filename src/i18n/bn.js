@@ -1811,6 +1811,8 @@ const bn = {
   'bought online': 'অনলাইনে কেনা',
   'used': 'ব্যবহৃত',
   '{n} min slower than usual': 'স্বাভাবিকের চেয়ে {n} মিনিট ধীর',
+  'Busiest so far: {hour}:00, {n} {in}.': 'এখন পর্যন্ত সবচেয়ে ব্যস্ত: {hour}:00, {n} {in}।',
+  'Busiest day: {day}, {n} {in}.': 'সবচেয়ে ব্যস্ত দিন: {day}, {n} {in}।',
 };
 
 export default bn;
