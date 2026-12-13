@@ -31,10 +31,19 @@ export default function JourneyOverview({ port, period, onOpen }) {
         title="Every journey"
         detail={t(PERIODS[period].comparison)}
       />
-      <Card sx={{ flex: 1, overflow: 'visible' }}>
-        <Box aria-hidden sx={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: 2, px: 3, py: 0.75, bgcolor: 'background.neutral', borderRadius: '16px 16px 0 0' }}>
+      {/* Rows share the card's height and never shrink below their content, so they cannot slide under the header. */}
+      <Card sx={{ flex: 1, overflow: 'visible', display: 'flex', flexDirection: 'column', '& > *': { flex: '1 0 auto' }, '& > :first-of-type': { flex: 'none' } }}>
+        <Box
+          aria-hidden
+          sx={(th) => ({
+            display: 'grid', gridTemplateColumns: COLUMNS, gap: 2, px: 3, py: 0.75, borderRadius: '16px 16px 0 0',
+            // The same header as the app's data tables: grey 700 on the neutral band, with a solid rule under it.
+            bgcolor: 'background.neutral', borderBottom: `1px solid ${th.palette.divider}`,
+            color: th.palette.mode === 'light' ? th.palette.grey[700] : th.palette.text.secondary,
+          })}
+        >
           {['Journey', 'In', 'Out', 'Time in port', 'Revenue, excl. VAT'].map((h) => (
-            <Typography key={h} variant="wallBody" color="text.secondary" noWrap sx={{ fontWeight: 600 }}>{t(h)}</Typography>
+            <Typography key={h} variant="wallBody" color="inherit" noWrap sx={{ fontWeight: 600 }}>{t(h)}</Typography>
           ))}
         </Box>
         {rows.map((r) => <JourneyRow key={r.id} row={r} onOpen={onOpen} />)}
@@ -77,7 +86,7 @@ function JourneyRow({ row, onOpen }) {
       data-return-id={`row-${row.id}`}
       onClick={() => onOpen(row.id, `row-${row.id}`)}
       aria-label={spoken}
-      sx={{ display: 'grid', width: '100%', gridTemplateColumns: COLUMNS, gap: 2, alignItems: 'center', textAlign: 'left', px: 3, py: 0.5, borderBottom: (th) => `1px dashed ${th.palette.divider}`, '&:hover': { bgcolor: 'action.hover' } }}
+      sx={{ display: 'grid', width: '100%', gridTemplateColumns: COLUMNS, gap: 2, alignItems: 'center', textAlign: 'left', px: 3, py: 1, borderBottom: (th) => `1px dashed ${th.palette.divider}`, '&:hover': { bgcolor: 'action.hover' } }}
     >
       <Stack direction="row" alignItems="center" gap={1.5} sx={{ minWidth: 0 }}>
         <JourneyIcon journey={row.id} />
@@ -107,7 +116,7 @@ function JourneyRow({ row, onOpen }) {
 function TotalRow({ p }) {
   const t = useT();
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: 2, alignItems: 'center', px: 3, py: 0.5 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: COLUMNS, gap: 2, alignItems: 'center', px: 3, py: 1 }}>
       <Box sx={{ pl: 7.5 }}>
         <Typography variant="wallLabel" component="p" sx={{ fontWeight: 700 }}>{t('Port')}</Typography>
         <Typography variant="wallBody" color="text.secondary" noWrap>{t('trucks, all journeys')}</Typography>

@@ -836,5 +836,8 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - **What the wall may show: everything** (product owner), including revenue and, from phase 3, record lists. This is
   safe only if the TV signs in with a read-only display account (no editing, approvals, Inbox or export) in a locked
   kiosk browser. The demo cannot enforce that; the product must.
+- **TV journey table:** the header matches the app's data tables (grey 700 on the neutral band, solid rule
+  under it), rows have 8px above and below and share the card's height without ever shrinking under the header;
+  the bands sit 8px apart to make that room on a 1920×1080 screen (product owner, 2026-12-13).
 - **No search** on this screen (no on-screen keyboard on a TV). The journey and period buttons sit under the top
   bar; the port buttons sit in the top bar. The screen shows one trend chart (trucks); passengers are in the table.

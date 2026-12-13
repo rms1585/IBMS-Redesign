@@ -73,7 +73,7 @@ function OperationsScreen() {
       })}
     >
       <OperationsTopBar port={port} state={state} updatedAt={updatedAt} now={now} />
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.75, px: 3, pt: 2, pb: 3, minHeight: 0 }}>
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, px: 3, pt: 2, pb: 2, minHeight: 0 }}>
         <FreshnessStrip state={freshness} updatedAt={updatedAt} />
         <OperationsBands port={port} state={state} onOpen={onOpen} />
       </Box>
