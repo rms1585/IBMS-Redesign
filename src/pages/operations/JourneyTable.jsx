@@ -14,7 +14,8 @@ const SLOW_MIN = 5;
 // "Every journey", as in the wireframe: one row per journey with in, out, in port now, time through the port
 // with its slowest stage, and revenue, against the comparison named once in the subheader (audit H3, H4).
 // A row opens its journey; the port's totals sit under the table.
-export default function JourneyTable({ port, period, onOpen }) {
+// `fill` (TV screen): the card takes its grid cell's height and the rows share it, so it lines up with the charts.
+export default function JourneyTable({ port, period, onOpen, fill: fillHeight = false }) {
   const t = useT();
   const rows = journeyRows(port, period, t);
   const p = port.periods[period];
@@ -31,13 +32,14 @@ export default function JourneyTable({ port, period, onOpen }) {
       title="Every journey"
       subheader={`${t(PERIODS[period].name)}, ${t(PERIODS[period].comparison)}. ${t('Select a row to open that journey.')}`}
       action={<StatusPill word="Live" />}
-      contentSx={{ px: 3, pb: 3 }}
+      sx={fillHeight ? { height: '100%', display: 'flex', flexDirection: 'column' } : undefined}
+      contentSx={{ px: 3, pb: 3, ...(fillHeight && { flex: 1, display: 'flex', flexDirection: 'column' }) }}
     >
       {/* Below about 1,100px the table keeps its columns and scrolls sideways rather than squeezing each note
           onto three lines (the app's rule for wide tables, product owner 2026-12-01). */}
       {/* The table is not the card's last item (the port totals follow), so it drops the negative bottom margin it
           takes when it closes a card; otherwise the totals strip covers the last row. */}
-      <Box sx={{ '& > div': { overflowX: 'auto' }, '& > div:last-child': { mb: 0 }, '& table': { minWidth: 1040 } }}>
+      <Box sx={{ '& > div': { overflowX: 'auto' }, '& > div:last-child': { mb: 0 }, '& table': { minWidth: 1040 }, ...(fillHeight && { flex: 1, display: 'flex', flexDirection: 'column', '& > div': { overflowX: 'auto', flex: 1 }, '& table': { minWidth: 1040, height: '100%' } }) }}>
         <ResponsiveTable columns={columns} rows={rows} rowKey={(r) => r.id} onRowClick={(r) => onOpen(r.journey)} />
       </Box>
       <PortTotals port={port} p={p} />

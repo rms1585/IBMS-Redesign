@@ -788,6 +788,9 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
   charts (110px tall) and Space used stack in a 520px column on the right. The TV button becomes Exit TV. The remote's
   arrows move between controls and Back leaves a journey; a journey view or All ports may scroll. The wall-size
   bands (Now, the TV journey table, Trend, top bar) are no longer used.
+  The table card stretches to the right column's height and its rows share it; the charts take any height left
+  over. On the scaled canvas MUI's sliding tab indicator measures the scaled tab and lands short, so on the TV the
+  selected tab draws its own 2px underline in the indicator's colour.
 - **Needs attention off the desktop page for now (product owner, 2026-12-13):** the strip (`AttentionStrip.jsx`)
   is not shown above the journey table. The TV screen's Needs attention band (`AttentionBand.jsx`) is off too; the
   freed height goes to the journey table and the two trend charts.

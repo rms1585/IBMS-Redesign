@@ -71,7 +71,12 @@ export default function PortOperations({ tv = false }) {
       )}
       {state.allPorts ? <HqView period={state.period} now={now} onOpenPort={state.setPort} /> : (
         <>
-          <Tabs value={state.journey} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+          <Tabs
+            value={state.journey} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
+            // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
+            // off-centre; there the selected tab draws its own underline instead.
+            sx={{ mb: 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.mode === 'light' ? th.palette.grey[800] : th.palette.common.white}` } }) }}
+          >
             {journeysOf(port).map((j) => {
               const Icon = JOURNEYS[j].Icon;
               return <Tab key={j} value={j} label={t(JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
@@ -97,9 +102,10 @@ function Overview({ port, period, onOpen, tv }) {
     // One screen: the table at its full width on the left, the charts and space used stacked on the right.
     const chartHeight = port.hasPax ? 110 : 260;
     return (
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 3, alignItems: 'start' }}>
-        <JourneyTable port={port} period={period} onOpen={onOpen} />
-        <Stack gap={2}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 3, alignItems: 'stretch' }}>
+        <JourneyTable port={port} period={period} onOpen={onOpen} fill />
+        {/* Cards keep their own height here; the charts share whatever the table leaves over. */}
+        <Stack gap={2} sx={{ '& > .MuiCard-root': { height: 'auto' }, '& > .MuiCard-root:not(:last-of-type)': { flex: 1 } }}>
           <InOutChart
             title={fill(t('Trucks in and out, {by}'), { by })} chartHeight={chartHeight}
             series={p.series} inKey="in" outKey="out" inLabel="In" outLabel="Out"
