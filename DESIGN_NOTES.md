@@ -862,8 +862,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 ## Port setup: port picker (2026-12-13, branch `dashboard-tv`)
 
 - **Ports are picked from a dropdown, not tabs (product owner):** with 15 to 20 ports, tabs scroll out of sight. The
-  `Port` field (420px) shows the chosen port's name, code and status label; the list shows the same for every port
-  and scrolls past 440px. Beside it, a count: ports, live, in setup, not started.
+  `Port` field (420px) sits at the right of the page title, level with it, and wraps under the title on narrow
+  screens. It shows the chosen port's name, code and status label; the list shows the same for every port and
+  scrolls past 440px. Under it, as the field's helper text, a count: ports, live, in setup, not started.
 - **18 demo ports:** 13 more land ports were added to `data/mock.js`, with a new status **Not started** (grey label,
   0% ready, no administrator yet). Other screens that list ports (Users, Platform setup) now list all 18; Platform
   setup keeps a saved list, so it shows the new ports after the demo data is reset.

@@ -382,24 +382,24 @@ export default function PortSetup() {
 
   return (
     <>
-      <PageHeader title={tr("Port setup")} links={[{ name: 'Administration' }, { name: 'Port setup' }, { name: `${port.name} (${port.code})` }]} />
-      {/* With 15 to 20 ports, tabs would scroll out of sight, so the port is picked from a list (product owner,
-          2026-12-13); the selected port's status and readiness also show in the steps panel. */}
-      <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap" sx={{ mb: 3 }}>
+      <PageHeader title={tr("Port setup")} links={[{ name: 'Administration' }, { name: 'Port setup' }, { name: `${port.name} (${port.code})` }]}
+      action={(
+        // With 15 to 20 ports, tabs would scroll out of sight, so the port is picked from a list beside the title,
+        // with the count under it (product owner, 2026-12-13). The selected port's status and readiness also show
+        // in the steps panel.
         <TextField
           select
           label={tr('Port')}
           value={portCode}
           onChange={(e) => { setPortCode(e.target.value); setStep(0); }}
+          helperText={`${ports.length} ${tr('ports')} · ${ports.filter((p) => p.state === 'Live').length} ${tr('live')} · ${ports.filter((p) => p.state !== 'Live' && p.state !== 'Not started').length} ${tr('in setup')} · ${ports.filter((p) => p.state === 'Not started').length} ${tr('not started')}`}
           sx={{ width: { xs: '100%', sm: 420 } }}
           slotProps={{ select: { renderValue: (code) => <PortOption port={ports.find((p) => p.code === code)} />, MenuProps: { slotProps: { paper: { sx: { maxHeight: 440 } } } } } }}
         >
           {ports.map((p) => <MenuItem key={p.code} value={p.code}><PortOption port={p} /></MenuItem>)}
         </TextField>
-        <Typography variant="body2" color="text.secondary">
-          {ports.length} {tr('ports')} · {ports.filter((p) => p.state === 'Live').length} {tr('live')} · {ports.filter((p) => p.state !== 'Live' && p.state !== 'Not started').length} {tr('in setup')} · {ports.filter((p) => p.state === 'Not started').length} {tr('not started')}
-        </Typography>
-      </Stack>
+      )}
+      />
 
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, lg: 3 }}>
