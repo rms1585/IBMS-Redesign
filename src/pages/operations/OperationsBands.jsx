@@ -1,14 +1,14 @@
 import { Box, Card, Stack } from '@mui/material';
 import { EmptyState } from '../../components/common';
 import { useT } from '../../i18n/LanguageContext';
-import AttentionBand from './AttentionBand';
 import JourneyOverview from './JourneyOverview';
 import { fill, JOURNEYS, journeysOf } from './journeys';
 import NowBand from './NowBand';
 import { JourneyPicker, PeriodPicker } from './OperationsControls';
 import TrendBand from './TrendBand';
 
-// Under the top bar: the journey and period buttons, then Needs attention → Now → Every journey and Trend
+// Under the top bar: the journey and period buttons, then Now → Every journey and Trend; Needs attention is off
+// for now (product owner, 2026-12-13)
 // (audit H1, H2). Inside a journey, "All journeys" and the remote's Back key return to the overview.
 export default function OperationsBands({ port, state, onOpen }) {
   const t = useT();
@@ -29,7 +29,6 @@ export default function OperationsBands({ port, state, onOpen }) {
         </Card>
       ) : (
         <>
-          <AttentionBand items={port.attention} onOpen={onOpen} />
           <NowBand live={port.live} onOpen={onOpen} />
           <Box sx={{ display: 'grid', gap: 3, flex: 1, minHeight: 0, gridTemplateColumns: 'minmax(0, 2.2fr) minmax(0, 1fr)' }}>
             <JourneyOverview port={port} period={state.period} onOpen={onOpen} />

@@ -783,7 +783,8 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
 ## Port operations dashboard and wall display (2026-12-10, branch `dashboard-tv`)
 
 - **Needs attention off the desktop page for now (product owner, 2026-12-13):** the strip (`AttentionStrip.jsx`)
-  is not shown above the journey table; the TV screen still shows its Needs attention band.
+  is not shown above the journey table. The TV screen's Needs attention band (`AttentionBand.jsx`) is off too; the
+  freed height goes to the journey table and the two trend charts.
 - **Renamed to Dashboard (product owner, 2026-12-13):** the menu, page title and Home button say Dashboard and
   open this page; the TV heading reads "{port} dashboard". The earlier tabbed dashboard (`pages/Dashboard.jsx`) is
   hidden: it is off the menu and `/dashboard` redirects here. Roles that could open it now open this page.
