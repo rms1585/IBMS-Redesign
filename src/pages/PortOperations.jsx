@@ -39,6 +39,8 @@ export default function PortOperations({ tv = false }) {
     <>
       <PageHeader
         title="Dashboard"
+        // The TV has the width to keep the summary on one line (product owner, 2026-12-13).
+        subtitleSx={tv ? { maxWidth: 'none', whiteSpace: 'nowrap' } : undefined}
         subtitle={`${state.allPorts ? fill(t('All ports ({n})'), { n: PILOT_PORTS.length }) : port.name}, ${span}, ${t(PERIODS[state.period].comparison)}. ${fill(t('Updated {at}'), { at: clockLabel(updatedAt) })}. ${t('Demonstration figures.')}`}
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>

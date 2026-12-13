@@ -11,7 +11,7 @@ import { StatusPill } from '../demo/ui';
 import { useWall } from './WallDensity';
 import { tr } from '../i18n/LanguageContext';
 
-export function PageHeader({ title, links = [], action, subtitle }) {
+export function PageHeader({ title, links = [], action, subtitle, subtitleSx }) {
   // Shared pieces translate their own text, so every screen gets Bangla headings and labels (audit M3).
   [title, subtitle] = [tr(title), tr(subtitle)];
   links = links.map((l) => ({ ...l, name: tr(l.name) }));
@@ -38,7 +38,7 @@ export function PageHeader({ title, links = [], action, subtitle }) {
           </Breadcrumbs>
         )}
         {subtitle && (
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 720 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 720, ...subtitleSx }}>
             {subtitle}
           </Typography>
         )}
