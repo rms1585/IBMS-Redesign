@@ -49,8 +49,8 @@ function Welcome() {
             {t('Review inbox')} ({decisions})
           </Button>
         )}
-        {canOpen('/dashboard') && (
-          <Button component={RouterLink} to="/dashboard" variant="outlined" color="inherit">
+        {canOpen('/operations') && (
+          <Button component={RouterLink} to="/operations" variant="outlined" color="inherit">
             {t('Open dashboard')}
           </Button>
         )}

@@ -26,7 +26,7 @@ export default function OperationsTopBar({ port, state, updatedAt, now }) {
       {/* White disc keeps the logo's dark-green ring legible in dark mode. */}
       <Box component="img" src={blpaLogo} alt="Bangladesh Land Port Authority" sx={{ width: 64, height: 64, borderRadius: '50%', bgcolor: 'common.white', p: '3px', flexShrink: 0 }} />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="wallTitle" component="h1" noWrap>{fill(t('{port} port operations'), { port: port.name })}</Typography>
+        <Typography variant="wallTitle" component="h1" noWrap>{fill(t('{port} dashboard'), { port: port.name })}</Typography>
         <Typography variant="wallBody" color="text.secondary" noWrap>{view}</Typography>
       </Box>
       {state.canPickPort && <PortPicker value={state.port} onChange={state.setPort} />}

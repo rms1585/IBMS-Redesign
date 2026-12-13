@@ -1,4 +1,4 @@
-import { AdminPanelSettingsRoundedIcon, CloudOffRoundedIcon, AltRouteRoundedIcon, BusinessCenterRoundedIcon, DirectionsBusRoundedIcon, GridViewRoundedIcon, HistoryRoundedIcon, HomeRoundedIcon, InboxRoundedIcon, InsightsRoundedIcon, LocalShippingRoundedIcon, PaymentsRoundedIcon, PeopleAltRoundedIcon, PrecisionManufacturingRoundedIcon, PublicRoundedIcon, ReceiptLongRoundedIcon, RequestQuoteRoundedIcon, RuleRoundedIcon, RvHookupRoundedIcon, ScaleRoundedIcon, SettingsEthernetRoundedIcon, ShieldRoundedIcon, SignpostRoundedIcon, StorefrontRoundedIcon, SyncAltRoundedIcon, TrainRoundedIcon, TuneRoundedIcon, TvRoundedIcon, ViewQuiltRoundedIcon, WarehouseRoundedIcon, LockOutlinedIcon } from '../components/icons';
+import { AdminPanelSettingsRoundedIcon, CloudOffRoundedIcon, AltRouteRoundedIcon, BusinessCenterRoundedIcon, DirectionsBusRoundedIcon, GridViewRoundedIcon, HistoryRoundedIcon, HomeRoundedIcon, InboxRoundedIcon, InsightsRoundedIcon, LocalShippingRoundedIcon, PaymentsRoundedIcon, PeopleAltRoundedIcon, PrecisionManufacturingRoundedIcon, PublicRoundedIcon, ReceiptLongRoundedIcon, RequestQuoteRoundedIcon, RuleRoundedIcon, RvHookupRoundedIcon, ScaleRoundedIcon, SettingsEthernetRoundedIcon, ShieldRoundedIcon, SignpostRoundedIcon, StorefrontRoundedIcon, SyncAltRoundedIcon, TrainRoundedIcon, TuneRoundedIcon, ViewQuiltRoundedIcon, WarehouseRoundedIcon, LockOutlinedIcon } from '../components/icons';
 
 // Modules follow the M2 module list (Annex 7, M-01 to M-20). Home shows the same groups in the same order.
 export const navConfig = [
@@ -7,8 +7,8 @@ export const navConfig = [
     items: [
       { title: 'Home', path: '/', icon: <HomeRoundedIcon /> },
       { title: 'Inbox', path: '/inbox', icon: <InboxRoundedIcon /> },
-      { title: 'Dashboard', path: '/dashboard', icon: <InsightsRoundedIcon /> },
-      { title: 'Port operations', path: '/operations', icon: <TvRoundedIcon /> },
+      // The port operations page is the Dashboard; the earlier tabbed dashboard is hidden (product owner, 2026-12-13).
+      { title: 'Dashboard', path: '/operations', icon: <InsightsRoundedIcon /> },
       { title: 'Manifest tracking', path: '/manifests', icon: <ReceiptLongRoundedIcon /> },
     ],
   },

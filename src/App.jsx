@@ -2,7 +2,6 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
-import Dashboard from './pages/Dashboard';
 import PortOperations from './pages/PortOperations';
 import PortOperationsTv from './pages/PortOperationsTv';
 import CfPortal from './pages/CfPortal';
@@ -45,7 +44,8 @@ export default function App() {
       <Route path="operations/tv" element={<PortOperationsTv />} />
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />
-        <Route path="dashboard" element={<Dashboard />} />
+        {/* The earlier tabbed dashboard is hidden; its address opens the new Dashboard (product owner, 2026-12-13). */}
+        <Route path="dashboard" element={<Navigate to="/operations" replace />} />
         <Route path="operations" element={<PortOperations />} />
         <Route path="cf-portal" element={<CfPortal />} />
         <Route path="cf-portal/:manifestId" element={<CfManifest />} />

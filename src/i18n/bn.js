@@ -1543,7 +1543,7 @@ const bn = {
   'Release and payment': 'ছাড় ও পরিশোধ',
   'Border gate out': 'সীমান্ত গেট দিয়ে বাইরে',
   'Back empty': 'খালি ফেরত',
-  '{port} port operations': '{port} বন্দর কার্যক্রম',
+  '{port} dashboard': '{port} ড্যাশবোর্ড',
   'Exit to IBMS': 'IBMS-এ ফিরুন',
   'At border gate': 'সীমান্ত গেটে',
   'Holding area': 'অপেক্ষা এলাকা',

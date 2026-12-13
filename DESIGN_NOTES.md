@@ -782,6 +782,10 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
 
 ## Port operations dashboard and wall display (2026-12-10, branch `dashboard-tv`)
 
+- **Renamed to Dashboard (product owner, 2026-12-13):** the menu, page title and Home button say Dashboard and
+  open this page; the TV heading reads "{port} dashboard". The earlier tabbed dashboard (`pages/Dashboard.jsx`) is
+  hidden: it is off the menu and `/dashboard` redirects here. Roles that could open it now open this page.
+
 Built from the "Dashboard · port operations" wireframe and the UI/UX audit's hierarchy review
 (`IBMS Audits/dashboard-tv-wireframe-hierarchy-review-2026-12-10.md`). The desktop page has every view of the
 wireframe: the overview, the four journey views and the HQ view across ports. The TV screen has the overview only.

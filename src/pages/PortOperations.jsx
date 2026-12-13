@@ -37,7 +37,7 @@ export default function PortOperations() {
   return (
     <>
       <PageHeader
-        title="Port operations"
+        title="Dashboard"
         subtitle={`${state.allPorts ? fill(t('All ports ({n})'), { n: PILOT_PORTS.length }) : port.name}, ${span}, ${t(PERIODS[state.period].comparison)}. ${fill(t('Updated {at}'), { at: clockLabel(updatedAt) })}. ${t('Demonstration figures.')}`}
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
