@@ -795,6 +795,11 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
   type-scale variant (line gaps kept), to the table header, menu items and button sizes, to the page title and to the
   charts' axis labels (12 → 14px). To keep one screen, the TV's two charts are 90px tall (240px when there is no
   passengers chart), and a chart under 150px shows fewer axis values.
+  **Every TV view fits one screen, with no scrolling (product owner, 2026-12-13).** The TV uses tighter gaps between
+  blocks (16px, `theme.tv`), and the Import and Rail flows put their middle lanes side by side (Warehouse beside
+  Transshipment, Cargo beside Other). A view still taller than the screen is drawn smaller to fit, and wider to keep
+  the screen's shape; it is hidden for the moment that takes, so it never jumps. Measured at 1920×1080: overview, All
+  ports and Rail at full size; Import 96–97%, Export 96%, Passengers 87% at Benapole (three lanes), 98% elsewhere.
 - **Needs attention off the desktop page for now (product owner, 2026-12-13):** the strip (`AttentionStrip.jsx`)
   is not shown above the journey table. The TV screen's Needs attention band (`AttentionBand.jsx`) is off too; the
   freed height goes to the journey table and the two trend charts.

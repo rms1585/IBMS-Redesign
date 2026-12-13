@@ -41,6 +41,7 @@ export default function PortOperations({ tv = false }) {
         title="Dashboard"
         // The TV has the width to keep the summary on one line (product owner, 2026-12-13).
         subtitleSx={tv ? { maxWidth: 'none', whiteSpace: 'nowrap' } : undefined}
+        sx={tv ? { mb: 2 } : undefined}
         subtitle={`${state.allPorts ? fill(t('All ports ({n})'), { n: PILOT_PORTS.length }) : port.name}, ${span}, ${t(PERIODS[state.period].comparison)}. ${fill(t('Updated {at}'), { at: clockLabel(updatedAt) })}. ${t('Demonstration figures.')}`}
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
@@ -77,7 +78,7 @@ export default function PortOperations({ tv = false }) {
             value={state.journey} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
             // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
             // off-centre; there the selected tab draws its own underline instead.
-            sx={{ mb: 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.mode === 'light' ? th.palette.grey[800] : th.palette.common.white}` } }) }}
+            sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.mode === 'light' ? th.palette.grey[800] : th.palette.common.white}` } }) }}
           >
             {journeysOf(port).map((j) => {
               const Icon = JOURNEYS[j].Icon;
@@ -102,7 +103,7 @@ function Overview({ port, period, onOpen, tv }) {
   const by = t(period === 'week' ? 'day by day' : 'hour by hour');
   if (tv) {
     // One screen: the table at its full width on the left, the charts and space used stacked on the right.
-    const chartHeight = port.hasPax ? 90 : 240;
+    const chartHeight = port.hasPax ? 102 : 264;
     return (
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 3, alignItems: 'stretch' }}>
         <JourneyTable port={port} period={period} onOpen={onOpen} fill />

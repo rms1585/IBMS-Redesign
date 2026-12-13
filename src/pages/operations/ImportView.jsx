@@ -1,4 +1,4 @@
-import { Box, Stack } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { IMPORT_HEADS } from '../../data/portOperations';
 import { formatBDT, formatCount, formatMinutes } from '../../demo/format';
@@ -20,6 +20,7 @@ const VAT = 0.15;
 export default function ImportView({ port, period }) {
   const t = useT();
   const theme = useTheme();
+  const { tv } = theme;
   const compare = useCompare();
   const againstUsual = useAgainstUsual();
   const p = port.periods[period];
@@ -57,7 +58,8 @@ export default function ImportView({ port, period }) {
         title="Import truck journey"
         subheader={fill(t('Big number: trucks there now. Bar: minutes per truck {when}, the tick is usual. Last line: done {when}.'), { when })}
       >
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 16px 1fr 16px 1.1fr 16px 2.9fr 16px 1fr', alignItems: 'stretch' }}>
+        {/* On the TV the warehouse and transshipment lanes sit side by side, so the flow is half as tall. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: tv ? '1fr 16px 1fr 16px 1.1fr 16px 4.2fr 16px 1fr' : '1fr 16px 1fr 16px 1.1fr 16px 2.9fr 16px 1fr', alignItems: 'stretch' }}>
           <StageCard number={1} name="Border gate" now={q[GATE]} nowText={t('waiting')} mins={m[GATE]} usual={u[GATE]}
             done={<>{t('in:')} <B>{formatCount(p.fIn)}</B> {t('foreign, loaded')}</>} />
           <FlowArrow />
@@ -67,7 +69,7 @@ export default function ImportView({ port, period }) {
           <StageCard number={3} name="Holding area" status={q[HOLD] >= live.holdCap ? 'Full' : null} now={q[HOLD]} nowText={fill(t('of {n} spaces'), { n: live.holdCap })} mins={m[HOLD]} usual={u[HOLD]}
             done={t('waiting for a shed posting')} />
           <FlowArrow />
-          <Stack gap={1.5}>
+          <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: tv ? '2fr 1fr' : '1fr' }}>
             <Lane label={<LaneLabel title="Warehouse" text="into a shed, out later on a local truck" />}>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
                 <StageCard name="Unloading" now={q[UNL]} nowText={t('foreign trucks')} mins={m[UNL]} usual={u[UNL]}
@@ -80,7 +82,7 @@ export default function ImportView({ port, period }) {
               <StageCard name="Foreign truck to local truck" status={q[TS] >= live.yardCap ? 'Full' : null} now={q[TS]} nowText={fill(t('of {n} bays in use'), { n: live.yardCap })} mins={m[TS]} usual={u[TS]}
                 done={<><B>{formatCount(p.transshipped)}</B> {t('transshipped')} · <B>{formatCount(p.transshippedT)}</B> t</>} />
             </Lane>
-          </Stack>
+          </Box>
           <FlowArrow />
           <StageCard number={4} name="Gates out" now={q[EXIT]} nowText={t('waiting')} mins={m[EXIT]} usual={u[EXIT]}
             done={<>{t('out:')} <B>{formatCount(p.fOut)}</B> {t('foreign')} · <B>{formatCount(p.lOut)}</B> {t('local')}</>} />

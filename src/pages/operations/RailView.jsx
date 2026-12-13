@@ -21,6 +21,7 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 export default function RailView({ port, period }) {
   const t = useT();
   const theme = useTheme();
+  const { tv } = theme;
   const compare = useCompare();
   const p = port.periods[period];
   const v = p.prev;
@@ -55,13 +56,14 @@ export default function RailView({ port, period }) {
         title="Rail import journey"
         subheader={fill(t('Big number: wagons there now. Last line: done {when}. Nothing on rail is weighed unless BLPA decides how.'), { when })}
       >
-        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 16px 1fr 16px 2.6fr 16px 1fr', alignItems: 'stretch' }}>
+        {/* On the TV the cargo and other lanes sit side by side, so the flow is half as tall. */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: tv ? '1fr 16px 1fr 16px 5fr 16px 1fr' : '1fr 16px 1fr 16px 2.6fr 16px 1fr', alignItems: 'stretch' }}>
           <StageCard number={1} name="Train into the siding" now={siding} nowText={t('wagons now')}
             done={<><B>{formatCount(p.trains)}</B> {t(p.trains === 1 ? 'train' : 'trains')} · <B>{formatCount(p.wagons)}</B> {t('wagons')}</>} />
           <FlowArrow />
           <StageCard number={2} name="Seal and condition check" done={t('rake record from the train manifest')} />
           <FlowArrow />
-          <Box sx={{ display: 'grid', gap: 1.5 }}>
+          <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: tv ? '1fr 1fr' : '1fr' }}>
             <Lane label={<LaneLabel title="Cargo" text="unloaded here or moved to a road truck" />}>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
                 <StageCard name="Unload into shed or yard" now={live.railUnloading} nowText={t('wagons now')} done={<><B>{formatCount(p.wagonsUnloaded)}</B> {t('wagons')} {when}</>} />
