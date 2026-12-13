@@ -102,7 +102,7 @@ function Overview({ port, period, onOpen, tv }) {
   const by = t(period === 'week' ? 'day by day' : 'hour by hour');
   if (tv) {
     // One screen: the table at its full width on the left, the charts and space used stacked on the right.
-    const chartHeight = port.hasPax ? 110 : 260;
+    const chartHeight = port.hasPax ? 90 : 240;
     return (
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 3, alignItems: 'stretch' }}>
         <JourneyTable port={port} period={period} onOpen={onOpen} fill />

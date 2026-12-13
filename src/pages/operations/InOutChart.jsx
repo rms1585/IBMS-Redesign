@@ -1,4 +1,5 @@
 import { Box, Stack, Typography } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { SectionCard } from '../../components/common';
 import { formatCount } from '../../demo/format';
@@ -11,6 +12,9 @@ const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)
 // (charts follow the Dashboard's, with a text equivalent). Hours after now are left empty.
 export default function InOutChart({ title, series, inKey, outKey, inLabel, outLabel, inColour, outColour, period, chartHeight = 220 }) {
   const t = useT();
+  const theme = useTheme();
+  // Axis labels are 12px, plus the TV's bump on the wall screen.
+  const tickLabelStyle = { fontSize: 12 + (theme.tvFontBump ?? 0) };
   const byDay = period === 'week';
   const ins = series[inKey];
   const busiest = Math.max(...ins.filter((v) => v != null));
@@ -46,9 +50,10 @@ export default function InOutChart({ title, series, inKey, outKey, inLabel, outL
             scaleType: 'band', data: series.labels, categoryGapRatio: 0.3, barGapRatio: 0.1,
             tickLabelInterval: byDay ? () => true : (_, i) => i % 3 === 0,
             valueFormatter: (v, ctx) => (byDay && ctx.location === 'tick' ? v.slice(6) : v),
-            disableTicks: true,
+            disableTicks: true, tickLabelStyle,
           }]}
-          yAxis={[{ tickNumber: 4, disableLine: true, disableTicks: true }]}
+          // A short chart (the TV) keeps fewer values on its axis so they never overlap.
+          yAxis={[{ tickNumber: chartHeight < 150 ? 2 : 4, disableLine: true, disableTicks: true, tickLabelStyle }]}
           series={[
             { data: series[inKey], label: t(inLabel), color: inColour },
             { data: series[outKey], label: t(outLabel), color: outColour },

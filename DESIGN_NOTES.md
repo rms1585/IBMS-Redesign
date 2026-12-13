@@ -791,6 +791,10 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
   The table card stretches to the right column's height and its rows share it; the charts take any height left
   over. On the scaled canvas MUI's sliding tab indicator measures the scaled tab and lands short, so on the TV the
   selected tab draws its own 2px underline in the indicator's colour.
+  Every text size on the TV is 2px bigger than on desktop (product owner, 2026-12-13): the TV's theme adds 2px to each
+  type-scale variant (line gaps kept), to the table header, menu items and button sizes, to the page title and to the
+  charts' axis labels (12 → 14px). To keep one screen, the TV's two charts are 90px tall (240px when there is no
+  passengers chart), and a chart under 150px shows fewer axis values.
 - **Needs attention off the desktop page for now (product owner, 2026-12-13):** the strip (`AttentionStrip.jsx`)
   is not shown above the journey table. The TV screen's Needs attention band (`AttentionBand.jsx`) is off too; the
   freed height goes to the journey table and the two trend charts.

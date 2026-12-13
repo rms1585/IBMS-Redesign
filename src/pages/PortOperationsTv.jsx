@@ -12,12 +12,38 @@ import useOperationsState from './operations/useOperationsState';
 // laid out on a 1920×1080 canvas so the overview fits one 1080p screen without scrolling. Nothing changes
 // view by itself (Annex 24.8); the remote's arrows move between controls and Back leaves a journey.
 const CANVAS = { width: 1920, height: 1080 };
+// Every text size on the TV is 2px bigger than on desktop (product owner, 2026-12-13).
+const TV_FONT_BUMP = 2;
+const TEXT_VARIANTS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'subtitle1', 'subtitle2', 'body1', 'body2', 'caption', 'overline', 'button'];
+
+// A variant's size plus the bump, keeping the same gap between lines.
+function bumped(variant, htmlFontSize) {
+  const size = parseFloat(variant.fontSize) * (String(variant.fontSize).endsWith('rem') ? htmlFontSize : 1);
+  const line = size * variant.lineHeight;
+  return { fontSize: `${size + TV_FONT_BUMP}px`, lineHeight: (line + TV_FONT_BUMP) / (size + TV_FONT_BUMP) };
+}
+
+function tvTheme(appTheme) {
+  const { typography } = appTheme;
+  const plus = (px) => `${px + TV_FONT_BUMP}px`;
+  return createTheme(appTheme, {
+    typography: Object.fromEntries(TEXT_VARIANTS.map((v) => [v, bumped(typography[v], typography.htmlFontSize)])),
+    tvFontBump: TV_FONT_BUMP,
+    components: {
+      // No ripple: a focused button's ripple pulses, and nothing on this screen may pulse (Annex 24.8).
+      MuiButtonBase: { defaultProps: { disableRipple: true } },
+      // Sizes the app theme sets outside the type scale.
+      MuiTableCell: { styleOverrides: { head: { fontSize: plus(14) } } },
+      MuiMenuItem: { styleOverrides: { root: { fontSize: plus(14) } } },
+      MuiButton: { styleOverrides: { sizeLarge: { fontSize: plus(16) }, sizeSmall: { fontSize: plus(14) } } },
+    },
+  });
+}
 
 export default function PortOperationsTv() {
   const { canOpen } = useRole();
   const appTheme = useTheme();
-  // No ripple: a focused button's ripple pulses, and nothing on this screen may pulse (Annex 24.8).
-  const theme = useMemo(() => createTheme(appTheme, { components: { MuiButtonBase: { defaultProps: { disableRipple: true } } } }), [appTheme]);
+  const theme = useMemo(() => tvTheme(appTheme), [appTheme]);
   if (!canOpen('/operations')) return <Navigate to="/" replace />;
   return (
     <ThemeProvider theme={theme}>
