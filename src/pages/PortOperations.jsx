@@ -6,7 +6,6 @@ import { PageHeader } from '../components/common';
 import { TvRoundedIcon } from '../components/icons';
 import { clockLabel, PILOT_PORTS, portOperations } from '../data/portOperations';
 import { useT } from '../i18n/LanguageContext';
-import AttentionStrip from './operations/AttentionStrip';
 import ExportView from './operations/ExportView';
 import HqView from './operations/HqView';
 import ImportView from './operations/ImportView';
@@ -22,7 +21,7 @@ import useOperationsState, { ALL_PORTS } from './operations/useOperationsState';
 const JOURNEY_VIEWS = { imp: ImportView, exp: ExportView, pax: PaxView, rail: RailView };
 
 // Port operations (M-11, 2026-12-10), from the port-operations wireframe and the UI/UX audit's review:
-// what needs attention, every journey against usual, the hour-by-hour trend and the space used. Demo figures.
+// every journey against usual, the hour-by-hour trend and the space used. Demo figures.
 // The TV display (/operations/tv) shows the same figures at TV sizes.
 export default function PortOperations() {
   const t = useT();
@@ -79,7 +78,8 @@ export default function PortOperations() {
   );
 }
 
-// Every journey at once: what needs attention, the journey table, the in-and-out charts and the space used.
+// Every journey at once: the journey table, the in-and-out charts and the space used. The Needs attention strip
+// (AttentionStrip) is off for now (product owner, 2026-12-13); the TV screen still shows it.
 function Overview({ port, period, onOpen }) {
   const t = useT();
   const theme = useTheme();
@@ -87,7 +87,6 @@ function Overview({ port, period, onOpen }) {
   const by = t(period === 'week' ? 'day by day' : 'hour by hour');
   return (
     <>
-      <AttentionStrip items={port.attention} onOpen={onOpen} />
       <Box sx={{ mb: 3 }}>
         <JourneyTable port={port} period={period} onOpen={onOpen} />
       </Box>
