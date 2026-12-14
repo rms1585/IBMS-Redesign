@@ -3,11 +3,12 @@ import { Box } from '@mui/material';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
-  ArrowLeft01Icon, ArrowRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
+  ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
   CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
-  Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
+  Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SmartPhone01Icon, File01Icon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
+  Camera01Icon, Logout01Icon, IdentityCardIcon, Call02Icon,
   Tick02Icon, Train01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
 } from '@hugeicons/core-free-icons';
 
@@ -60,6 +61,7 @@ export const CancelRoundedIcon = createIcon(CancelCircleIcon, 'CancelRoundedIcon
 export const CheckRoundedIcon = createIcon(Tick02Icon, 'CheckRoundedIcon');
 export const CheckCircleRoundedIcon = createIcon(CheckmarkCircle02Icon, 'CheckCircleRoundedIcon');
 export const ChevronLeftRoundedIcon = createIcon(ArrowLeft01Icon, 'ChevronLeftRoundedIcon');
+export const NorthEastRoundedIcon = createIcon(ArrowUpRight01Icon, 'NorthEastRoundedIcon');
 export const ChevronRightRoundedIcon = createIcon(ArrowRight01Icon, 'ChevronRightRoundedIcon');
 export const CloseRoundedIcon = createIcon(Cancel01Icon, 'CloseRoundedIcon');
 export const DarkModeOutlinedIcon = createIcon(Moon02Icon, 'DarkModeOutlinedIcon');
@@ -82,6 +84,9 @@ export const NotificationsActiveRoundedIcon = createIcon(Notification03Icon, 'No
 export const NotificationsNoneRoundedIcon = createIcon(Notification01Icon, 'NotificationsNoneRoundedIcon');
 export const CashRoundedIcon = createIcon(Cash01Icon, 'CashRoundedIcon');
 export const PaymentsRoundedIcon = createIcon(CreditCardIcon, 'PaymentsRoundedIcon');
+export const CreditCardRoundedIcon = createIcon(CreditCardIcon, 'CreditCardRoundedIcon');
+export const DescriptionRoundedIcon = createIcon(File01Icon, 'DescriptionRoundedIcon');
+export const SmartphoneRoundedIcon = createIcon(SmartPhone01Icon, 'SmartphoneRoundedIcon');
 export const PeopleAltRoundedIcon = createIcon(UserGroupIcon, 'PeopleAltRoundedIcon');
 export const PrecisionManufacturingRoundedIcon = createIcon(ForkliftIcon, 'PrecisionManufacturingRoundedIcon');
 export const PublicRoundedIcon = createIcon(Globe02Icon, 'PublicRoundedIcon');
@@ -112,3 +117,7 @@ export const CloudOffRoundedIcon = createIcon(WifiDisconnected01Icon, 'CloudOffR
 export const FullscreenRoundedIcon = createIcon(FullScreenIcon, 'FullscreenRoundedIcon');
 export const TranslateRoundedIcon = createIcon(TranslateIcon, 'TranslateRoundedIcon');
 export const ShieldRoundedIcon = createIcon(Shield01Icon, 'ShieldRoundedIcon');
+export const PhotoCameraRoundedIcon = createIcon(Camera01Icon, 'PhotoCameraRoundedIcon');
+export const LogoutRoundedIcon = createIcon(Logout01Icon, 'LogoutRoundedIcon');
+export const BadgeRoundedIcon = createIcon(IdentityCardIcon, 'BadgeRoundedIcon');
+export const PhoneRoundedIcon = createIcon(Call02Icon, 'PhoneRoundedIcon');

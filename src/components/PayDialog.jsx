@@ -1,31 +1,67 @@
-import { useState } from 'react';
-import {
-  Dialog, DialogTitle, DialogContent, DialogActions, Stack, Typography, Divider, RadioGroup, FormControlLabel, Radio, Button,
-} from '@mui/material';
-import { formatBDT } from './common';
+import { useEffect, useState } from 'react';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Radio, Stack, Typography } from '@mui/material';
+import { CloseRoundedIcon, CreditCardRoundedIcon, SmartphoneRoundedIcon } from './icons';
+import { useT } from '../i18n/LanguageContext';
 
-// Online payment of land-port charges, shared by the C&F portal and the importer portal.
-export default function PayDialog({ open, amount, onClose, onPaid }) {
-  const [method, setMethod] = useState('bkash');
+const METHODS = [
+  { value: 'card', label: 'Card', hint: 'Visa, Mastercard, Amex', Icon: CreditCardRoundedIcon },
+  { value: 'mobile', label: 'Mobile banking', hint: 'bKash, Nagad, Rocket', Icon: SmartphoneRoundedIcon },
+];
+
+// Online payment of a land-port bill: pick card or mobile banking, then confirm (product owner, 2026-12-09).
+// The demo's provider confirms at once; the bill is paid only on that confirmation.
+export default function PayDialog({ bill, amount, onClose, onPaid, container, mobile = false, note }) {
+  const t = useT();
+  const [method, setMethod] = useState('card');
+  useEffect(() => { if (bill) setMethod('card'); }, [bill]);
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Pay land-port charges</DialogTitle>
+    <Dialog
+      open={Boolean(bill)} onClose={onClose} maxWidth="sm" fullWidth container={container}
+      sx={mobile ? { position: 'absolute', '& .MuiBackdrop-root': { position: 'absolute' }, '& .MuiDialog-container': { alignItems: 'flex-end' } } : undefined}
+      PaperProps={{ sx: mobile ? { m: 0, width: '100%', maxWidth: '100%', borderRadius: '20px 20px 0 0' } : { borderRadius: 3 } }}
+    >
+      <DialogTitle sx={{ pr: 7 }}>{t('Pay now')}: {bill?.paymentId}</DialogTitle>
+      <IconButton aria-label={t('Close')} onClick={onClose} sx={{ position: 'absolute', right: 16, top: 14 }}><CloseRoundedIcon /></IconButton>
       <DialogContent>
-        <Stack direction="row" justifyContent="space-between" sx={{ mb: 2 }}>
-          <Typography color="text.secondary">Amount due</Typography>
-          <Typography variant="h6">{formatBDT(amount)}</Typography>
+        <Box sx={{ textAlign: 'center', my: 2 }}>
+          <Typography sx={{ fontSize: mobile ? 40 : { xs: 40, sm: 56 }, fontWeight: 700, lineHeight: 1.1 }}>
+            {Number(amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+            {note ?? <>{t('BDT to pay on bill')} {bill?.id}, {t('payment ID')} {bill?.paymentId}</>}
+          </Typography>
+        </Box>
+        <Typography variant="subtitle2" sx={{ mb: 1.5 }}>{t('Pay with')}</Typography>
+        <Stack direction={mobile ? 'column' : { xs: 'column', sm: 'row' }} spacing={mobile ? 1.5 : 2} role="radiogroup" aria-label={t('Pay with')}>
+          {METHODS.map(({ value, label, hint, Icon }) => {
+            const on = method === value;
+            return (
+              <Box
+                key={value}
+                component="label"
+                sx={{
+                  flex: 1, display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: 2, cursor: 'pointer',
+                  border: on ? 2 : 1, borderColor: on ? 'primary.main' : 'divider', bgcolor: on ? 'primary.lighter' : 'background.paper',
+                }}
+              >
+                <Radio checked={on} value={value} onChange={() => setMethod(value)} sx={{ p: 0.5 }} />
+                <Icon fontSize="small" />
+                <Box>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{t(label)}</Typography>
+                  <Typography variant="body2" color="text.secondary">{hint}</Typography>
+                </Box>
+              </Box>
+            );
+          })}
         </Stack>
-        <Divider sx={{ mb: 2, borderStyle: 'dashed' }} />
-        <RadioGroup value={method} onChange={(e) => setMethod(e.target.value)}>
-          {[['card', 'Card'], ['bkash', 'bKash'], ['nagad', 'Nagad']].map(([v, l]) => (
-            <FormControlLabel key={v} value={v} control={<Radio />} label={l} sx={{ border: 1, borderColor: method === v ? 'primary.main' : 'divider', borderRadius: 1.5, m: 0, mb: 1, pr: 2 }} />
-          ))}
-        </RadioGroup>
-        <Typography variant="caption" color="text.secondary">The balance updates only after the payment gateway confirms the payment.</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5 }}>
+          {t('Demo control: simulated payment provider. No real card or wallet is charged; the provider confirms at once and the bill is paid on that confirmation.')}
+        </Typography>
       </DialogContent>
-      <DialogActions>
-        <Button variant="outlined" color="inherit" onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={onPaid}>Complete payment</Button>
+      <Divider />
+      <DialogActions sx={{ p: 2.5, gap: 1 }}>
+        <Button variant="outlined" color="inherit" size="large" onClick={onClose} sx={mobile ? { flex: 1 } : undefined}>{t('Cancel')}</Button>
+        <Button variant="contained" size="large" onClick={() => onPaid(method)} sx={mobile ? { flex: 1 } : undefined}>{t('Confirm payment')}</Button>
       </DialogActions>
     </Dialog>
   );

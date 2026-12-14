@@ -4,6 +4,29 @@
 const ago = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
 const today = () => new Date().toISOString();
 
+// The officer who tags a manifest to a C&F agency tags its Bill of Entry with it (product owner, 2026-12-09), so the
+// agency never records one itself. Every tagged importer's lines without a Bill of Entry get one, awaiting release.
+export function taggedBoes(manifests, boes) {
+  const out = [];
+  const has = (lineId) => boes.some((b) => b.lines.includes(lineId)) || out.some((b) => b.lines.includes(lineId));
+  manifests.forEach((m) => {
+    [...new Set(m.lines.map((l) => l.importer))].forEach((bin) => {
+      const ain = m.tags?.[bin];
+      const open = m.lines.filter((l) => l.importer === bin && !has(l.id));
+      if (!ain || !open.length) return;
+      const n = boes.length + out.length + 1;
+      const at = m.receivedAt ?? today();
+      out.push({
+        id: `BOE-T${n}`, type: 'C', office: '601', reg: `C-${49100 + n * 7}`,
+        date: new Date(new Date(at).getTime() + 6 * 3600000).toISOString().slice(0, 10),
+        manifest: m.id, importer: bin, agency: ain, lines: open.map((l) => l.id),
+        recordedAt: at, source: 'BNSW', release: null, deliveredKg: 0, closed: false,
+      });
+    });
+  });
+  return out;
+}
+
 export const TARIFF = {
   version: 'Tariff order 2026/03',
   vat: 0.15,
@@ -46,7 +69,9 @@ export const PARTIES = {
     { bin: '000456789-0404', name: 'Surma Textiles' },
   ],
   agencies: [
-    { ain: '301045', name: 'Padma C&F Agency', signer: 'Kamal Hossain', licence: { number: 'CF-BEN-2019-045', issuer: 'NBR Customs House Benapole', validTo: '2027-06-30', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
+    { ain: '301045', name: 'Padma C&F Agency', signer: 'Kamal Hossain', licence: { number: 'CF-BEN-2019-045', issuer: 'NBR Customs House Benapole', validTo: '2027-06-30', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' },
+      // What the agency gave with its C&F application, shown on the mobile profile (product owner, 2026-12-10).
+      profile: { phone: '+880 1711-204518', nid: '1992476318254821', docs: ['NID', 'Trade licence', 'TIN certificate', 'C&F licence copy', 'Bank solvency certificate'] } },
     { ain: '301112', name: 'Jamuna C&F Services', signer: 'Rafiq Ahmed', licence: { number: 'CF-BEN-2021-112', issuer: 'NBR Customs House Benapole', validTo: '2027-02-28', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
     { ain: '301207', name: 'Karnaphuli C&F', signer: 'Shirin Sultana', licence: { number: 'CF-BEN-2016-207', issuer: 'NBR Customs House Benapole', validTo: '2026-10-31', status: 'Expired', verifiedBy: 'Nasrin Akter, licence administrator' } },
   ],
@@ -113,9 +138,30 @@ const WAREHOUSE_TRUCKS = [
   { n: 8931, plate: 'WB 16 B 5502', agent: '301112', exporter: 'Ganga Exports, Kolkata', h: 3.0, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 1', lines: [['000123456-0101', 'Polyester yarn, dyed', 240, 7200, 'general', 'Shed 12']] },
   { n: 8932, plate: 'WB 20 D 8836', agent: '301045', exporter: 'Jindal Steel, Raigarh', h: 3.4, by: 'Shafiq Rahman', approved: 'Benapole Port Labour Association No. 3', lines: [['000345678-0303', 'Steel plates, hot rolled', 10, 17500, 'heavy', 'Open yard B']] },
   { n: 8933, plate: 'WB 24 F 1473', agent: '301112', exporter: 'Arvind Mills, Ahmedabad', h: 3.9, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 2', lines: [['000456789-0404', 'Knitted fabric, cotton', 130, 5200, 'general', 'Shed 7'], ['000456789-0404', 'Textile dyes, disperse', 30, 1200, 'chemicals', 'Shed 31']] },
-  { n: 8934, plate: 'WB 32 H 6058', agent: '301045', exporter: 'Bharat Agro', h: 4.5, by: 'Shafiq Rahman', approved: 'Benapole Port Labour Association No. 1', lines: [['000234567-0202', 'Rice, aromatic', 420, 10500, 'general', 'Shed 12']] },
+  { n: 8934, plate: 'WB 32 H 6058', agent: '301045', exporter: 'Bharat Agro', h: 4.5, by: 'Shafiq Rahman', approved: 'Benapole Port Labour Association No. 1', lines: [['000234567-0202', 'Rice, aromatic', 420, 10500, 'general', 'Shed 12'], ['000123456-0101', 'Lentils, red', 160, 4000, 'general', 'Shed 12'], ['000456789-0404', 'Mustard seed', 120, 3000, 'general', 'Shed 12']] },
   { n: 8935, plate: 'WB 38 J 3329', agent: '301112', exporter: 'Kirloskar Brothers, Pune', h: 5.2, by: 'Farhana Yasmin', approved: 'Benapole Port Labour Association No. 2', lines: [['000345678-0303', 'Diesel engines, crated', 8, 6400, 'heavy', 'Open yard B'], ['000123456-0101', 'Engine filters, boxed', 90, 900, 'general', 'Shed 12']] },
 ];
+// Three consignments for Padma C&F Agency that go only by transshipment: every line is perishable, so Posting sends
+// it straight from the Indian truck to Bangladeshi trucks (product owner, 2026-12-09).
+const TRANSSHIP_ONLY = [
+  { n: 8941, exporter: 'Nashik Agro Exports', h: 2, lines: [['000234567-0202', 'Onions, red', 600, 15000]], plate: 'WB 18 K 3302', drv: 'Bikash Pal' },
+  { n: 8943, exporter: 'Himachal Fruit Co-op', h: 5, lines: [['000123456-0101', 'Apples, fresh', 350, 7000], ['000123456-0101', 'Pears, fresh', 150, 3000]], plate: null },
+  { n: 8946, exporter: 'Bharat Agro', h: 9, lines: [['000234567-0202', 'Green chillies', 400, 8000]], plate: null },
+];
+export function transshipDemo() {
+  const manifests = TRANSSHIP_ONLY.map((t, i) => {
+    const id = `2026/601/0${t.n}`;
+    const lines = t.lines.map(([bin, goods, pk, kg], j) => line(id, j + 1, bin, goods, pk, kg, 'perishable'));
+    return { id, alias: `LC 0417-26-04${String(i + 1).padStart(2, '0')}`, source: 'BNSW', receivedAt: ago(t.h + 8), exporter: t.exporter, lines, tags: Object.fromEntries(lines.map((l) => [l.importer, '301045'])) };
+  });
+  const visits = TRANSSHIP_ONLY.filter((t) => t.plate).map((t) => ({
+    id: `V-26-T${t.n}`, plate: t.plate, kind: 'foreign', vehicleClass: '10-wheel truck', axles: 3,
+    driver: { name: t.drv, nid: `Car Pass driver ID ${7100 + t.n % 100}` }, carPass: `CP-BEN-26-779${t.n % 100}`,
+    manifests: [`2026/601/0${t.n}`], enteredBy: '301045', enteredAt: ago(t.h), stage: 'Expected', events: {},
+  }));
+  return { manifests, visits };
+}
+
 export function warehouseDemo() {
   const manifests = WAREHOUSE_TRUCKS.map((t, i) => {
     const id = `2026/601/0${t.n}`;
@@ -161,6 +207,54 @@ export function inlandDemo() {
 }
 
 // Unpaid bills for the five inland delivery requests, so Billing has bills to mark paid (2026-12-02).
+// Every foreign truck that has been weighed owes the entry gate and weighbridge charges to the agency that entered it
+// (product owner, 2026-12-09: the C&F sees each manifest's bills on its page).
+export function truckBills(visits, bills) {
+  return visits
+    .filter((v) => v.kind === 'foreign' && v.weigh && /^\d+$/.test(v.enteredBy ?? '') && !bills.some((b) => b.for.kind === 'visit' && b.for.id === v.id))
+    .map((v, i) => {
+      const no = 700 + bills.length + i;
+      return {
+        id: `BILL-T${no}`, paymentId: `PAY-601-26-${no}`, party: v.enteredBy, for: { kind: 'visit', id: v.id }, raisedAt: v.weigh.at,
+        lines: [
+          { what: TARIFF.rates.gateEntry.what, qty: 1, unit: 'truck', rate: TARIFF.rates.gateEntry.rate, note: v.plate },
+          { what: TARIFF.rates.weighbridge.what, qty: 1, unit: 'truck', rate: TARIFF.rates.weighbridge.rate, note: v.plate },
+        ],
+        status: 'Payment due', paidAt: null, provider: null,
+      };
+    });
+}
+
+// A few more bills on Padma C&F Agency's manifests, so the Billing card on a manifest has several to pay and check
+// (product owner, 2026-12-09). Charged to the manifest itself rather than to one truck or delivery request.
+export function manifestBillsDemo() {
+  const r = TARIFF.rates;
+  const bill = (no, mid, h, lines, paid) => ({
+    id: `BILL-M${no}`, paymentId: `PAY-601-26-${no}`, party: '301045', for: { kind: 'manifest', id: mid }, raisedAt: ago(h),
+    lines: lines.map(([k, qty, note]) => ({ what: r[k].what, qty, unit: r[k].unit, rate: r[k].rate, ...(note && { note }) })),
+    status: paid ? 'Paid' : 'Payment due', paidAt: paid ? ago(h - 1) : null, provider: paid ? 'Online payment gateway, provider confirmation received' : null,
+    ...(paid && { method: paid }),
+  });
+  return [
+    bill(901, '2026/601/08907', 6, [['handling', 10, 'Rice, parboiled']]),
+    bill(902, '2026/601/08907', 4, [['storage', 30, '10 tons, 3 days']]),
+    bill(903, '2026/601/08907', 3, [['overnight', 1]]),
+    bill(904, '2026/601/08907', 8, [['handling', 3, 'Apples, fresh, transshipment']], 'Card'),
+    bill(905, '2026/601/08907', 1, [['entrance', 2, '2 inland trucks']]),
+    bill(911, '2026/601/08941', 1.5, [['handling', 15, 'Onions, red, transshipment'], ['entrance', 2, '2 inland trucks']]),
+    bill(912, '2026/601/08852', 5, [['storage', 84, '21 tons, 4 days']]),
+    // One manifest, three Bills of Entry, a bill raised against each (product owner, 2026-12-09).
+    { ...bill(921, '2026/601/08934', 3, [['handling', 10.5, 'Rice, aromatic'], ['storage', 21, '10.5 tons, 2 days']], 'Mobile banking'), line: '2026/601/08934-1' },
+    { ...bill(922, '2026/601/08934', 2, [['handling', 4, 'Lentils, red'], ['storage', 8, '4 tons, 2 days']]), line: '2026/601/08934-2' },
+    { ...bill(923, '2026/601/08934', 1.5, [['handling', 3, 'Mustard seed'], ['storage', 6, '3 tons, 2 days']]), line: '2026/601/08934-3' },
+    // Four more unpaid bills so the Bills tab's Due list is never empty in the demo (product owner, 2026-12-09).
+    { ...bill(931, '2026/601/08934', 0.5, [['storage', 21, '10.5 tons, 2 more days']]), line: '2026/601/08934-1' },
+    bill(932, '2026/601/08907', 26, [['storage', 20, '10 tons, 2 more days'], ['overnight', 1]]),
+    bill(933, '2026/601/08852', 0.8, [['handling', 21, 'Steel wire rods'], ['entrance', 3, '3 inland trucks']]),
+    bill(934, '2026/601/08941', 50, [['storage', 30, '15 tons, 2 days, transshipment yard']]),
+  ];
+}
+
 export function billsDemo() {
   const bill = (no, party, h, tonnes, trucks, days) => ({
     id: `BILL-0${no}`, paymentId: `PAY-601-26-0${no}`, party, for: { kind: 'dr', id: `DR-2026-0${no}` }, raisedAt: ago(h),
@@ -435,18 +529,19 @@ export function createSeed() {
 
   const posting = postingDemo();
   const warehouse = warehouseDemo();
+  const transship = transshipDemo();
   return {
     seededAt: today(),
     bnswDown: false,
     exitCheckDown: false,
-    manifests: [...manifests, ...posting.manifests, ...warehouse.manifests],
+    manifests: [...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests],
     pendingManifests,
-    visits: [...visits, ...posting.visits, ...warehouse.visits],
-    boes,
+    visits: [...visits, ...posting.visits, ...warehouse.visits, ...transship.visits],
+    boes: [...boes, ...taggedBoes([...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests], boes)],
     holds,
     deliveryRequests: [...deliveryRequests, ...inlandDemo()],
     passes,
-    bills: [...bills, ...billsDemo()],
+    bills: [...bills, ...billsDemo(), ...manifestBillsDemo(), ...truckBills([...visits, ...posting.visits, ...warehouse.visits, ...transship.visits], [...bills, ...billsDemo()])],
     events,
     corrections,
     truckChanges: [],

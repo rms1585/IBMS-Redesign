@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
+import CfMobileApp, { MobileHome, MobileManifest, MobileManifests, MobileApprovals, MobileTrucks, MobileBills, MobileAlerts, MobileSoon, MobileProfile } from './mobile/CfMobile';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
@@ -39,6 +40,17 @@ export default function App() {
   useAutoHideScrollbars();
   return (
     <Routes>
+      {/* The C&F portal as a phone app, outside the web layout (product owner, 2026-12-09). */}
+      <Route path="cf-mobile" element={<CfMobileApp />}>
+        <Route index element={<MobileHome />} />
+        <Route path="home/approvals" element={<MobileApprovals />} />
+        <Route path="manifests" element={<MobileManifests />} />
+        <Route path="manifests/:manifestId" element={<MobileManifest />} />
+        <Route path="trucks" element={<MobileTrucks />} />
+        <Route path="bills" element={<MobileBills />} />
+        <Route path="alerts" element={<MobileAlerts />} />
+        <Route path="profile" element={<MobileProfile />} />
+      </Route>
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />
         <Route path="dashboard" element={<Dashboard />} />
