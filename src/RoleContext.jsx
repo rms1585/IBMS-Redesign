@@ -3,9 +3,8 @@ import { createContext, useContext, useMemo, useState } from 'react';
 // Demo role switcher with the Annex 8 template roles (a demo aid allowed by Annex 24.12).
 // `paths` lists the screens a role can open (null means every screen); `landing` is where the role starts.
 // `person` signs every action the role takes, so the audit log and approvals carry a name.
-// Every staff role also gets Inbox and Manifest tracking. Outside parties (`external`) don't: Manifest tracking
-// lists every agency's manifests and the Inbox holds BLPA and Customs decisions.
-const EVERY_STAFF_ROLE = ['/inbox', '/manifests'];
+// Every role also gets Inbox and Manifest tracking, outside parties included (product decision, 2026-12-14).
+const EVERY_ROLE = ['/inbox', '/manifests'];
 
 export const roles = [
   { id: 'super-admin', ref: 'Demo', name: 'Demo presenter (demo aid, not a live role)', person: 'Demo presenter', paths: null, landing: '/' },
@@ -31,15 +30,15 @@ export const roles = [
   { id: 'platform-admin', ref: 'TR-20', name: 'Super admin (platform)', person: 'Platform administrator, BLPA HQ', paths: null, landing: '/platform' },
   { id: 'auditor', ref: 'TR-21', name: 'Auditor', person: 'Audit Directorate', paths: ['/audit', '/operations'], landing: '/audit' },
   { id: 'integration', ref: 'TR-22', name: 'Integration support', person: 'Integration desk, NDC Agargaon', paths: ['/external'], landing: '/external' },
-  { id: 'cf', ref: 'TR-23', name: 'C&F agent user (authorized signer)', person: 'Kamal Hossain', agency: '301045', paths: ['/cf-portal'], landing: '/cf-portal', external: true },
+  { id: 'cf', ref: 'TR-23', name: 'C&F agent user (authorized signer)', person: 'Kamal Hossain', agency: '301045', paths: ['/cf-portal'], landing: '/cf-portal' },
   { id: 'customs', ref: 'TR-24', name: 'Customs user (Assistant Revenue Officer)', person: 'Md. Jahid Hasan', paths: ['/customs'], landing: '/customs' },
   { id: 'licence-admin', ref: 'TR-25', name: 'Licence administrator', person: 'Nasrin Akter', paths: ['/licences'], landing: '/licences' },
-  { id: 'bank', ref: 'TR-28', name: 'Bank counter', person: 'Sonali Bank counter, Benapole', paths: ['/billing'], landing: '/billing', external: true },
+  { id: 'bank', ref: 'TR-28', name: 'Bank counter', person: 'Sonali Bank counter, Benapole', paths: ['/billing'], landing: '/billing' },
   { id: 'rail', ref: 'TR-29', name: 'Rail siding officer', person: 'Anwar Hossain', paths: ['/rail'], landing: '/rail' },
   { id: 'passenger', ref: 'TR-30', name: 'Passenger terminal officer', person: 'Lipi Akter', paths: ['/passenger'], landing: '/passenger' },
-  { id: 'trader', ref: 'TR-31', name: 'Importer (trader)', person: 'Delta Foods Ltd user', importer: '000234567-0202', paths: ['/trader-portal'], landing: '/trader-portal', external: true },
-  { id: 'bgb', ref: 'TR-32', name: 'BGB officer', person: 'Capt. Nazmul Huda, BGB', paths: ['/customs'], landing: '/customs', external: true },
-  { id: 'immigration', ref: 'TR-33', name: 'Immigration officer', person: 'Rokeya Begum, Immigration', paths: ['/customs'], landing: '/customs', external: true },
+  { id: 'trader', ref: 'TR-31', name: 'Importer (trader)', person: 'Delta Foods Ltd user', importer: '000234567-0202', paths: ['/trader-portal'], landing: '/trader-portal' },
+  { id: 'bgb', ref: 'TR-32', name: 'BGB officer', person: 'Capt. Nazmul Huda, BGB', paths: ['/customs'], landing: '/customs' },
+  { id: 'immigration', ref: 'TR-33', name: 'Immigration officer', person: 'Rokeya Begum, Immigration', paths: ['/customs'], landing: '/customs' },
 ];
 
 const DEFAULT_ROLE = 'super-admin';
@@ -69,7 +68,7 @@ export function RoleProvider({ children }) {
       // A sub-page such as /cf-portal/<manifest> follows the access of its parent screen.
       canOpen: (path) => {
         const within = (p) => path === p || (p !== '/' && path.startsWith(`${p}/`));
-        const paths = role.paths && (role.external ? role.paths : [...role.paths, ...EVERY_STAFF_ROLE]);
+        const paths = role.paths && [...role.paths, ...EVERY_ROLE];
         return (!paths || paths.some(within)) && !role.hidden?.some(within);
       },
     };

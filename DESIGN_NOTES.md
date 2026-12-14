@@ -208,10 +208,10 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
   Border gate. The left navigation, the Home shortcut tiles and Home's "Review inbox" button hide what the role can't
   open, and empty nav groups disappear. Opening a hidden screen by URL goes back to Home. The choice is remembered in
   the browser. Add future roles (Border Gate Manager, Warehouse Manager, …) to the `roles` list.
-  - **Inbox and Manifest tracking for every staff role (2026-12-14):** every BLPA role and Customs can open both,
-    added once in `canOpen` rather than per role. Outside parties marked `external` (C&F agent, importer, bank
-    counter, BGB, Immigration) don't get them: Manifest tracking lists every agency's manifests and the Inbox holds
-    BLPA and Customs decisions. They keep their own portals.
+  - **Inbox and Manifest tracking for every role (2026-12-14):** every role can open both, added once in `canOpen`
+    rather than per role. This includes the outside parties (C&F agent, importer, bank counter, BGB, Immigration),
+    a product decision taken knowing that Manifest tracking lists every agency's manifests and offers BLPA actions
+    (change C&F agent), and the Inbox shows BLPA and Customs decisions. Neither page filters by role yet.
 - **Port setup:** ports are **compact tabs** (status dot · name · code), not cards, so the page focuses on the selected
   port's details. The tab row scrolls sideways when ports don't fit. Status dot colours: green Live, blue Awaiting
   approval, amber Setting up. The selected port's status label, readiness % and progress bar sit at the top of the
