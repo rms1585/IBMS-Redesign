@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { createContext, useContext, useState } from 'react';
+import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
-import { PageHeader } from '../components/common';
+import { EmptyState, PageHeader, SearchField } from '../components/common';
 import Label from '../components/Label';
 import { usePort, useStoredState } from '../demo/PortStore';
 import { useRole } from '../RoleContext';
@@ -101,9 +101,10 @@ const NEVER = ["Customs' release or exit note", 'A paid status', 'A locked load'
 // The supervisor marks each reviewed or a mismatch with a reason; a mismatch is flagged to the port in-charge.
 function TypedPlateReview({ onDone }) {
   const { list, review } = useTypedPlates();
+  const pick = usePick();
   const [mismatchFor, setMismatchFor] = useState(null);
   const [why, setWhy] = useState('');
-  const today = list.filter((e) => new Date(e.at).toDateString() === new Date().toDateString());
+  const today = pick(list, (e) => `typed:${e.id}`);
   if (!today.length) return null;
   return (
     <Card sx={{ p: 3 }}>
@@ -141,7 +142,7 @@ function TypedPlateReview({ onDone }) {
 
 function TariffApprovals({ onDone }) {
   const p = usePort();
-  const orders = (p.state.tariffOrders ?? NO_LIST).filter((o) => o.status === 'Waiting for approval');
+  const orders = usePick()(p.state.tariffOrders ?? NO_LIST, (o) => `tariff:${o.ref}`);
   const [remarks, setRemarks] = useState({});
   if (!orders.length) return null;
   const decide = (o, approve) => {
@@ -187,10 +188,11 @@ function TariffApprovals({ onDone }) {
   );
 }
 
-function OverrideRequests({ onDone }) {
+// The request form shows only under "Needs my approval"; the requests themselves follow the filter.
+function OverrideRequests({ onDone, showForm }) {
   const p = usePort();
   const { role } = useRole();
-  const requests = p.state.overrideRequests ?? NO_LIST;
+  const requests = usePick()(p.state.overrideRequests ?? NO_LIST, (o) => `override:${o.id}`);
   const [rule, setRule] = useState(OVERRIDABLE[0]);
   const [record, setRecord] = useState('');
   const [reason, setReason] = useState('');
@@ -208,9 +210,11 @@ function OverrideRequests({ onDone }) {
     p.logEvent(`Override on ${o.record} (${o.rule}) ${approve ? 'approved' : 'rejected'} by ${p.actor.name}, ${p.actor.role}. ${o.by} is told`, o.record);
     onDone(`Override ${approve ? 'approved' : 'rejected'}`);
   };
+  if (!showForm && !requests.length) return null;
   return (
     <Card sx={{ p: 3 }}>
       <SectionTitle>{tr("Overrides")}</SectionTitle>
+      {showForm && (<>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0,1fr))' } }}>
         <TextField select label={tr("Rule to override")} value={rule} onChange={(e) => setRule(e.target.value)}>
           {OVERRIDABLE.map((r) => <MenuItem key={r} value={r}>{tr(r)}</MenuItem>)}
@@ -224,8 +228,9 @@ function OverrideRequests({ onDone }) {
         {why && !never && <Typography variant="caption" color="text.secondary" role="status" sx={{ flex: 1 }}>{tr(why)}</Typography>}
         <Button variant="contained" disabled={Boolean(why)} onClick={raise}>{tr("Request override")}</Button>
       </Stack>
+      </>)}
       {requests.length > 0 && (
-        <Stack spacing={1.5} sx={{ mt: 3 }}>
+        <Stack spacing={1.5} sx={{ mt: showForm ? 3 : 0 }}>
           {requests.map((o) => (
             <Stack key={o.id} direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
               <Box sx={{ flex: 1 }}>
@@ -247,13 +252,15 @@ function OverrideRequests({ onDone }) {
 // Reconciliation: outage exceptions, values keyed while BNSW was down, and payments that did not arrive.
 function Reconciliation() {
   const p = usePort();
-  const cases = (p.state.outageCases ?? NO_LIST).filter((c) => c.cls !== 'A');
-  const keyed = p.state.boes.filter((b) => b.source === 'Keyed by the agency' || b.release?.source === "Keyed from Customs' reference");
+  const pick = usePick();
+  const cases = pick(p.state.outageCases ?? NO_LIST, (c) => `case:${c.id}`);
+  const keyed = pick(p.state.boes, (b) => `keyed:${b.id}`);
+  const payments = pick(MISSING_PAYMENTS, (m) => `payment:${m.id}`);
   return (
-    <Stack spacing={3}>
-      <Card sx={{ p: 3 }}>
-        <SectionTitle>{tr("After the manual procedure")}</SectionTitle>
-        {cases.length === 0 ? <Typography variant="body2" color="text.secondary">{tr("No exception from back-entry. Cases appear here once paper forms are back-entered.")}</Typography> : (
+    <>
+      {cases.length > 0 && (
+        <Card sx={{ p: 3 }}>
+          <SectionTitle>{tr("After the manual procedure")}</SectionTitle>
           <Stack spacing={1.5}>{cases.map((c) => (
             <Stack key={c.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
               <Label color={c.cls === 'E' || c.cls === 'D' ? 'error' : c.cls === 'C' ? 'warning' : 'info'}>Class {c.cls}</Label>
@@ -261,29 +268,31 @@ function Reconciliation() {
               {c.referred ? <Label color="success">{tr("With owner")}</Label> : <Button size="small" variant="outlined" color="inherit" component={RouterLink} to="/back-entry">{tr("Open")}</Button>}
             </Stack>
           ))}</Stack>
-        )}
-      </Card>
-      <Card sx={{ p: 3 }}>
-        <SectionTitle>{tr("Keyed while BNSW was down")}</SectionTitle>
-        {keyed.length === 0 ? <Typography variant="body2" color="text.secondary">{tr("Nothing keyed is waiting for BNSW.")}</Typography> : (
+        </Card>
+      )}
+      {keyed.length > 0 && (
+        <Card sx={{ p: 3 }}>
+          <SectionTitle>{tr("Keyed while BNSW was down")}</SectionTitle>
           <Stack spacing={1.5}>{keyed.map((b) => (
             <Stack key={b.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
               <Typography variant="body2" sx={{ flex: 1 }}>Bill of Entry {b.reg} for {b.manifest}{b.release?.ref ? `, release ${b.release.ref}` : ''}: checked against BNSW when it returns</Typography>
               <SourceMarker source={b.release?.source === "Keyed from Customs' reference" ? b.release.source : b.source} />
             </Stack>
           ))}</Stack>
-        )}
-      </Card>
+        </Card>
+      )}
+      {payments.length > 0 && (
       <Card sx={{ p: 3 }}>
         <SectionTitle>{tr("Payments that did not arrive")}</SectionTitle>
-        <Stack spacing={1.5}>{MISSING_PAYMENTS.map((m) => (
+        <Stack spacing={1.5}>{payments.map((m) => (
           <Stack key={m.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap>
             <Typography variant="body2" sx={{ flex: 1 }}>{m.id}: payment ID {m.paymentId}, {m.provider}, open since {m.since}. {m.status}.</Typography>
             <Button size="small" variant="outlined" color="inherit" component={RouterLink} to="/billing">{tr("Open")}</Button>
           </Stack>
         ))}</Stack>
       </Card>
-    </Stack>
+      )}
+    </>
   );
 }
 
@@ -298,16 +307,14 @@ const SEED_ALERTS = [
 
 function Alerts() {
   const [alerts, setAlerts] = useStoredState('inboxAlerts', SEED_ALERTS);
-  const [subs, setSubs] = useStoredState('alertSubscriptions', ALERT_TYPES);
-  const shown = alerts.filter((a) => subs.includes(a.type)).sort((a, b) => (a.at < b.at ? 1 : -1));
+  const shown = usePick()(alerts, (a) => `alert:${a.id}`);
+  if (!shown.length) return null;
   return (
-    <Stack spacing={3}>
       <Card sx={{ p: 3 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
           <SectionTitle>{tr("Alerts")}</SectionTitle>
           <Button size="small" color="inherit" disabled={!shown.some((a) => !a.read)} onClick={() => setAlerts((l) => l.map((a) => ({ ...a, read: true })))}>{tr("Mark all as read")}</Button>
         </Stack>
-        {shown.length === 0 && <Typography variant="body2" color="text.secondary">{tr("No alerts for the types you follow.")}</Typography>}
         <Stack spacing={1}>{shown.map((a) => (
           <Stack key={a.id} direction="row" spacing={1.5} alignItems="center" sx={{ p: 1.5, borderRadius: 1, bgcolor: a.read ? 'transparent' : 'background.neutral' }}>
             <Box sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: a.read ? 'transparent' : 'primary.main' }} aria-hidden />
@@ -319,102 +326,224 @@ function Alerts() {
           </Stack>
         ))}</Stack>
       </Card>
-      <Card sx={{ p: 3 }}>
-        <SectionTitle>{tr("Alerts you follow")}</SectionTitle>
+  );
+}
+
+// The alert types a person follows, opened from the page header.
+function AlertsYouFollow({ open, onClose }) {
+  const [subs, setSubs] = useStoredState('alertSubscriptions', ALERT_TYPES);
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>{tr('Alerts you follow')}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr('Only the types you follow appear in your Inbox.')}</Typography>
         <Stack direction="row" flexWrap="wrap" gap={1}>
           {ALERT_TYPES.map((tp) => {
             const on = subs.includes(tp);
-            return <Button key={tp} size="small" variant={on ? 'contained' : 'outlined'} color={on ? 'primary' : 'inherit'} aria-pressed={on} onClick={() => setSubs((l) => (on ? l.filter((x) => x !== tp) : [...l, tp]))}>{tp}</Button>;
+            return <Button key={tp} size="small" variant={on ? 'contained' : 'outlined'} color={on ? 'primary' : 'inherit'} aria-pressed={on} onClick={() => setSubs((l) => (on ? l.filter((x) => x !== tp) : [...l, tp]))}>{tr(tp)}</Button>;
           })}
         </Stack>
-      </Card>
-    </Stack>
+      </DialogContent>
+      <DialogActions><Button variant="contained" onClick={onClose}>{tr('Done')}</Button></DialogActions>
+    </Dialog>
+  );
+}
+
+// The chips, counts and filters all read one list of the Inbox's items. Each section keeps its own cards and asks
+// `pick` which of its records the current filter shows, in the chosen order.
+const CHIPS = ['All', 'Needs my approval', 'Needs attention', 'Alert', 'Reconciliation', 'Decided'];
+const WAITED = [['Any time', 0], ['Over 1 hour', 1], ['Over 1 day', 24], ['Over 1 week', 168]];
+const SORTS = ['Waiting longest first', 'Newest first'];
+// Search spans the row on phones, where the four dropdowns sit two by two.
+const FILTER_GRID_SX = { display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: '2fr repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr)' } };
+const SHRUNK_SELECT = { select: { displayEmpty: true }, inputLabel: { shrink: true } };
+
+const PickContext = createContext((list) => list);
+const usePick = () => useContext(PickContext);
+
+const hoursSince = (at) => (Date.now() - new Date(at).getTime()) / 3600000;
+const isKeyed = (b) => b.source === 'Keyed by the agency' || b.release?.source === "Keyed from Customs' reference";
+
+// One line per item: `chip` is where it belongs, `at` when it started waiting, `overdue` when a time limit has passed.
+function useInboxItems() {
+  const p = usePort();
+  const { list: typed } = useTypedPlates();
+  const [rules] = usePortRules();
+  const [alerts] = useStoredState('inboxAlerts', SEED_ALERTS);
+  const [subs] = useStoredState('alertSubscriptions', ALERT_TYPES);
+  const s = p.state;
+  const limit = (act) => rules.approvals.find((a) => a.act.startsWith(act));
+  const pastLimit = (at, rule) => Boolean(rule && at && hoursSince(at) > Number(rule.hours));
+  const today = new Date().toDateString();
+  return [
+    ...s.corrections.map((c) => ({ key: `cor:${c.id}`, chip: c.decision ? 'Decided' : 'Needs my approval', type: 'Correction', by: c.by, at: c.at, text: [c.record, c.field, c.reason] })),
+    ...(s.tariffOrders ?? NO_LIST).filter((o) => o.status === 'Waiting for approval').map((o) => ({ key: `tariff:${o.ref}`, chip: 'Needs my approval', type: 'Tariff order', by: o.sentBy, at: o.sentAt, text: [o.ref, o.legalRef] })),
+    ...(s.overrideRequests ?? NO_LIST).map((o) => ({ key: `override:${o.id}`, chip: o.decision ? 'Decided' : 'Needs my approval', type: 'Override', by: o.by, at: o.at, text: [o.rule, o.record, o.reason] })),
+    ...typed.filter((e) => new Date(e.at).toDateString() === today).map((e) => ({ key: `typed:${e.id}`, chip: e.review ? 'Decided' : 'Needs attention', type: 'Plate typed by hand', by: e.operator, at: e.at, text: [e.typed, e.plate, e.reason] })),
+    ...s.passes.filter((x) => p.passStatus(x) === 'Waiting approval').map((x) => {
+      const at = x.approvals.shed?.at ?? x.validDay;
+      return { key: `pass:${x.id}`, chip: 'Needs attention', type: 'Exit Pass', at, overdue: pastLimit(at, limit(x.approvals.aro ? 'Exit Pass' : 'Load lock')), text: [x.id, x.plate] };
+    }),
+    ...s.truckChanges.filter((tc) => !tc.done).map((tc) => ({ key: `change:${tc.id}`, chip: 'Needs attention', type: 'Truck change', at: tc.at, overdue: pastLimit(tc.at, limit('Truck change')), text: [tc.from, tc.to, tc.pass] })),
+    ...s.visits.filter((v) => v.weigh?.overTolerance && !v.weigh.inspection).map((v) => ({ key: `flag:${v.id}`, chip: 'Needs attention', type: 'Weight over tolerance', at: v.weigh.at, text: [v.plate] })),
+    ...s.visits.filter((v) => v.late && v.gateIn).map((v) => ({ key: `late:${v.id}`, chip: 'Needs attention', type: 'Manifest not yet available', at: v.gateIn.at, text: [v.plate, v.carPassManifest] })),
+    ...(s.outageCases ?? NO_LIST).filter((c) => c.cls !== 'A').map((c) => ({ key: `case:${c.id}`, chip: 'Reconciliation', type: 'Back-entry exception', overdue: !c.referred && new Date(c.deadline) < new Date(), text: [c.text, c.owner] })),
+    ...s.boes.filter(isKeyed).map((b) => ({ key: `keyed:${b.id}`, chip: 'Reconciliation', type: 'Keyed while BNSW was down', at: b.recordedAt, text: [b.reg, b.manifest, b.release?.ref] })),
+    ...MISSING_PAYMENTS.map((m) => ({ key: `payment:${m.id}`, chip: 'Reconciliation', type: 'Payment not received', at: m.at, text: [m.id, m.paymentId, m.provider] })),
+    ...alerts.filter((a) => subs.includes(a.type)).map((a) => ({ key: `alert:${a.id}`, chip: 'Alert', type: a.type, at: a.at, text: [a.text] })),
+  ];
+}
+
+const matchesSearch = (item, q) => !q || [...item.text, item.type, item.by].filter(Boolean).join(' ').toLowerCase().includes(q.toLowerCase());
+
+// Items with no start time (back-entry cases) go last in either order.
+const sortItems = (list, sort) => [...list].sort((a, b) => {
+  if (!a.at || !b.at) return Number(!a.at) - Number(!b.at);
+  const diff = new Date(a.at) - new Date(b.at);
+  return sort === SORTS[0] ? diff : -diff;
+});
+
+const uniqueSorted = (values) => [...new Set(values.filter(Boolean))].sort();
+
+// A filter chip with its count; the selected one is filled.
+function CountChip({ label, count, selected, onClick }) {
+  return (
+    <Button
+      onClick={onClick}
+      aria-pressed={selected}
+      color="inherit"
+      variant={selected ? 'contained' : 'outlined'}
+      endIcon={<Label color={selected ? 'default' : 'success'} sx={selected ? { color: 'inherit' } : undefined}>{count}</Label>}
+      sx={{ borderRadius: 99, borderColor: 'divider', ...(selected && { bgcolor: 'text.primary', color: 'background.paper', '&:hover': { bgcolor: 'text.primary' } }) }}
+    >
+      {label}
+    </Button>
   );
 }
 
 export default function Inbox() {
   const p = usePort();
   const t = useT();
-  const [msg, setMsg] = useState('');
-  const [tab, setTab] = useState(0);
-  const open = p.state.corrections.filter((c) => !c.decision);
-  const decided = p.state.corrections.filter((c) => c.decision);
-  const passes = p.state.passes.filter((x) => p.passStatus(x) === 'Waiting approval');
-  const changes = p.state.truckChanges.filter((tc) => !tc.done);
-  const flags = p.state.visits.filter((v) => v.weigh?.overTolerance && !v.weigh.inspection);
-  const late = p.state.visits.filter((v) => v.late && v.gateIn);
-  const [alerts] = useStoredState('inboxAlerts', SEED_ALERTS);
-  const typedPlates = useTypedPlates();
   const [rules] = usePortRules();
-  const recCount = (p.state.outageCases ?? NO_LIST).filter((c) => !c.referred && c.cls !== 'A').length + MISSING_PAYMENTS.length;
-  const tabs = [
-    ['Approvals', open.filter((c) => c.by !== p.actor.name).length + (p.state.overrideRequests ?? NO_LIST).filter((o) => !o.decision && o.by !== p.actor.name).length + (p.state.tariffOrders ?? NO_LIST).filter((o) => o.status === 'Waiting for approval' && o.sentBy !== p.actor.name).length],
-    ['Needs attention', passes.length + changes.length + flags.length + late.length + typedPlates.list.filter((e) => !e.review && new Date(e.at).toDateString() === new Date().toDateString()).length],
-    ['Reconciliation', recCount],
-    ['Alerts', alerts.filter((a) => !a.read).length],
-  ];
+  const [msg, setMsg] = useState('');
+  const [chip, setChip] = useState('All');
+  const [q, setQ] = useState('');
+  const [type, setType] = useState('');
+  const [by, setBy] = useState('');
+  const [waited, setWaited] = useState(0);
+  const [sort, setSort] = useState(SORTS[0]);
+  const [following, setFollowing] = useState(false);
+  const items = useInboxItems();
+
+  const filtered = items.filter((it) => (!type || it.type === type) && (!by || it.by === by) && (!waited || (it.at && hoursSince(it.at) >= waited)) && matchesSearch(it, q.trim()));
+  const counts = Object.fromEntries(CHIPS.map((c) => [c, c === 'All' ? filtered.length : filtered.filter((it) => it.chip === c).length]));
+  const visible = sortItems(filtered.filter((it) => chip === 'All' || it.chip === chip), sort);
+  const overdue = visible.filter((it) => it.overdue).length;
+  const rank = new Map(visible.map((it, i) => [it.key, i]));
+  const pick = (list, keyOf) => list.filter((x) => rank.has(keyOf(x))).sort((a, b) => rank.get(keyOf(a)) - rank.get(keyOf(b)));
+  const filtering = Boolean(q.trim() || type || by || waited);
+
+  const corrections = pick(p.state.corrections, (c) => `cor:${c.id}`);
+  const open = corrections.filter((c) => !c.decision);
+  const decided = corrections.filter((c) => c.decision);
+  const passes = pick(p.state.passes, (x) => `pass:${x.id}`);
+  const changes = pick(p.state.truckChanges, (tc) => `change:${tc.id}`);
+  const flags = pick(p.state.visits, (v) => `flag:${v.id}`);
+  const late = pick(p.state.visits, (v) => `late:${v.id}`);
+
   return (
-    <>
-      <PageHeader title={t('Inbox')} subtitle={`${p.actor.name} · ${p.actor.role}`} />
-      <Card sx={{ px: 2, mb: 3 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
-          {tabs.map(([label]) => <Tab key={label} label={t(label)} />)}
-        </Tabs>
+    <PickContext.Provider value={pick}>
+      <PageHeader
+        title={t('Inbox')}
+        subtitle={`${p.actor.name} · ${p.actor.role}`}
+        action={<Button variant="outlined" color="inherit" onClick={() => setFollowing(true)}>{t('Alerts you follow')}</Button>}
+      />
+      <Card sx={{ p: { xs: 2, sm: 2.5 }, mb: 3 }}>
+        <Box sx={FILTER_GRID_SX}>
+          <SearchField value={q} onChange={setQ} placeholder="Search vehicle, manifest or reference" sx={{ minWidth: 0, gridColumn: { xs: '1 / -1', md: 'auto' } }} />
+          <TextField select size="small" label={t('Type')} value={type} onChange={(e) => setType(e.target.value)} slotProps={SHRUNK_SELECT}>
+            <MenuItem value="">{t('All types')}</MenuItem>
+            {uniqueSorted(items.map((it) => it.type)).map((v) => <MenuItem key={v} value={v}>{t(v)}</MenuItem>)}
+          </TextField>
+          <TextField select size="small" label={t('Raised by')} value={by} onChange={(e) => setBy(e.target.value)} slotProps={SHRUNK_SELECT}>
+            <MenuItem value="">{t('Anyone')}</MenuItem>
+            {uniqueSorted(items.map((it) => it.by)).map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}
+          </TextField>
+          <TextField select size="small" label={t('Waited')} value={waited} onChange={(e) => setWaited(Number(e.target.value))}>
+            {WAITED.map(([label, hours]) => <MenuItem key={hours} value={hours}>{t(label)}</MenuItem>)}
+          </TextField>
+          <TextField select size="small" label={t('Sort')} value={sort} onChange={(e) => setSort(e.target.value)}>
+            {SORTS.map((v) => <MenuItem key={v} value={v}>{t(v)}</MenuItem>)}
+          </TextField>
+        </Box>
+        <Typography variant="body2" color="text.secondary" role="status" sx={{ mt: 2, mb: 1.5 }}>
+          {visible.length} {t(visible.length === 1 ? 'item' : 'items')}{overdue ? ` · ${overdue} ${t('overdue')}` : ''}
+        </Typography>
+        <Stack direction="row" flexWrap="wrap" gap={1} role="group" aria-label={t('Show')}>
+          {CHIPS.map((c) => <CountChip key={c} label={t(c)} count={counts[c]} selected={chip === c} onClick={() => setChip(c)} />)}
+        </Stack>
       </Card>
-      {tab === 2 && <Reconciliation />}
-      {tab === 3 && <Alerts />}
-      <Stack spacing={3} sx={{ display: tab < 2 ? 'flex' : 'none' }}>
-        <Card sx={{ p: 3, display: tab === 0 ? 'block' : 'none' }}>
-          <SectionTitle>{tr("Approvals")}</SectionTitle>
-          <Stack spacing={2}>
-            {open.length === 0 && <Typography variant="body2" color="text.secondary">{tr("No correction is waiting. A request made from a locked value appears here for a second person.")}</Typography>}
-            {open.map((c) => <CorrectionItem key={c.id} c={c} onDone={setMsg} />)}
-          </Stack>
-        </Card>
-        {tab === 0 && <TariffApprovals onDone={setMsg} />}
-        {tab === 1 && <TypedPlateReview onDone={setMsg} />}
-        {tab === 0 && <OverrideRequests onDone={setMsg} />}
-        <Card sx={{ p: 3, display: tab === 1 ? 'block' : 'none' }}>
-          <SectionTitle>{tr("Needs attention")}</SectionTitle>
-          <Stack spacing={1.5}>
-            {passes.map((x) => (
-              <Stack key={x.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
-                <StatusPill word="Waiting approval" />
-                <Typography variant="body2">Exit Pass {x.id} for <Plate>{x.plate}</Plate>: {3 - Object.values(x.approvals).filter(Boolean).length} of 3 approvals missing</Typography>
-                <Button size="small" variant="outlined" component={RouterLink} to="/inland-gate">{tr("Open")}</Button>
-                <Escalated since={x.approvals.shed?.at ?? x.validDay} rule={rules.approvals.find((a) => a.act.startsWith(x.approvals.aro ? 'Exit Pass' : 'Load lock'))} />
-              </Stack>
-            ))}
-            {changes.map((tc) => (
-              <Stack key={tc.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
-                <StatusPill word="Waiting approval" />
-                <Typography variant="body2">Truck change {tc.from} to {tc.to} on {tc.pass}: shed in-charge and Customs ARO approve</Typography>
-                <Escalated since={tc.at} rule={rules.approvals.find((a) => a.act.startsWith('Truck change'))} />
-              </Stack>
-            ))}
-            {flags.map((v) => (
-              <Stack key={v.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
-                <StatusPill word="Weight over tolerance" />
-                <Typography variant="body2"><Plate>{v.plate}</Plate>{tr(": flagged to BLPA and Customs officials, no inspection outcome yet")}</Typography>
-              </Stack>
-            ))}
-            {late.map((v) => (
-              <Stack key={v.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
-                <StatusPill word="Manifest not yet available" />
-                <Typography variant="body2"><Plate>{v.plate}</Plate>: admitted {formatDateTime(v.gateIn.at)}, manifest {v.carPassManifest} not matched (EXC-04). Owner: posting officer.</Typography>
-              </Stack>
-            ))}
-            {!passes.length && !changes.length && !flags.length && !late.length && <Typography variant="body2" color="text.secondary">{tr("Nothing needs attention.")}</Typography>}
-          </Stack>
-        </Card>
-        {tab === 0 && decided.length > 0 && (
+      <Stack spacing={3}>
+        {open.length > 0 && (
           <Card sx={{ p: 3 }}>
-            <SectionTitle>{tr("Decided")}</SectionTitle>
+            <SectionTitle>{tr('Corrections to approve')}</SectionTitle>
+            <Stack spacing={2}>{open.map((c) => <CorrectionItem key={c.id} c={c} onDone={setMsg} />)}</Stack>
+          </Card>
+        )}
+        <TariffApprovals onDone={setMsg} />
+        <OverrideRequests onDone={setMsg} showForm={chip === 'Needs my approval'} />
+        <TypedPlateReview onDone={setMsg} />
+        {passes.length + changes.length + flags.length + late.length > 0 && (
+          <Card sx={{ p: 3 }}>
+            <SectionTitle>{tr('Needs attention')}</SectionTitle>
+            <Stack spacing={1.5}>
+              {passes.map((x) => (
+                <Stack key={x.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <StatusPill word="Waiting approval" />
+                  <Typography variant="body2">Exit Pass {x.id} for <Plate>{x.plate}</Plate>: {3 - Object.values(x.approvals).filter(Boolean).length} of 3 approvals missing</Typography>
+                  <Button size="small" variant="outlined" component={RouterLink} to="/inland-gate">{tr('Open')}</Button>
+                  <Escalated since={x.approvals.shed?.at ?? x.validDay} rule={rules.approvals.find((a) => a.act.startsWith(x.approvals.aro ? 'Exit Pass' : 'Load lock'))} />
+                </Stack>
+              ))}
+              {changes.map((tc) => (
+                <Stack key={tc.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <StatusPill word="Waiting approval" />
+                  <Typography variant="body2">Truck change {tc.from} to {tc.to} on {tc.pass}: shed in-charge and Customs ARO approve</Typography>
+                  <Escalated since={tc.at} rule={rules.approvals.find((a) => a.act.startsWith('Truck change'))} />
+                </Stack>
+              ))}
+              {flags.map((v) => (
+                <Stack key={v.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <StatusPill word="Weight over tolerance" />
+                  <Typography variant="body2"><Plate>{v.plate}</Plate>{tr(': flagged to BLPA and Customs officials, no inspection outcome yet')}</Typography>
+                </Stack>
+              ))}
+              {late.map((v) => (
+                <Stack key={v.id} direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <StatusPill word="Manifest not yet available" />
+                  <Typography variant="body2"><Plate>{v.plate}</Plate>: admitted {formatDateTime(v.gateIn.at)}, manifest {v.carPassManifest} not matched (EXC-04). Owner: posting officer.</Typography>
+                </Stack>
+              ))}
+            </Stack>
+          </Card>
+        )}
+        <Reconciliation />
+        <Alerts />
+        {decided.length > 0 && (
+          <Card sx={{ p: 3 }}>
+            <SectionTitle>{tr('Decided corrections')}</SectionTitle>
             <Stack spacing={2}>{decided.map((c) => <CorrectionItem key={c.id} c={c} onDone={setMsg} />)}</Stack>
           </Card>
         )}
+        {visible.length === 0 && (
+          <EmptyState
+            title={tr(filtering ? 'Nothing matches these filters' : 'Nothing here')}
+            description={tr(filtering ? 'Clear the search or a filter to see more.' : 'New items appear here as soon as they need you.')}
+          />
+        )}
       </Stack>
+      <AlertsYouFollow open={following} onClose={() => setFollowing(false)} />
       <Confirmation text={msg} onClose={() => setMsg('')} />
-    </>
+    </PickContext.Provider>
   );
 }

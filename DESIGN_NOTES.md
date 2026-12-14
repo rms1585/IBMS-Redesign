@@ -199,6 +199,13 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Billing:** totals are computed from the bill lines (don't copy the spec's inconsistent sample total). Bank fallback
   payments stay pending until a *different* officer confirms them; the recorder's own Confirm button is disabled.
 - **Inbox:** you can't approve your own request ("Your request" label instead of buttons). Approve/Reject require a reason.
+  - **Layout (2026-12-14):** the four tabs became one filter card: search, Type, Raised by, Waited and Sort, an
+    "N items · M overdue" line, and count chips (All, Needs my approval, Needs attention, Alert, Reconciliation,
+    Decided). The sections keep their full-width cards; empty sections hide, and one empty state shows when nothing
+    is left. All filters read one item list in `Inbox.jsx` (`useInboxItems`), so counts and cards always agree.
+    "Overdue" comes only from Port setup approval limits and back-entry deadlines; nothing else is ever overdue.
+    The override request form shows under "Needs my approval" only. "Alerts you follow" moved to a dialog
+    opened from the header. A list-and-detail layout (like the reference screenshot) was offered and deferred.
 - **Posting:** bays that break an active (symmetric) separation rule or zone category are marked "not allowed".
 - **Warehouse layout:** remove/shrink/re-grid is refused while a zone holds cargo, with the reason shown.
 - **Roles (demo switcher):** the profile menu in the top right has a *Role* section (Super-Admin, Admin, BLPA
