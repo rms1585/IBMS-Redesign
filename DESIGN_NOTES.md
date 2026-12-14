@@ -199,13 +199,17 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Billing:** totals are computed from the bill lines (don't copy the spec's inconsistent sample total). Bank fallback
   payments stay pending until a *different* officer confirms them; the recorder's own Confirm button is disabled.
 - **Inbox:** you can't approve your own request ("Your request" label instead of buttons). Approve/Reject require a reason.
-  - **Layout (2026-12-14):** the four tabs became one filter card: search, Type, Raised by, Waited and Sort, an
-    "N items · M overdue" line, and count chips (All, Needs my approval, Needs attention, Alert, Reconciliation,
-    Decided). The sections keep their full-width cards; empty sections hide, and one empty state shows when nothing
-    is left. All filters read one item list in `Inbox.jsx` (`useInboxItems`), so counts and cards always agree.
-    "Overdue" comes only from Port setup approval limits and back-entry deadlines; nothing else is ever overdue.
-    The override request form shows under "Needs my approval" only. "Alerts you follow" moved to a dialog
-    opened from the header. A list-and-detail layout (like the reference screenshot) was offered and deferred.
+  - **Layout (2026-12-14, matches the reference screenshot):** one filter card (search, Type, Raised by, Waited,
+    Sort, "N items · M overdue", count chips All / Needs my approval / Needs attention / Alert / Reconciliation /
+    Decided), then a list of item cards on the left and the chosen item on the right. A card shows an icon, title,
+    reference · party, a one-line summary, its chip and how long it has waited; the left bar is the chip's colour
+    (grey once decided or read) and the selected card has a green outline. The detail panel shows owner and
+    deadline, a table of the record's values, "What happened" from the event log, then the item's buttons (the
+    same decision rules as before). On a phone the list fills the screen and an item opens with "Back to the list".
+  - Every item comes from one adapter, `useInboxItems` in `Inbox.jsx`, so list, filters, counts and detail agree.
+    Owners are the named people of the role that decides. A deadline and "overdue" come only from Port setup
+    approval limits and back-entry due times; other items show how long they have waited but are never overdue.
+  - "Request override" and "Alerts you follow" are header buttons that open dialogs.
 - **Posting:** bays that break an active (symmetric) separation rule or zone category are marked "not allowed".
 - **Warehouse layout:** remove/shrink/re-grid is refused while a zone holds cargo, with the reason shown.
 - **Roles (demo switcher):** the profile menu in the top right has a *Role* section (Super-Admin, Admin, BLPA

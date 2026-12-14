@@ -66,3 +66,12 @@ export const searchKey = (s) => String(s ?? '').replace(/[\s\-/.]/g, '').toUpper
 
 // The Bill of Entry in its four parts: type, office, registration number, date.
 export const formatBoe = (boe) => (boe ? `${boe.type} ${boe.office} ${boe.reg} ${boe.date}` : '–');
+
+// How long something has waited: "17 d 10 h", "3 h 5 min" or "12 min".
+export function formatWaited(fromIso, toIso = new Date().toISOString()) {
+  const mins = Math.max(0, Math.round((new Date(toIso) - new Date(fromIso)) / 60000));
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  if (days) return `${days} d ${hours} h`;
+  return hours ? `${hours} h ${mins % 60} min` : `${mins} min`;
+}
