@@ -14,6 +14,13 @@ const cardShadow = (mode) =>
     ? `0 0 2px 0 ${alpha(grey[500], 0.2)}, 0 12px 24px -4px ${alpha(grey[500], 0.12)}`
     : `0 0 2px 0 ${alpha('#000', 0.2)}, 0 12px 24px -4px ${alpha('#000', 0.12)}`;
 
+// Dropdowns and pop-up menus (product owner, 2026-12-15: the old shadow blended into the page). A hairline ring gives
+// the edge, a tight shadow lifts it, and a wider soft one sets it off the cards below.
+const dropdownShadow = (mode) => {
+  const c = mode === 'light' ? grey[600] : '#000';
+  return `0 0 0 1px ${alpha(c, mode === 'light' ? 0.12 : 0.4)}, 0 4px 8px -2px ${alpha(c, 0.2)}, 0 16px 32px -4px ${alpha(c, 0.28)}`;
+};
+
 const dialogShadow = (mode) => `-40px 40px 80px -8px ${alpha(mode === 'light' ? grey[500] : '#000', 0.24)}`;
 
 export function createAppTheme(mode = 'light') {
@@ -248,8 +255,11 @@ export function createAppTheme(mode = 'light') {
       },
       MuiListItemButton: { styleOverrides: { root: { borderRadius: 8 } } },
       MuiMenu: {
-        styleOverrides: { paper: { borderRadius: 10, padding: 4, boxShadow: dialogShadow(mode) } },
+        styleOverrides: { paper: { borderRadius: 10, padding: 4, boxShadow: dropdownShadow(mode) } },
       },
+      // Select menus, autocomplete lists and other pop-overs use the same shadow as the menus.
+      MuiPopover: { styleOverrides: { paper: { boxShadow: dropdownShadow(mode) } } },
+      MuiAutocomplete: { styleOverrides: { paper: { boxShadow: dropdownShadow(mode) } } },
       MuiMenuItem: { styleOverrides: { root: { borderRadius: 6, fontSize: 14, padding: '6px 8px' } } },
       MuiBackdrop: {
         styleOverrides: { root: { backgroundColor: alpha(grey[900], 0.6), '&.MuiBackdrop-invisible': { backgroundColor: 'transparent' } } },

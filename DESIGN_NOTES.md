@@ -1005,3 +1005,9 @@ does not read as an error; and **the reference's "The journey" strip is left out
   and easy to click; the first and last pills stop at the track's edge. Arrow keys move between tabs.
 - The tab bar is sticky at the top of the left card: the trucks scroll under it, it never scrolls away.
 - Built once as `SegmentedTabs` in `src/demo/ui.jsx`, for reuse.
+
+## Dropdown shadow (2026-12-15, branch `dashboard-tv`)
+
+- Every dropdown and pop-up menu (menus, select lists, autocomplete lists, pop-overs) uses one stronger shadow, set
+  once in the theme (`dropdownShadow` in `src/theme/index.js`): a faint 1px ring for the edge, a tight shadow and a
+  wider soft one below. The old one (the dialog shadow, thrown down-left) blended into the cards behind.
