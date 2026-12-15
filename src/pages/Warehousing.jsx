@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -584,10 +584,10 @@ export default function Warehousing() {
         </>
       ) : (
         <>
-          <ToggleButtonGroup exclusive size="small" value={page} onChange={(_, v) => v && setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} sx={{ mt: -2, mb: 3 }}>
-            <ToggleButton value="manage">{t('Warehouse management')}</ToggleButton>
-            <ToggleButton value="history">{t('Warehouse history')}</ToggleButton>
-          </ToggleButtonGroup>
+          <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+            <Tab value="manage" label={t('Warehouse management')} />
+            <Tab value="history" label={t('Warehouse history')} />
+          </Tabs>
           {page === 'manage' ? <WarehouseBench onDone={setMsg} scanCount={scanCount} /> : <WarehouseHistory />}
         </>
       )}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { LocalShippingRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
@@ -394,10 +394,10 @@ export default function Transshipment() {
   return (
     <>
       <PageHeader title={t('Transshipment')} />
-      <ToggleButtonGroup exclusive size="small" value={page} onChange={(_, v) => v && setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Transshipment')} sx={{ mt: -2, mb: 3 }}>
-        <ToggleButton value="manage">{t('Transshipment management')}</ToggleButton>
-        <ToggleButton value="history">{t('Transshipment history')}</ToggleButton>
-      </ToggleButtonGroup>
+      <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Transshipment')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        <Tab value="manage" label={t('Transshipment management')} />
+        <Tab value="history" label={t('Transshipment history')} />
+      </Tabs>
       {page === 'manage' ? <TransshipBench onDone={setMsg} /> : <TransshipHistory />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>

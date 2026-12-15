@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import VehicleTerminal from './VehicleTerminal';
@@ -343,10 +343,10 @@ export default function Posting() {
   return (
     <>
       <PageHeader title={t('Posting and holding area')} />
-      <ToggleButtonGroup exclusive size="small" value={tab} onChange={(_, v) => v && setParams(v === 'assign' ? {} : { tab: v })} aria-label={t('Posting and holding area')} sx={{ mt: -2, mb: 3 }}>
-        <ToggleButton value="assign">{t('Assign posting')}</ToggleButton>
-        <ToggleButton value="holding">{t('Holding area')}</ToggleButton>
-      </ToggleButtonGroup>
+      <Tabs value={tab} onChange={(_, v) => setParams(v === 'assign' ? {} : { tab: v })} aria-label={t('Posting and holding area')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        <Tab value="assign" label={t('Assign posting')} />
+        <Tab value="holding" label={t('Holding area')} />
+      </Tabs>
       <PostingBench key={tab} tab={tab} onDone={setMsg} />
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>

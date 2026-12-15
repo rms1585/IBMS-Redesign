@@ -904,3 +904,6 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - Every tab bar has a subtle hairline (`divider`) under its full width, and the selected tab's indicator is green
   (`primary.main`). Both are set once in the theme (`MuiTabs`), so every page's tabs match. The wall display's
   tabs use the same green.
+- First-level page switchers are tabs, not segmented buttons (2026-12-15): Posting and holding area (Assign posting /
+  Holding area), Warehousing (management / history) and Transshipment (management / history). Segmented buttons stay
+  only for second-level choices inside a card (e.g. "Approval needed / Waiting for unloading").
