@@ -986,3 +986,7 @@ does not read as an error; and **the reference's "The journey" strip is left out
   truck's record and in the audit log). Before this, a rejected truck dropped out of every queue.
 - The tab is kept in the address (`?tab=proposed`, `?tab=holding`). The action foot stays on every truck, greyed
   while the shed has not answered, so the layout does not move between trucks.
+- **Search and Arrival** (2026-12-15): above the two cards, on every tab, a search (plate, manifest, C&F agency or
+  goods) and an "Arrival" dropdown: First in (default, oldest arrival at the port first) or Last in. Both stay set
+  while switching tabs. A truck sent back down the queue stays behind the others in either order. The holding place
+  number on a held truck does not change with the filter.

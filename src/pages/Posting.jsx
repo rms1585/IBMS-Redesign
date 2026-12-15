@@ -4,11 +4,11 @@ import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import { AssignPostingIcon, HoldingAreaIcon, ProposedIcon } from '../components/icons';
 import VehicleTerminal from './VehicleTerminal';
-import { PageHeader } from '../components/common';
+import { PageHeader, SearchField } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
-import { billableTonnes, formatDateTime, formatDuration, formatKg } from '../demo/format';
+import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
 import { ActionFoot, Bench, Confirmation, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
@@ -42,6 +42,17 @@ const isWaiting = (v) => v.stage === 'Weighed' && !v.posting && !v.holding;
 const isHeld = (v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited';
 // Proposed to the sheds: the shed has not answered yet, or it rejected the posting and the truck needs a new one.
 const isProposed = (v) => v.posting && v.posting.accepted !== true && v.stage !== 'Exited';
+
+// Search and Arrival above the cards (product owner, 2026-12-15), the same on every tab. Arrival is when the truck
+// came into the port; First in keeps the queue's fair order, Last in shows the newest first.
+const ARRIVALS = ['First in', 'Last in'];
+const arrivedAt = (v) => v.gateIn?.at ?? v.weigh?.at ?? '';
+function useArrange(p, { q, arrival }) {
+  const k = searchKey(q);
+  return (list) => list
+    .filter((v) => !k || searchKey(`${v.plate} ${v.manifests.join(' ')} ${v.carPassManifest ?? ''} ${agencyName(v.enteredBy)} ${p.linesOfVisit(v).map((l) => l.goods).join(' ')}`).includes(k))
+    .sort((a, b) => (arrival === 'Last in' ? arrivedAt(b).localeCompare(arrivedAt(a)) : arrivedAt(a).localeCompare(arrivedAt(b))));
+}
 
 // Per-line places (product owner, 2026-12-01): a truck's lines can go to one place or each to its own place (fabric
 // in one shed, cast iron in a yard). Each line starts on the place suggested for its category; the officer can change
@@ -133,17 +144,19 @@ const TILE_GRID = { display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, m
 
 // One bench for both tabs (product owner, 2026-12-01). Assign posting: trucks waiting for a place; Place in holding area
 // asks why. Holding area: trucks in holding, why each is held, and a posting proposed straight from there.
-function PostingBench({ tab, onDone }) {
+function PostingBench({ tab, view, onDone }) {
   const p = usePort();
+  const arrange = useArrange(p, view);
   const space = useFreeSpace();
   const holdingTab = tab === 'holding';
   // A truck sent back down the queue goes behind the others until it is called again (M2 B4).
   const [sentBack] = useStoredState('postingSentBack', NO_MAP);
   const [overrides] = useStoredState('postingOverrides', NO_MAP);
   const [rules] = usePortRules();
-  const waiting = p.state.visits.filter(isWaiting)
+  // A truck sent back goes behind the others whichever arrival order is chosen.
+  const waiting = arrange(p.state.visits.filter(isWaiting))
     .sort((a, b) => (sentBack[a.id] ?? '').localeCompare(sentBack[b.id] ?? ''));
-  const holding = p.state.visits.filter(isHeld);
+  const holding = arrange(p.state.visits.filter(isHeld));
   const queue = holdingTab ? holding : waiting;
   const [selBy, setSelBy] = useState({});
   const sel = selBy[tab];
@@ -228,7 +241,7 @@ function PostingBench({ tab, onDone }) {
             items={queue}
             selected={v?.id}
             onSelect={(id) => { setSelBy((m) => ({ ...m, [tab]: id })); reset(); }}
-            empty={holdingTab ? tr('The holding area is empty.') : tr('No weighed truck is waiting for a posting.')}
+            empty={view.q ? tr('No truck matches the search.') : holdingTab ? tr('The holding area is empty.') : tr('No weighed truck is waiting for a posting.')}
             render={(x) => (
               <>
                 <Plate>{x.plate}</Plate>
@@ -250,7 +263,7 @@ function PostingBench({ tab, onDone }) {
             {holdingTab ? (
               <>
                 <Box sx={TILE_GRID}>
-                  <Tile label="Holding place" value={`${holding.indexOf(v) + 1} ${tr('of')} ${rules.holdingPlaces}`} />
+                  <Tile label="Holding place" value={`${p.state.visits.filter(isHeld).indexOf(v) + 1} ${tr('of')} ${rules.holdingPlaces}`} />
                   <Tile label="In holding for" value={formatDuration(held?.since ?? v.weigh?.at ?? v.gateIn?.at)} />
                   <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
                 </Box>
@@ -339,11 +352,11 @@ function PostingBench({ tab, onDone }) {
   );
 }
 
-// Proposed to the sheds (product owner, 2026-12-15): postings waiting for the shed's answer, oldest first, and any
+// Proposed to the sheds (product owner, 2026-12-15): postings waiting for the shed's answer, and any
 // the shed rejected. A rejected truck goes back to Assign posting with "Post again"; nothing else is done here.
-function ProposedBench({ onDone }) {
+function ProposedBench({ view, onDone }) {
   const p = usePort();
-  const proposed = p.state.visits.filter(isProposed).sort((a, b) => (a.posting.at ?? '').localeCompare(b.posting.at ?? ''));
+  const proposed = useArrange(p, view)(p.state.visits.filter(isProposed));
   const [sel, setSel] = useState(null);
   const v = proposed.find((x) => x.id === sel) ?? proposed[0];
   const rejected = v?.posting.accepted === false;
@@ -364,7 +377,7 @@ function ProposedBench({ onDone }) {
           items={proposed}
           selected={v?.id}
           onSelect={setSel}
-          empty={tr('No posting is waiting for a shed.')}
+          empty={view.q ? tr('No truck matches the search.') : tr('No posting is waiting for a shed.')}
           render={(x) => (
             <>
               <Plate>{x.plate}</Plate>
@@ -426,6 +439,9 @@ export default function Posting() {
   const [params, setParams] = useSearchParams();
   const [msg, setMsg] = useState('');
   if (params.get('view') === 'terminal') return <><PageHeader title={t('Posting and holding area')} /><VehicleTerminal /></>;
+  const [q, setQ] = useState('');
+  const [arrival, setArrival] = useState(ARRIVALS[0]);
+  const view = { q, arrival };
   const tab = ['holding', 'proposed'].includes(params.get('tab')) ? params.get('tab') : 'assign';
   return (
     <>
@@ -435,7 +451,13 @@ export default function Posting() {
         <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={t('Proposed to the sheds')} />
         <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={t('Holding area')} />
       </Tabs>
-      {tab === 'proposed' ? <ProposedBench onDone={setMsg} /> : <PostingBench key={tab} tab={tab} onDone={setMsg} />}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+        <SearchField value={q} onChange={setQ} placeholder="Plate, manifest, agency or goods" sx={{ flex: { sm: '0 1 360px' } }} />
+        <TextField select size="small" label={t('Arrival')} value={arrival} onChange={(e) => setArrival(e.target.value)} sx={{ minWidth: 160 }}>
+          {ARRIVALS.map((a) => <MenuItem key={a} value={a}>{t(a)}</MenuItem>)}
+        </TextField>
+      </Stack>
+      {tab === 'proposed' ? <ProposedBench view={view} onDone={setMsg} /> : <PostingBench key={tab} tab={tab} view={view} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );
