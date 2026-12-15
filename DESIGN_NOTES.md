@@ -1061,7 +1061,7 @@ does not read as an error; and **the reference's "The journey" strip is left out
 
 ## Read vs decide (2026-12-15, branch `dashboard-tv`)
 
-- Read-only information sits on a flat light-grey surface (`infoSurface` in `src/demo/ui.jsx`: grey 100, no border,
+- Read-only information sits on a flat light-grey surface (`infoSurface` in `src/demo/ui.jsx`: 6% grey tint, lighter than grey 100, no border,
   no hover): the Space needed / Weighed / Packages tiles, "Where each line goes" cards, Bangladeshi truck cards on
   the approve tab, held-truck reasons, proposed lines and the approval summaries.
 - Anything acted on stays white with a border: choice blocks, Warehousing's "To unload" line cards (they open the

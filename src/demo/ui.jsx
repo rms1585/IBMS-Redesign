@@ -45,10 +45,11 @@ export function DateTimeField({ label, disabled, slotProps, sx, ...rest }) {
 // Equipment picked from a dropdown; each choice sits inside the field as a chip with a cross (product owner, 2026-12-03).
 // The menu closes after each pick so the new chip shows; the cross takes a choice out without opening the menu.
 // Read vs decide (product owner, 2026-12-15): information that is only there to read sits on a flat light-grey
-// surface with no border and no hover, like a printed label. Anything the officer acts on stays white with a border,
+// surface (a 6% grey tint) with no border and no hover, like a printed label. Anything the officer acts on stays white with a border,
 // so the two never look alike. Use `infoSurface` in sx for read-only tiles and cards.
 export const infoSurface = {
-  bgcolor: (th) => (th.palette.mode === 'light' ? th.palette.grey[100] : alpha(th.palette.grey[500], 0.12)),
+  // Between grey 50 (too close to white to see) and grey 100 (product owner, 2026-12-15: lighter than 100).
+  bgcolor: (th) => alpha(th.palette.grey[500], th.palette.mode === 'light' ? 0.06 : 0.12),
   borderRadius: 1.5,
 };
 
