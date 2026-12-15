@@ -4,6 +4,15 @@ import { useTheme } from '@mui/material/styles';
 import { SearchField, EmptyState } from './common';
 import { RowCards } from '../demo/ui';
 import { tr } from '../i18n/LanguageContext';
+import { SortHeadCell, useTableSort } from './tableSort';
+
+// A raw text or number field sorts better than its rendered form (an ISO date, an amount); anything else (a flag, a
+// list) sorts by what the cell shows.
+const cellValue = (column, row) => {
+  const raw = row[column.key];
+  if (typeof raw === 'string' || typeof raw === 'number') return raw;
+  return column.render ? column.render(row) : '';
+};
 
 // Administration register: search + table; on a phone the rows become cards, so nothing scrolls sideways.
 // Administration register columns: `columns` = [{ key, label, render?, align?, width? }].
@@ -14,7 +23,8 @@ export default function DataTable({ rows, columns, searchKeys = [], searchPlaceh
   const filtered = q
     ? rows.filter((r) => searchKeys.some((k) => String(r[k] ?? '').toLowerCase().includes(q.toLowerCase())))
     : rows;
-  const paged = filtered.slice(page * rpp, page * rpp + rpp);
+  const sorting = useTableSort(filtered, columns, cellValue);
+  const paged = sorting.rows.slice(page * rpp, page * rpp + rpp);
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const asCards = columns.map((c) => ({ label: typeof c.label === 'string' ? c.label : '', render: c.render ?? ((r) => r[c.key]) }));
@@ -36,9 +46,9 @@ export default function DataTable({ rows, columns, searchKeys = [], searchPlaceh
             <TableHead>
               <TableRow>
                 {columns.map((c, i) => (
-                  <TableCell key={c.key} align={c.align} sx={{ width: c.width, whiteSpace: 'nowrap', ...(i === 0 && { pl: 3 }), ...(i === columns.length - 1 && { pr: 3 }) }}>
+                  <SortHeadCell key={c.key} sort={sorting.headProps(c)} align={c.align} sx={{ width: c.width, whiteSpace: 'nowrap', ...(i === 0 && { pl: 3 }), ...(i === columns.length - 1 && { pr: 3 }) }}>
                     {tr(c.label)}
-                  </TableCell>
+                  </SortHeadCell>
                 ))}
               </TableRow>
             </TableHead>

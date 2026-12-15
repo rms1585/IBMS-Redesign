@@ -18,6 +18,10 @@ const NO_SETTINGS = {};
 const DEFAULT_MODULES = { warehousing: true, outsideYard: false, rail: true, busTerminal: true, truckScanner: false, exportStorage: false };
 import { AddRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, LockOutlinedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
+import { SortHeadCell, useTableSort } from '../components/tableSort';
+
+const RESOURCE_COLUMNS = ['Name', 'Type', 'Details', 'Status'].map((label, index) => ({ label, index }));
+const resourceValue = (column, row) => row[column.index];
 
 const steps = [
   { key: 'port', title: 'The port', desc: 'Name and Customs station' },
@@ -123,6 +127,7 @@ function StepResources({ port, modules }) {
     ...(modules.rail ? [['Benapole siding', 'Rail siding', '2 lines', 'Live']] : []),
     ...(added[port.code] ?? []).map((r) => [r.name, r.type, r.detail, 'Setting up']),
   ];
+  const sorting = useTableSort(resources, RESOURCE_COLUMNS, resourceValue);
   return (
     <>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
@@ -131,9 +136,9 @@ function StepResources({ port, modules }) {
       </Stack>
       <Card variant="outlined" sx={{ boxShadow: 'none' }}>
         <Table size="small">
-          <TableHead><TableRow><TableCell sx={{ pl: 2 }}>{tr("Name")}</TableCell><TableCell>{tr("Type")}</TableCell><TableCell>{tr("Details")}</TableCell><TableCell>{tr("Status")}</TableCell><TableCell sx={{ pr: 2 }} /></TableRow></TableHead>
+          <TableHead><TableRow>{RESOURCE_COLUMNS.map((c, i) => <SortHeadCell key={c.label} sort={sorting.headProps(c)} sx={i === 0 ? { pl: 2 } : undefined}>{tr(c.label)}</SortHeadCell>)}<TableCell sx={{ pr: 2 }} /></TableRow></TableHead>
           <TableBody>
-            {resources.map(([n, t, d, s]) => (
+            {sorting.rows.map(([n, t, d, s]) => (
               <TableRow key={n} hover>
                 <TableCell sx={{ pl: 2, fontWeight: 600 }}>{n}</TableCell>
                 <TableCell>{t}</TableCell>

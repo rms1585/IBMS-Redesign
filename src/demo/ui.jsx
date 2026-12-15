@@ -7,6 +7,7 @@ import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
 import DeckCamera from './DeckCamera';
+import { SortHeadCell, useTableSort } from '../components/tableSort';
 
 // A clock at the end of a time field, so it reads as a time before anything is typed (product owner, 2026-12-03).
 export function ClockAdornment() {
@@ -628,12 +629,16 @@ const noWrap = (column) => column.nowrap ?? column.align === 'right';
 
 // `scroll`: keep every column and let the table scroll sideways; each column's `minWidth` keeps its text to about two
 // lines, and headers stay on one line (product owner, 2026-12-01).
+// Columns render JSX; the sort reads the cell's text (see tableSort).
+const renderCell = (column, row) => column.render(row);
+
 export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'Nothing here yet.', scroll = false }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const narrow = useMediaQuery(theme.breakpoints.down('lg'));
   const t = useT();
   const visible = scroll ? columns : columns.filter((c) => !(narrow && c.priority === 'low'));
+  const sorting = useTableSort(rows, columns, renderCell);
   if (!rows.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>{empty}</Typography>;
   if (phone && !scroll) return <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} />;
   return (
@@ -641,12 +646,12 @@ export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'No
     <Table size="small" sx={{ tableLayout: 'auto', ...(scroll && { minWidth: 'max-content', '& th': { whiteSpace: 'nowrap' } }), '& .MuiTableCell-root': { py: 2 }, '& .MuiTableCell-root:first-of-type': { pl: 3 }, '& .MuiTableCell-root:last-of-type': { pr: 3 } }}>
       <TableHead>
         <TableRow>
-          {visible.map((c) => <TableCell key={c.label} align={c.align} sx={c.minWidth ? { minWidth: c.minWidth } : undefined}>{t(c.label)}</TableCell>)}
+          {visible.map((c) => <SortHeadCell key={c.label} sort={sorting.headProps(c)} align={c.align} sx={c.minWidth ? { minWidth: c.minWidth } : undefined}>{t(c.label)}</SortHeadCell>)}
           {onRowClick && <TableCell sx={{ width: 40 }}><Box component="span" sx={visuallyHidden}>Open</Box></TableCell>}
         </TableRow>
       </TableHead>
       <TableBody>
-        {rows.map((r, i) => (
+        {sorting.rows.map((r, i) => (
           <TableRow key={rowKey(r, i)} hover={Boolean(onRowClick)} {...openable(onRowClick, r)} sx={{ cursor: onRowClick ? 'pointer' : 'default', '&:focus-visible': focusRing }}>
             {visible.map((c) => <TableCell key={c.label} align={c.align} sx={{ ...(noWrap(c) && { whiteSpace: 'nowrap' }), ...(c.minWidth && { minWidth: c.minWidth }) }}>{c.render(r)}</TableCell>)}
             {onRowClick && <TableCell align="right"><ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary', verticalAlign: 'middle' }} aria-hidden /></TableCell>}

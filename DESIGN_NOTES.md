@@ -1101,3 +1101,19 @@ everything, because the slot choice sits inside the line cards.
 
 Posting keeps its facts open: space needed, weight and packages are what the place choice depends on, and the
 holding tab's "Why it is held" is the reason for the decision.
+
+## Sortable table headers (2026-12-15)
+
+Every table column with a header sorts. Click once for ascending, twice for descending, a third time to go back to
+the order the screen chose. Icons: a grey up-and-down arrow when the column is not sorted; A→Z / Z→A for words;
+1→9 / 9→1 for numbers, amounts, dates and durations. The active icon and header are green and dark. The header is a
+button with a focus ring, and `aria-sort` tells screen readers the order.
+
+Built once in `src/components/tableSort.jsx` (`useTableSort`, `SortHeadCell`) and used by `ResponsiveTable`,
+`DataTable`, Port setup's resources and the equipment upload preview. The value is read from the cell's text, so
+"৳1,200", "6,230 kg", "2026-12-14 16:07", "Today 13:44" and "2 h 51 min" sort as values; a column can pass
+`sortValue(row)` or `sortable: false`. Empty cells ("–") always go last. Columns without a header (row actions) and
+tables with one row do not sort.
+
+Not sortable on purpose: the passenger fee receipt (ends in a grand total) and the storage-rule CSV column guide
+(a fixed reading order). On a phone, tables turn into cards with no header, so they keep the screen's order.

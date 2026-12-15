@@ -7,6 +7,10 @@ import DataTable from '../components/DataTable';
 import Label from '../components/Label';
 import { AddRoundedIcon, UploadFileRoundedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
+import { SortHeadCell, useTableSort } from '../components/tableSort';
+
+const UPLOAD_COLUMNS = [{ label: 'Code', key: 'code' }, { label: 'Name', key: 'name' }, { label: 'Charged', key: 'unit' }, { label: 'Check', key: 'problem' }];
+const uploadValue = (column, row) => (column.key === 'problem' ? row.problem || 'Ready' : row[column.key]);
 
 // M2 M-08: equipment and labour are kept as categories with how each is charged; rates live on the tariff
 // order, never here. A machine category can be marked unavailable or available again with a reason. M-19: IBMS
@@ -79,15 +83,16 @@ function UploadPanel({ kind, taken, onClose, onImport }) {
     return { code: code.toUpperCase(), name, unit, count, base, problem };
   });
   const good = rows.filter((r) => !r.problem);
+  const sorting = useTableSort(rows, UPLOAD_COLUMNS, uploadValue);
   return (
     <Card variant="outlined" sx={{ p: 3, mb: 3, boxShadow: 'none' }}>
       <Typography variant="h6" component="h2" sx={{ mb: 0.5 }}>{tr(kind === 'equipment' ? 'Upload equipment categories' : 'Upload labour categories')}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr('Paste rows from the BLPA list, or the contents of a .csv file. Each row is checked before anything is saved.')}</Typography>
       <TextField fullWidth multiline minRows={4} label={tr('Rows')} value={text} onChange={(e) => setText(e.target.value)} sx={{ mb: 2, '& textarea': { fontFamily: 'monospace' } }} />
       <Table size="small" sx={{ mb: 2 }}>
-        <TableHead><TableRow><TableCell>{tr('Code')}</TableCell><TableCell>{tr('Name')}</TableCell><TableCell>{tr('Charged')}</TableCell><TableCell>{tr('Check')}</TableCell></TableRow></TableHead>
+        <TableHead><TableRow>{UPLOAD_COLUMNS.map((c) => <SortHeadCell key={c.key} sort={sorting.headProps(c)}>{tr(c.label)}</SortHeadCell>)}</TableRow></TableHead>
         <TableBody>
-          {rows.map((r, i) => (
+          {sorting.rows.map((r, i) => (
             <TableRow key={i}>
               <TableCell>{r.code || '–'}</TableCell>
               <TableCell>{r.name || '–'}</TableCell>

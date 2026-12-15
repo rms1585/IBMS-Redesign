@@ -9,6 +9,7 @@ import {
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
+  ArrowUpDownIcon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -120,3 +121,10 @@ export const AssignPostingIcon = createIcon(ClipboardListIcon, 'AssignPostingIco
 export const ProposedIcon = createIcon(SentIcon, 'ProposedIcon');
 export const HoldingAreaIcon = createIcon(SquareParkingIcon, 'HoldingAreaIcon');
 export const FilterListRoundedIcon = createIcon(FilterIcon, 'FilterListRoundedIcon');
+
+// Table header sorting (product owner, 2026-12-15).
+export const SortUnsortedIcon = createIcon(ArrowUpDownIcon, 'SortUnsortedIcon');
+export const SortAZIcon = createIcon(SortingAZ01Icon, 'SortAZIcon');
+export const SortZAIcon = createIcon(SortingZA01Icon, 'SortZAIcon');
+export const Sort19Icon = createIcon(SortingOneNineIcon, 'Sort19Icon');
+export const Sort91Icon = createIcon(SortingNineOneIcon, 'Sort91Icon');
