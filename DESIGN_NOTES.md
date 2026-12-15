@@ -1147,3 +1147,9 @@ icon (same 40px bordered button) and opens a "Show" menu listing the three views
 current one. A line under the search row names the view and its count ("Approval needed · 11"), so the list never
 reads as everything. Built as `QueueViewMenu` and `QueueViewCaption` in `src/demo/ui.jsx`. Transshipment does the same for its two
 views (Approval needed, Waiting for unloading).
+
+## Choice blocks: equal height, "Unavailable" tag (2026-12-15)
+
+Every block in a set of choice blocks is the same height, across rows (`gridAutoRows: 1fr`), in Posting,
+Warehousing and Transshipment. A machine that cannot be used shows a red "Unavailable" tag beside its name and is
+greyed out; the repair reason is no longer shown on the block (it stays on the Equipment page).

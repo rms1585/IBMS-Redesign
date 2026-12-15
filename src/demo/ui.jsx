@@ -141,7 +141,8 @@ export function InfoReveal({ head, children, showLabel = 'Show info', hideLabel 
 }
 
 // Choice blocks (product owner, 2026-12-15): every option is visible as a block and one tap picks it, in place of a
-// dropdown. Single choice uses radio buttons, several choices use checkboxes. A block shows a title (with an optional
+// dropdown. Single choice uses radio buttons, several choices use checkboxes. Every block in a set is the same height,
+// row after row (2026-12-15). A block shows a title (with an optional
 // tag), a grey detail line and an optional red warning. The chosen block has a green border with an inset ring (so
 // choosing never shifts the layout) and a light green fill. Blocks wrap in a grid, one column on a phone.
 export function ChoiceBlocks({ label, ariaLabel, required = false, helper, options, value, onChange, multiple = false, minWidth = 220, sx }) {
@@ -156,7 +157,7 @@ export function ChoiceBlocks({ label, ariaLabel, required = false, helper, optio
           {t(label)}{required && <Box component="span" sx={{ color: 'error.main' }}> *</Box>}
         </Typography>
       )}
-      <Box role={multiple ? 'group' : 'radiogroup'} aria-label={ariaLabel ?? (label ? t(label) : undefined)} sx={{ display: 'grid', gap: 1, gridTemplateColumns: `repeat(auto-fill, minmax(min(${minWidth}px, 100%), 1fr))` }}>
+      <Box role={multiple ? 'group' : 'radiogroup'} aria-label={ariaLabel ?? (label ? t(label) : undefined)} sx={{ display: 'grid', gap: 1, gridTemplateColumns: `repeat(auto-fill, minmax(min(${minWidth}px, 100%), 1fr))`, gridAutoRows: '1fr' }}>
         {options.map((o) => {
           const on = chosen(o.value);
           const Control = multiple ? Checkbox : Radio;
@@ -200,7 +201,7 @@ export function EquipmentField({ machines, value, onChange, label = 'Equipment n
       value={value}
       onChange={onChange}
       minWidth={180}
-      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, warning: m.available ? undefined : `${t('Unavailable')}: ${m.reason}`, disabled: !m.available }))}
+      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, tag: m.available ? undefined : <Label color="error" sx={{ height: 20 }}>{t('Unavailable')}</Label>, disabled: !m.available }))}
     />
   );
 }
