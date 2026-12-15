@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert, Card, Stack } from '@mui/material';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Alert, Card, Stack, Tab, Tabs } from '@mui/material';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader, SearchField } from '../components/common';
 import { usePort } from '../demo/PortStore';
 import { formatBoe, searchKey } from '../demo/format';
@@ -15,12 +15,20 @@ function ManifestList() {
   const navigate = useNavigate();
   const t = useT();
   const [q, setQ] = useState('');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') === 'open' ? 'open' : 'all';
   const k = searchKey(q);
-  const rows = p.state.manifests.filter((m) => !k || searchKey(m.id).includes(k) || searchKey(m.alias).includes(k) || p.state.visits.some((v) => v.manifests.includes(m.id) && searchKey(v.plate).includes(k)) || (m.trucks ?? []).some((t) => searchKey(t.plate).includes(k)) || p.state.boes.some((b) => b.manifest === m.id && searchKey(formatBoe(b)).includes(k)));
+  const isOpen = (m) => p.openReasons(m.id).length > 0;
+  const openCount = p.state.manifests.filter(isOpen).length;
+  const rows = p.state.manifests.filter((m) => (tab === 'all' || isOpen(m)) && (!k || searchKey(m.id).includes(k) || searchKey(m.alias).includes(k) || p.state.visits.some((v) => v.manifests.includes(m.id) && searchKey(v.plate).includes(k)) || (m.trucks ?? []).some((t) => searchKey(t.plate).includes(k)) || p.state.boes.some((b) => b.manifest === m.id && searchKey(formatBoe(b)).includes(k))));
   const lateVisits = p.state.visits.filter((v) => v.late && v.gateIn);
   return (
     <>
       <PageHeader title={t('Manifest tracking')} />
+      <Tabs value={tab} onChange={(_, v) => setParams(v === 'all' ? {} : { tab: v })} aria-label={t('Manifest tracking')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        <Tab value="all" label={t('All manifests')} />
+        <Tab value="open" label={`${t('Open records')} (${openCount})`} />
+      </Tabs>
       {lateVisits.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {lateVisits.map((v) => `${v.plate} was admitted with manifest ${v.carPassManifest} not yet available (EXC-04).`).join(' ')} Nothing on the visit is routed, posted or unloaded until the manifest is matched.
@@ -31,7 +39,7 @@ function ManifestList() {
         <ResponsiveTable
           rowKey={(m) => m.id}
           rows={rows}
-          empty="Nothing matches. Try the plate without spaces, or the manifest number."
+          empty={tab === 'open' && !k ? 'Every manifest is closed.' : 'Nothing matches. Try the plate without spaces, or the manifest number.'}
           onRowClick={(m) => navigate(`/manifests/${encodeURIComponent(m.id)}`)}
           columns={[
             { label: 'Manifest', render: (m) => <Stack direction="row" spacing={1} alignItems="center"><Id>{m.id}</Id>{m.source === 'Other' && <StatusPill word="Unmatched" />}</Stack> },

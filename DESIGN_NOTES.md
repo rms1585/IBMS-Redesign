@@ -968,3 +968,9 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - The icon comes from the entry's wording (`eventStage` in `src/pages/manifest/journey.js`), shared with the manifest
   timeline: corrections and overrides orange, holds and refused self-approvals red, Customs blue, money green.
   Anything not recognised gets a plain document icon. Filters, search, export and two-person decisions are unchanged.
+
+## Manifest tracking: All manifests and Open records tabs (2026-12-15, branch `dashboard-tv`)
+
+- The list has the standard first-level tabs: "All manifests" and "Open records (N)", where N counts manifests not
+  yet closed (anything that still stops closing: undelivered cargo, unpaid bills, no visit yet). The tab is kept in
+  the address (`?tab=open`); search works within the tab. Bangla labels added.

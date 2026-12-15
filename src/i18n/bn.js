@@ -13,6 +13,8 @@ const bn = {
   'C&F portal': 'সিঅ্যান্ডএফ পোর্টাল',
   'Importer portal': 'আমদানিকারক পোর্টাল',
   'Manifest tracking': 'ম্যানিফেস্ট ট্র্যাকিং',
+  'All manifests': 'সব ম্যানিফেস্ট',
+  'Open records': 'খোলা রেকর্ড',
   'Border gate': 'বর্ডার গেট',
   Weighbridge: 'ওজন স্কেল',
   Posting: 'পোস্টিং',
