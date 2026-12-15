@@ -282,7 +282,6 @@ export default function Passenger() {
       <PageHeader
         title={tr("Passenger and bus terminal")}
         links={[{ name: 'Operations' }, { name: 'Passenger' }]}
-        subtitle={tr("BLPA's passenger facility fee and bus terminal payments.")}
         action={(tab === 'fees' || tab === 'buses') && !dialog && <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setDialog(true)}>{tab === 'fees' ? 'Issue ticket' : 'Record bus arrival'}</Button>}
       />
       <Alert severity="info" sx={{ mb: 2 }}>IBMS records BLPA's own fee only and has no link to Immigration's system.</Alert>

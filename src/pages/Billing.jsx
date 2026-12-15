@@ -130,7 +130,7 @@ export default function Billing() {
   const [msg, setMsg] = useState('');
   const [openId, setOpenId] = useState(null);
   if (role.id === 'bank') {
-    return (<><PageHeader title="Take payment" subtitle={tr("Bank counter, Benapole")} /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
+    return (<><PageHeader title="Take payment" /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
   }
   // One row per bill; clicking the row opens its payment details (product owner, 2026-12-02). No status column.
   const manifestsOf = (bill) => {
@@ -149,7 +149,7 @@ export default function Billing() {
   };
   return (
     <>
-      <PageHeader title={t('Billing and payment')} subtitle={`${p.tariff.version} · VAT 15% per line`} />
+      <PageHeader title={t('Billing and payment')} />
       {/* No top padding: the table's header row is the card's top edge. */}
       <Card sx={{ px: 3, pt: 0, pb: 3 }}>
         <ResponsiveTable

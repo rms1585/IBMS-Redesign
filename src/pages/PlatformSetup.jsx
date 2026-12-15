@@ -312,7 +312,6 @@ export default function PlatformSetup() {
       <PageHeader
         title={tr("Platform setup")}
         links={[{ name: 'Platform' }, { name: 'Platform setup' }, { name: label }]}
-        subtitle={tr("National registries are maintained once by head office and reused by every port.")}
         action={
           <>
             {tab !== 'tariff' && <Button variant="outlined" color="inherit" startIcon={<UploadFileRoundedIcon />} onClick={() => setImportOpen(true)}>Import {label.toLowerCase()}</Button>}

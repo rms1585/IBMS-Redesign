@@ -428,7 +428,6 @@ export default function Dashboard() {
     <>
       <PageHeader
         title={t('Dashboard')}
-        subtitle={`${scope === 'all' ? 'All pilot ports' : PORT_NAMES[scope]}. Figures marked Live come from the port record; the rest, and last year, are demonstration data.`}
         action={
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             <ToggleButtonGroup size="small" exclusive value={scope} onChange={(_, v) => v && setScope(v)} aria-label="Ports shown">

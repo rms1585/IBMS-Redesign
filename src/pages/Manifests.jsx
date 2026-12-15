@@ -19,7 +19,7 @@ function ManifestList() {
   const lateVisits = p.state.visits.filter((v) => v.late && v.gateIn);
   return (
     <>
-      <PageHeader title={t('Manifest tracking')} subtitle="Read-only. Search by manifest number, Bill of Entry, plate or the port's alias, with any spacing, dashes or capitals." />
+      <PageHeader title={t('Manifest tracking')} />
       {lateVisits.length > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {lateVisits.map((v) => `${v.plate} was admitted with manifest ${v.carPassManifest} not yet available (EXC-04).`).join(' ')} Nothing on the visit is routed, posted or unloaded until the manifest is matched.
@@ -58,7 +58,7 @@ function ManifestRecord({ id }) {
   const events = p.state.events.filter((e) => e.record === m.id || boes.some((b) => p.state.deliveryRequests.some((d) => d.boe === b.id && (d.id === e.record || passes.some((x) => x.id === e.record)))));
   return (
     <>
-      <PageHeader title={m.id} links={[{ name: 'Manifest tracking', href: '/manifests' }, { name: m.id }]} subtitle={`${m.alias} · ${m.exporter}`} />
+      <PageHeader title={m.id} links={[{ name: 'Manifest tracking', href: '/manifests' }, { name: m.id }]} />
       <Stack spacing={3}>
         <Card sx={{ p: 3 }}>
           <Facts cols={4}>

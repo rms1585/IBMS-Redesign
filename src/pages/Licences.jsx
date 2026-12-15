@@ -80,7 +80,7 @@ export default function Licences() {
   const [msg, setMsg] = useState('');
   return (
     <>
-      <PageHeader title={t('C&F licences')} subtitle={tr("Each check reads the one status at NDC Agargaon, so an expiry or a suspension applies at every port at once.")} />
+      <PageHeader title={t('C&F licences')} />
       <SectionTitle>{tr("Agencies onboarded on AIN")}</SectionTitle>
       <Stack spacing={2}>
         {p.parties.agencies.map((a) => <AgencyLicence key={a.ain} agency={a} onDone={setMsg} />)}

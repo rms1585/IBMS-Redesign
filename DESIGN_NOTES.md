@@ -704,7 +704,7 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
 
 ## Border gate layout (2026-11-30)
 Product owner's reference layout, adjusted to M2:
-- Queue: search (plate, manifest or Car Pass) and the Arriving / Leaving switch at the top; trucks in labelled groups with counts; the selected row has a green leading bar. The context strip is gone; the gate and lane are in the page subtitle.
+- Queue: search (plate, manifest or Car Pass) and the Arriving / Leaving switch at the top; trucks in labelled groups with counts; the selected row has a green leading bar. The context strip is gone; page subtitles were later removed too (2026-12-15).
 - Record: hero plate, "Foreign truck · class" and a visit tag; a banner naming the agency that entered the truck; "Vehicle and driver" and "Shipment details" cards (side by side when the record card is 620px or wider).
 - Right column: lane camera (a still, not "Live", Annex 24.3/24.8), camera plate with Matches / Does not match, "Read the plate again", the checks folded to "N checks pass" unless one fails or needs attention, the action, and "Type the plate by hand".
 - Left out from the reference: Customs release (an import is not released at entry), Entry fee (not asked by M2; charges go on the importer's bill), "Local Truck Manual Register" (local trucks use the inland gate).
@@ -907,3 +907,11 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - First-level page switchers are tabs, not segmented buttons (2026-12-15): Posting and holding area (Assign posting /
   Holding area), Warehousing (management / history) and Transshipment (management / history). Segmented buttons stay
   only for second-level choices inside a card (e.g. "Approval needed / Waiting for unloading").
+
+## No page subtitles (2026-12-15, branch `dashboard-tv`, product owner)
+
+- A page shows its title (and breadcrumbs where it has them) with no subtitle line under it. `PageHeader` no longer
+  takes a `subtitle`. The Home welcome card shows the date, the greeting and its buttons, with no summary sentence.
+- What went with them: the Dashboard's period line ("today 00:00 to …, compared with …, Updated …, Demonstration
+  figures"), the gate and lane on Border gate, the agency on C&F portal, the importer on Trader portal, and the
+  tariff version on Billing. Dialog and drawer subtitles and card subheadings are unchanged.

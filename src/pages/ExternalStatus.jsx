@@ -125,7 +125,7 @@ export default function ExternalStatus() {
   ];
   return (
     <>
-      <PageHeader title={t('External status')} subtitle="Customs, CBRA and laboratory data reach IBMS only through BNSW. Ports never call an outside system." />
+      <PageHeader title={t('External status')} />
       <Stack spacing={3}>
         <Card sx={{ p: 3 }}>
           <SectionTitle>Connections</SectionTitle>

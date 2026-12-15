@@ -139,7 +139,7 @@ export default function Weighbridge() {
 
   return (
     <>
-      <PageHeader title={t('Weighbridge')} subtitle={`${tr('Weight tolerance')} ${p.port.tolerancePct}% · ${p.port.tareRule}`} />
+      <PageHeader title={t('Weighbridge')} />
       <Bench
         fill
         center={center}

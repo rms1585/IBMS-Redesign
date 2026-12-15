@@ -11,15 +11,15 @@ import { StatusPill } from '../demo/ui';
 import { useWall } from './WallDensity';
 import { tr } from '../i18n/LanguageContext';
 
-export function PageHeader({ title, links = [], action, subtitle, subtitleSx, sx }) {
+export function PageHeader({ title, links = [], action, sx }) {
   // Shared pieces translate their own text, so every screen gets Bangla headings and labels (audit M3).
-  [title, subtitle] = [tr(title), tr(subtitle)];
+  title = tr(title);
   links = links.map((l) => ({ ...l, name: tr(l.name) }));
   return (
     <Stack direction="row" alignItems="flex-start" justifyContent="space-between" flexWrap="wrap" gap={2} sx={{ mb: 4, ...sx }}>
       <Box sx={{ minWidth: 0, flex: '1 1 320px' }}>
         {/* The page title is the page's one h1, styled as h4 (audit m4) at 24px on every page (product owner, 2026-11-30). */}
-        <Typography variant="h4" component="h1" gutterBottom={links.length > 0 || Boolean(subtitle)} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
+        <Typography variant="h4" component="h1" gutterBottom={links.length > 0} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
           {title}
         </Typography>
         {links.length > 0 && (
@@ -36,11 +36,6 @@ export function PageHeader({ title, links = [], action, subtitle, subtitleSx, sx
               ),
             )}
           </Breadcrumbs>
-        )}
-        {subtitle && (
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 720, ...subtitleSx }}>
-            {subtitle}
-          </Typography>
         )}
       </Box>
       {action && <Stack direction="row" flexWrap="wrap" gap={1.5} sx={{ flexShrink: 0, maxWidth: '100%', minWidth: 0 }}>{action}</Stack>}

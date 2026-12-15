@@ -297,7 +297,6 @@ export default function CfManifest() {
       <PageHeader
         title={m.id}
         links={[{ name: 'C&F portal', href: '/cf-portal' }, { name: m.id }]}
-        subtitle={`${m.alias} · from ${m.exporter}`}
         action={<Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>{canPick && <AgencyPicker ain={ain} pick={pick} />}<Button variant="outlined" color="inherit" onClick={() => downloadRecord(m, lines, visits, boes, events)}>{tr('Download the record')}</Button></Stack>}
       />
       <LicenceBanner ain={ain} />

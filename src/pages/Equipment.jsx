@@ -123,7 +123,6 @@ export default function Equipment() {
       <PageHeader
         title={tr('Equipment & labour')}
         links={[{ name: 'Administration and configuration' }, { name: 'Equipment & labour' }]}
-        subtitle={tr('Categories and how each is charged. Rates are on the tariff order.')}
         action={
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             <Button variant="outlined" color="inherit" startIcon={<UploadFileRoundedIcon />} onClick={() => setUploading(true)}>{tr('Upload list')}</Button>

@@ -16,14 +16,12 @@ function greeting() {
   return 'Good evening';
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The welcome banner: who is signed in, today's date and the three counts that need attention.
 function Welcome() {
   const { state } = usePort();
   const { canOpen, role } = useRole();
   const t = useT();
-  const expected = state.visits.filter((v) => v.stage === 'Expected').length;
   const decisions = state.corrections.filter((c) => !c.decision).length + state.truckChanges.filter((c) => !c.done).length;
   // Brand green is never a background behind text (M2 Annex 24.5), so the banner is neutral with green accents.
   const circle = (size, position) => ({ position: 'absolute', ...position, width: size, height: size, borderRadius: '50%', bgcolor: (th) => alpha(th.palette.primary.main, 0.06), pointerEvents: 'none' });
@@ -40,9 +38,6 @@ function Welcome() {
       <Box sx={circle(200, { right: 120, bottom: -100 })} />
       <Typography variant="overline" color="text.secondary">Benapole (BEN) · {dayKey()}</Typography>
       <Typography variant="h3" component="h1" sx={{ mt: 1, mb: 1 }}>{t(greeting())}, {role.person}</Typography>
-      <Typography color="text.secondary" sx={{ maxWidth: 560 }}>
-        {plural(expected, 'truck')} expected at the border gate, {plural(state.manifests.length, 'consignment')} on record and {plural(decisions, 'request')} waiting for a decision.
-      </Typography>
       <Stack direction="row" spacing={1.5} useFlexGap flexWrap="wrap" sx={{ mt: 3 }}>
         {canOpen('/inbox') && (
           <Button component={RouterLink} to="/inbox" variant="contained">

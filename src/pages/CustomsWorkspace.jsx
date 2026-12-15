@@ -205,7 +205,6 @@ export default function CustomsWorkspace() {
     <>
       <PageHeader
         title={customs ? t('Customs workspace') : `${body} view`}
-        subtitle={customs ? `${role.person}. Every hold and approval is recorded under your own name. Releases and exit notes come from ASYCUDA through BNSW; they are never made here.` : `${role.person}. Read-only, except placing a hold and lifting your own.`}
         action={!BODY_OF_ROLE[role.id] && (
           <TextField select size="small" label={tr("Acting as (demo)")} value={pickedBody} onChange={(e) => { setPickedBody(e.target.value); setTab(0); }} sx={{ minWidth: 200 }}>
             {['Customs', 'BGB', 'Immigration'].map((b) => <MenuItem key={b} value={b}>{b}</MenuItem>)}

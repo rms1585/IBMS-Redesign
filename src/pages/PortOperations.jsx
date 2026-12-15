@@ -33,16 +33,13 @@ export default function PortOperations({ tv = false }) {
   // The figures follow the time of day, so they are worked out again each minute.
   const port = useMemo(() => portOperations(state.port, now), [state.port, minute]);
   const JourneyView = JOURNEY_VIEWS[state.journey];
-  const span = state.period === 'today' ? fill(t('today 00:00 to {now}'), { now: minute }) : t(PERIODS[state.period].name);
 
   return (
     <>
       <PageHeader
         title="Dashboard"
         // The TV has the width to keep the summary on one line (product owner, 2026-12-13).
-        subtitleSx={tv ? { maxWidth: 'none', whiteSpace: 'nowrap' } : undefined}
         sx={tv ? { mb: 2 } : undefined}
-        subtitle={`${state.allPorts ? fill(t('All ports ({n})'), { n: PILOT_PORTS.length }) : port.name}, ${span}, ${t(PERIODS[state.period].comparison)}. ${fill(t('Updated {at}'), { at: clockLabel(updatedAt) })}. ${t('Demonstration figures.')}`}
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             {state.canPickPort && (

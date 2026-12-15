@@ -406,7 +406,6 @@ export default function Outage() {
       <PageHeader
         title={tr('Outage and back-entry')}
         links={[{ name: 'Access and control' }, { name: 'Outage and back-entry' }]}
-        subtitle={tr('When Benapole cannot reach NDC Agargaon it works on pre-numbered paper forms; this is where they come back into IBMS.')}
         action={<Label color={phaseLabel[1]}>{tr(phaseLabel[0])}</Label>}
       />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>

@@ -236,7 +236,6 @@ export default function Roles() {
       <PageHeader
         title={tr("Roles")}
         links={[{ name: 'Access and control' }, { name: 'Roles' }]}
-        subtitle={tr("A role combines scope, modules and actions. Templates are read-only: copy one to make a local role you can edit.")}
         action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setOpen(true)}>{tr("Create role")}</Button>}
       />
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>

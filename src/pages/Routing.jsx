@@ -29,7 +29,6 @@ export default function Routing() {
       <PageHeader
         title={tr("Products & routing")}
         links={[{ name: 'Administration and configuration' }, { name: 'Products & routing' }]}
-        subtitle={tr("Products are national. This port chooses one enabled branch for each product it handles.")}
       />
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 3 }}><KpiCard title={tr("National products")} value={products.length} /></Grid>

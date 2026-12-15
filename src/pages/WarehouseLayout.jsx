@@ -141,7 +141,6 @@ export default function WarehouseLayout() {
       <PageHeader
         title={tr("Warehouse layout")}
         links={[{ name: 'Administration' }, { name: 'Warehouse layout' }]}
-        subtitle={tr("Facility → zone → bay grid. Sheds and open yards hold cargo and attract storage rent; transshipment yards do not.")}
         action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setAdding('facility')}>{tr("Create facility")}</Button>}
       />
       <Grid container spacing={3}>

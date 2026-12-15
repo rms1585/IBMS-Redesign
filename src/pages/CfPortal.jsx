@@ -158,7 +158,7 @@ export default function CfPortal() {
   const shown = rows.filter((r) => (tab === 'closed' ? !r.waiting : r.waiting));
   return (
     <>
-      <PageHeader title={t('C&F portal')} subtitle={`${agency.name} · AIN ${agency.ain}`} action={canPick && <AgencyPicker ain={ain} pick={pick} />} />
+      <PageHeader title={t('C&F portal')} action={canPick && <AgencyPicker ain={ain} pick={pick} />} />
       <LicenceBanner ain={ain} />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
         <Tab value="open" label="Open" />

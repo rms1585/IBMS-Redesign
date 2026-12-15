@@ -95,7 +95,6 @@ export default function StorageRules() {
       <PageHeader
         title={tr("Storage rules")}
         links={[{ name: 'Administration' }, { name: 'Storage rules' }]}
-        subtitle={tr("Active rules combine national rules with approved local rules. They are checked at bay allocation, at receipt and when custody moves.")}
         action={
           <>
             <Button variant="outlined" color="inherit" startIcon={<UploadFileRoundedIcon />} onClick={() => setFmt(true)}>{tr("Import rules")}</Button>

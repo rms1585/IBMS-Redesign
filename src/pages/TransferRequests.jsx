@@ -68,7 +68,7 @@ export default function TransferRequests() {
   };
   return (
     <>
-      <PageHeader title={t('Transshipment')} subtitle={tr("Only perishables go truck to truck. Customs assesses the goods during the transfer, outside IBMS.")} />
+      <PageHeader title={t('Transshipment')} />
       <Stack spacing={3}>
         <Card sx={{ p: 3 }}>
           {requests.length > 1 && (

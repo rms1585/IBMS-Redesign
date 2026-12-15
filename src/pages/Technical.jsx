@@ -21,7 +21,7 @@ export default function Technical() {
   const [toast, setToast] = useState('');
   return (
     <>
-      <PageHeader title={tr("Technical settings")} links={[{ name: 'Administration' }, { name: 'Technical settings' }]} subtitle={tr("National Single Window is the source of IGM, Customs statuses, release, holds and agency statuses.")} />
+      <PageHeader title={tr("Technical settings")} links={[{ name: 'Administration' }, { name: 'Technical settings' }]} />
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, sm: 6, lg: 4 }}><KpiCard title={tr("NSW health (simulated)")} value="2 of 3 nodes up" color="warning" /></Grid>
         <Grid size={{ xs: 12, sm: 6, lg: 4 }}><KpiCard title={tr("Messages held")} value="20" caption="Delivered when the feed recovers" color="error" /></Grid>

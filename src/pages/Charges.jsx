@@ -19,7 +19,7 @@ export default function Charges() {
   const inForce = Object.entries(tariff.rates).map(([key, r]) => ({ key, ...r }));
   return (
     <>
-      <PageHeader title={tr("What this port charges")} links={[{ name: 'Administration' }, { name: 'What this port charges' }]} subtitle={tr("Read-only. Rates are set centrally on the tariff order; turning a module on adds its charges.")} />
+      <PageHeader title={tr("What this port charges")} links={[{ name: 'Administration' }, { name: 'What this port charges' }]} />
       <Grid container spacing={3} sx={{ mb: 3 }}>
         <Grid size={{ xs: 12, md: 6 }}>
           <Card sx={{ p: 3, height: '100%' }}>

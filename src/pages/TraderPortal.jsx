@@ -87,7 +87,6 @@ export default function TraderPortal() {
     <>
       <PageHeader
         title={t('Importer portal')}
-        subtitle={`${importerName(bin)} · BIN ${bin}`}
         action={!role.importer && (
           <TextField select size="small" label={tr("Viewing as importer (demo)")} value={bin} onChange={(e) => setPicked(e.target.value)} sx={{ minWidth: 260 }}>
             {p.parties.importers.map((i) => <MenuItem key={i.bin} value={i.bin}>{i.name}</MenuItem>)}

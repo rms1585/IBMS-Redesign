@@ -30,7 +30,7 @@ export default function RailCargo() {
   const [released, setReleased] = useStoredState('railEmptyRelease', null);
   return (
     <>
-      <PageHeader title={t('Rail cargo')} subtitle={tr("Rail module is on at Benapole and Bhomra. BLPA bills storage and handling only; freight and demurrage are settled outside IBMS.")} />
+      <PageHeader title={t('Rail cargo')} />
       <Stack spacing={3}>
         <Card sx={{ p: 3 }}>
           <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" sx={{ mb: 2 }}>

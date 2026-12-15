@@ -188,7 +188,7 @@ export default function GateWorkbench() {
   const close = useCallback(() => setMsg(null), []);
   return (
     <>
-      <PageHeader title={t('Border gate')} subtitle={`Benapole · ${tr('Border gate 1')} · ${tr('Lane 2, entry')}`} />
+      <PageHeader title={t('Border gate')} />
       <EntryBench onDone={setMsg} />
       <Confirmation text={msg?.text ?? ''} severity={msg?.severity} onClose={close} />
     </>

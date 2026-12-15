@@ -74,7 +74,6 @@ export default function AuditLog() {
     <>
       <PageHeader
         title={t('Audit log')}
-        subtitle={tr("Who, in which role, did what, to which record, and how each value was recorded. Entries cannot be changed or deleted.")}
         action={<Button variant="outlined" color="inherit" disabled={!rows.length} onClick={() => setConfirming(true)}>{t('Export')}</Button>}
       />
       {confirming && (

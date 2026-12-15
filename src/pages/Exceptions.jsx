@@ -15,7 +15,6 @@ export default function Exceptions() {
       <PageHeader
         title={tr('Exception register')}
         links={[{ name: 'Administration and configuration' }, { name: 'Exception register' }]}
-        subtitle={tr('M2 Annex 3.5: one definition of each exception, the same at every port. EXC-12 and EXC-13 are withdrawn: only perishables move truck to truck.')}
       />
       <DataTable
         rows={exceptionRegister}

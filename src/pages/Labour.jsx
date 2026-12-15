@@ -37,7 +37,7 @@ export default function Labour() {
   const total = CONTRACT.reduce((s, l) => s + l.qty * l.rate, 0);
   return (
     <>
-      <PageHeader title={t('Labour and roster')} subtitle={tr("Labourers enter on RFID cards. The association chooses who comes; the job records the labour and equipment actually used.")} />
+      <PageHeader title={t('Labour and roster')} />
       <Card sx={{ px: 2 }}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
           {['Tagged jobs', 'Attendance', 'Workers', 'Contractor bill'].map((x) => <Tab key={x} label={x} />)}
