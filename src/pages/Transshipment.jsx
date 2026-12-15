@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
-import { LocalShippingRoundedIcon } from '../components/icons';
+import { LocalShippingRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
 import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
-import { ActionFoot, Bench, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable } from '../demo/ui';
+import { ActionFoot, Bench, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
 import { Tile } from './Warehousing';
 import TransferRequests from './TransferRequests';
@@ -194,6 +194,8 @@ function ReceivingTrucks({ t, timers, setTimers }) {
   );
 }
 
+const TAB_LABELS = { approve: 'Approval needed', unload: 'Waiting for unloading' };
+
 function TransshipBench({ onDone }) {
   const { role } = useRole();
   const [work, setWork] = useStoredState('transshipmentBench', NO_STATE);
@@ -205,9 +207,12 @@ function TransshipBench({ onDone }) {
   const [forms, setForms] = useState({});
   const approvalOf = (t) => work.approved[t.id] ?? t.approved;
   const k = searchKey(q);
-  const list = TRUCKS
-    .filter((t) => !work.done[t.id] && (tab === 'approve' ? !approvalOf(t) : Boolean(approvalOf(t))))
-    .filter((t) => !k || searchKey(`${t.plate} ${t.manifest} ${t.agency} ${t.lines.map((l) => l.goods).join(' ')} ${t.bd.map((b) => b.plate).join(' ')}`).includes(k));
+  const onTab = (x) => (approvalOf(x) ? 'unload' : 'approve');
+  const pending = TRUCKS.filter((x) => !work.done[x.id]);
+  const matches = (x) => !k || searchKey(`${x.plate} ${x.manifest} ${x.agency} ${x.lines.map((l) => l.goods).join(' ')} ${x.bd.map((b) => b.plate).join(' ')}`).includes(k);
+  // Both tabs are counted so the pills show how many match the search on each (same as Warehousing, 2026-12-15).
+  const lists = Object.fromEntries(Object.keys(TAB_LABELS).map((key) => [key, pending.filter((x) => onTab(x) === key && matches(x))]));
+  const list = lists[tab];
   const t = list.find((x) => x.id === selBy[tab]) ?? list[0];
   const f = t ? forms[t.id] ?? { association: '', equipment: [] } : null;
   const setF = (patch) => setForms((all) => ({ ...all, [t.id]: { ...f, ...patch } }));
@@ -230,16 +235,40 @@ function TransshipBench({ onDone }) {
     onDone(`${t.plate} unloaded. It is now in Transshipment history`);
   }, [t, runs, blocker, role.person, setWork, onDone]);
 
+  // Scan number plate: the demo reads the plate of another truck sent for transshipment and opens it on whichever tab
+  // it waits in. A scan clears the search, so an earlier search cannot hide the truck it opens.
+  const scan = () => {
+    setQ('');
+    const others = pending.filter((x) => x.id !== t?.id);
+    if (!others.length) { onDone(pending.length ? `Plate read: ${pending[0].plate}. It is already open` : 'Plate read. No truck sent for transshipment has that plate'); return; }
+    const hit = others[Math.floor(Math.random() * others.length)];
+    setTab(onTab(hit));
+    setSelBy((m) => ({ ...m, [onTab(hit)]: hit.id }));
+    onDone(`Plate read: ${hit.plate}. Opened in ${TAB_LABELS[onTab(hit)]}`);
+  };
+
   return (
     <Bench fill
       queue={(
-        <Stack spacing={1.5}>
-          <Typography variant="subtitle2">{tr('Sent for transshipment')}</Typography>
-          <SearchField value={q} onChange={setQ} placeholder="Plate, goods or manifest" sx={{ minWidth: 0 }} />
-          <ToggleButtonGroup exclusive fullWidth size="small" value={tab} onChange={(_, v) => v && setTab(v)} aria-label={tr('Sent for transshipment')}>
-            <ToggleButton value="approve" sx={{ px: 0.5 }}>{tr('Approval needed')}</ToggleButton>
-            <ToggleButton value="unload" sx={{ px: 0.5 }}>{tr('Waiting for unloading')}</ToggleButton>
-          </ToggleButtonGroup>
+        <Stack spacing={1.5} useFlexGap>
+          {/* Same head as Warehousing (product owner, 2026-12-15): pill tabs, then search and scan below them, sticky
+              at the top of the card while the trucks scroll under it. */}
+          <StickyQueueHead>
+            <SegmentedTabs
+              label="Sent for transshipment"
+              value={tab}
+              onChange={setTab}
+              options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].length }))}
+            />
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+              <SearchField value={q} onChange={setQ} placeholder="Search trucks" sx={{ minWidth: 0, flex: 1 }} />
+              <Tooltip title={tr('Scan number plate')}>
+                <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
+                  <ScanRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Stack>
+          </StickyQueueHead>
           <QueueList
             title="Sent for transshipment"
             noHeader
