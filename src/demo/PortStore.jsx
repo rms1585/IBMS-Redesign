@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
-import { withClosedManifest } from './closedManifest';
+import { withReferenceManifests } from './referenceManifests';
 import { billsDemo, createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
@@ -34,8 +34,8 @@ const loadLocal = () => {
       // and their unpaid bills (2026-12-02).
       const hasBill = new Set((saved.bills ?? []).map((b) => b.id));
       if (saved.bills) saved.bills = [...saved.bills, ...billsDemo().filter((b) => !hasBill.has(b.id))];
-      // and the manifest that has gone all the way through (2026-12-15).
-      return withClosedManifest(saved);
+      // and the reference's two manifests in place of the earlier closed one (2026-12-15).
+      return withReferenceManifests(saved);
     }
   } catch { /* storage unavailable: start from the seed */ }
   return createSeed();
@@ -257,6 +257,8 @@ export function PortProvider({ children }) {
     // Why a record is still open (Annex 7.2).
     const openReasons = (mid) => {
       const m = manifest(mid);
+      // A manifest the record already holds as closed (the reference's, 2026-12-15) has nothing left open.
+      if (m?.closedAt) return [];
       const reasons = [];
       const v = visitOfManifest(mid);
       if (!v) reasons.push('No truck visit yet.');

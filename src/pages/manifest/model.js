@@ -1,100 +1,145 @@
 import { agencyName, billTotals, importerName } from '../../demo/PortStore';
 import { formatBoe } from '../../demo/format';
+import { JOURNEYS, TRUCK_VISITS } from '../../demo/manifestJourneys';
 
-// Everything Manifest tracking shows about one manifest, worked out from the port record in one place, so each
-// section only lays out what it is given. Sections show what has happened so far; a manifest part-way through the
-// port has fewer trucks, Bills of Entry and bills than a closed one.
+// One manifest as the page draws it: the "journey" of the 2026-12-08 reference. The reference's own two manifests
+// come as they are; every other manifest is worked out here from the port record into the same shape, so each
+// section only lays out what it is given. A manifest part-way through the port has fewer trucks, Bills of Entry
+// and bills, and says what is still missing.
+//
+// Shape (what the sections read): number, direction, mode, port, status, version, importers, agencies,
+// agencyAins, changes, lines, trucks, wagons, rakes, boes, charges, holds, blockers, events, figures.
 
 const latest = (times) => times.filter(Boolean).sort().pop() ?? null;
-const earliest = (times) => times.filter(Boolean).sort()[0] ?? null;
 const sum = (list, of) => list.reduce((s, x) => s + (of(x) ?? 0), 0);
+const hoursBetween = (a, b) => (a && b ? (new Date(b) - new Date(a)) / 3600000 : null);
+const lineLabel = (l) => `L${l.no}`;
 
-// Charges are grouped by what they were measured on. Demo bills from elsewhere carry no `group`, so their wording decides.
-export const CHARGE_GROUPS = [
-  { id: 'foreign', label: 'Foreign trucks', basis: 'Entrance, weighbridge and nights in the port, measured on each foreign truck' },
-  { id: 'local', label: 'Bangladeshi trucks', basis: 'Entrance of the local trucks that took the goods out' },
-  { id: 'storage', label: 'Storage', basis: 'Warehouse rent, measured on each line from its receipt' },
-  { id: 'handling', label: 'Handling', basis: 'Unloading, loading and truck-to-truck transfer of each line' },
-];
-function groupOf(charge) {
-  if (charge.group) return charge.group;
-  if (/local truck|receiving truck|delivery truck/i.test(charge.what)) return 'local';
-  if (/truck charges|foreign truck|weighing|overnight/i.test(charge.what)) return 'foreign';
-  if (/storage|rent/i.test(charge.what)) return 'storage';
+// The stage of an event from elsewhere in the demo, read from its wording; it picks the icon and the filter.
+function stageOf(e) {
+  const t = e.text ?? '';
+  if (/manifest .*(received|arrived)|version \d/i.test(t)) return 'igm';
+  if (/agency|tagged|appointed/i.test(t)) return 'agency';
+  if (/hold|stop/i.test(t)) return 'attention';
+  if (/\bpaid\b|payment/i.test(t)) return 'payment';
+  if (/\bbill\b(?! of entry)/i.test(t)) return 'bill';
+  if (/bill of entry|customs|released|release order/i.test(t)) return 'customs';
+  if (/weigh/i.test(t)) return 'weighbridge';
+  if (/exit pass|pass /i.test(t)) return 'pass';
+  if (/left the port|exited|exit/i.test(t)) return 'exit';
+  if (/transfer/i.test(t)) return 'transfer';
+  if (/unload|receipt|received .* into/i.test(t)) return 'unloading';
+  if (/post(ed|ing)|routed/i.test(t)) return 'posting';
+  if (/delivery request|loaded/i.test(t)) return 'delivery';
+  if (/admitted|gate|arrived/i.test(t)) return 'entry';
+  if (/closed/i.test(t)) return 'closure';
+  return 'document';
+}
+
+// Charges are grouped by what they were measured on; demo bills from elsewhere carry no `group`, so their wording decides.
+function groupOf(c) {
+  if (c.group) return c.group;
+  if (/local truck|receiving truck|delivery truck/i.test(c.what)) return 'local';
+  if (/truck charges|foreign truck|weighing|overnight|entrance/i.test(c.what)) return 'foreign';
+  if (/storage|rent/i.test(c.what)) return 'storage';
   return 'handling';
 }
 
-// Timeline filters. Events from elsewhere in the demo carry no `kind`, so their wording decides.
-export const TIMELINE_FILTERS = [
-  { id: 'key', label: 'Key events' },
-  { id: 'all', label: 'Everything' },
-  { id: 'truck', label: 'Trucks and goods' },
-  { id: 'customs', label: 'Customs' },
-  { id: 'money', label: 'Money' },
-  { id: 'change', label: 'Changes' },
-];
-function kindOf(e) {
-  if (e.kind) return e.kind;
-  if (/\bbill\b|paid|payment/i.test(e.text)) return 'money';
-  if (/bill of entry|customs|released|hold|delivery request/i.test(e.text)) return 'customs';
-  if (/agency|correction|version|manifest .* received/i.test(e.text)) return 'change';
-  return 'truck';
+const step = (id, label, at) => ({ id, label, at: at ?? null, state: at ? 'done' : 'todo' });
+// The first step not yet done is the one in progress.
+function withCurrent(steps) {
+  const i = steps.findIndex((s) => s.state === 'todo');
+  if (i > 0) steps[i] = { ...steps[i], state: 'current' };
+  return steps;
 }
 
-function foreignTruck(v, m, lines, billCharges) {
-  // A truck carried the lines it unloaded or transferred; before unloading, every line of its manifests.
+function foreignTruck(v, m, lines) {
   const handled = lines.filter((l) => v.receipt?.lines?.[l.id] || (v.transfers ?? []).some((x) => x.line === l.id));
-  const carried = (handled.length ? handled : lines).map((l) => {
+  const cargo = (handled.length ? handled : lines).map((l) => {
     const r = v.receipt?.lines?.[l.id];
     const t = (v.transfers ?? []).filter((x) => x.line === l.id);
-    const kg = r?.receiptKg ?? (t.length ? sum(t, (x) => x.kg) : null);
-    return { line: l, kg: kg ?? l.declaredKg };
+    return { lineId: lineLabel(l), product: l.goods, kg: r?.receiptKg ?? (t.length ? sum(t, (x) => x.kg) : l.declaredKg), how: 'carried' };
   });
   const transferAt = latest((v.transfers ?? []).map((x) => x.at));
   const receiptAt = v.receipt?.at ?? latest(Object.values(v.receipt?.lines ?? {}).map((r) => r.at));
-  const charges = billCharges.filter((c) => c.on === v.plate);
   return {
-    key: v.id, plate: v.plate, kind: 'foreign', type: 'Foreign truck',
-    status: v.exitAt ? { word: 'Left', at: v.exitAt } : v.gateIn ? { word: 'In the port' } : { word: 'Expected' },
-    facts: [['Driver', v.driver?.name], ['Licence', v.driver?.licence ?? '–'], ['Car Pass', v.carPass]],
-    steps: [
-      ['Entered by C&F', v.enteredAt],
-      ['Crossed in', v.gateIn?.at],
-      ['Weighed', v.weigh?.at],
-      [transferAt && !receiptAt ? 'Unloaded truck to truck' : 'Unloaded', latest([receiptAt, transferAt])],
-      ['Left the port', v.exitAt],
-    ],
-    carried: carried.map((c) => `Line ${c.line.no} ${c.line.goods} ${c.kg.toLocaleString('en-US')} kg`).join(' · '),
-    chargeTotal: charges.length ? sum(charges, (c) => c.amount) : null,
-    chargeBills: [...new Set(charges.map((c) => c.bill))],
-    alsoCarries: v.manifests.filter((x) => x !== m.id),
+    journeyId: `visit:${v.id}`, plate: v.plate, group: 'foreign', role: 'Foreign truck', why: 'Brought the goods across the border',
+    driver: v.driver?.name, licence: v.driver?.licence, carPass: v.carPass, vehicleClass: v.vehicleClass,
+    steps: withCurrent([
+      step('entered', 'Entered by C&F', v.enteredAt),
+      step('in', 'Crossed in', v.gateIn?.at),
+      step('weighed', 'Weighed', v.weigh?.at),
+      step('unloaded', transferAt && !receiptAt ? 'Unloaded truck to truck' : 'Unloaded', latest([receiptAt, transferAt])),
+      step('out', 'Left the port', v.exitAt),
+    ]),
+    cargo,
+    others: v.manifests.filter((x) => x !== m.id).map((number) => ({ number })),
+    chargedOn: [],
+    held: false,
+    admittedAt: v.gateIn?.at ?? null,
+    leftAt: v.exitAt ?? null,
+    visit: v,
   };
 }
 
-function localTruck(d, s, b, pass, line, billCharges) {
-  const charges = billCharges.filter((c) => c.on === s.plate);
+function localTruck(d, slot, b, pass, line) {
   return {
-    key: `${d.id}-${s.plate}`, plate: s.plate, kind: 'local', type: s.fromTruck ? 'Local receiving truck' : 'Local delivery truck',
-    status: pass?.used ? { word: 'Left', at: pass.used.at } : s.enteredAt ? { word: 'In the port' } : { word: 'Expected' },
-    facts: [['Driver', s.driver ?? '–'], ['Delivery Request', d.id], ['Bill of Entry', formatBoe(b)]],
-    steps: [
-      ['Named on Delivery Request', d.raisedAt],
-      ['Arrived', s.enteredAt],
-      [s.fromTruck ? 'Loaded from foreign truck' : 'Loaded at the shed', s.load?.lockedAt],
-      ['Exit Pass', pass?.approvals?.signer?.at ?? pass?.approvals?.aro?.at],
-      ['Left the port', pass?.used?.at],
-    ],
-    carried: s.load ? `Line ${line?.no ?? '–'} ${line?.goods ?? ''} ${s.load.kg.toLocaleString('en-US')} kg (${s.fromTruck ? 'transferred in' : 'loaded at the shed'})` : 'Nothing loaded yet',
-    note: s.fromTruck ? `Loaded straight from foreign truck ${s.fromTruck}` : null,
-    chargeTotal: charges.length ? sum(charges, (c) => c.amount) : null,
-    chargeBills: [...new Set(charges.map((c) => c.bill))],
-    alsoCarries: [],
+    journeyId: `slot:${d.id}:${slot.plate}`, plate: slot.plate, group: 'local',
+    role: slot.fromTruck ? 'Local receiving truck' : 'Local delivery truck', why: 'Took the goods out of the port',
+    driver: slot.driver, drNumber: d.id,
+    steps: withCurrent([
+      step('named', slot.fromTruck ? 'Named on transfer request' : 'Named on Delivery Request', d.raisedAt),
+      step('arrived', 'Arrived', slot.enteredAt),
+      step('loaded', slot.fromTruck ? 'Loaded from foreign truck' : 'Loaded at the shed', slot.load?.lockedAt),
+      step('pass', 'Exit Pass', pass?.approvals?.signer?.at ?? pass?.approvals?.aro?.at),
+      step('out', 'Left the port', pass?.used?.at),
+    ]),
+    cargo: slot.load && line ? [{ lineId: lineLabel(line), product: line.goods, kg: slot.load.kg, how: slot.fromTruck ? 'transferred in' : 'loaded at shed' }] : [],
+    others: [],
+    fromForeign: slot.fromTruck ?? null,
+    boeNumber: formatBoe(b),
+    admittedAt: slot.enteredAt ?? null,
+    leftAt: pass?.used?.at ?? null,
   };
 }
 
-export function buildManifestView(p, id) {
-  const m = p.manifest(id);
-  if (!m) return null;
+function chargesOf(bills, billRows, foreign, lines) {
+  const items = bills.flatMap((bl) => bl.lines.map((c) => ({
+    desc: c.what, label: c.what, qty: c.qty, unit: c.unit, rate: c.rate, amount: c.qty * c.rate,
+    group: groupOf(c), on: c.on, bill: bl.paymentId,
+  })));
+  const of = (g) => items.filter((c) => c.group === g);
+  // A foreign-truck charge that names no truck is shown under the manifest's first foreign truck.
+  const truckOf = (c) => foreign.find((t) => t.plate === c.on) ?? foreign[0];
+  const foreignTrucks = foreign.map((t) => {
+    const its = of('foreign').filter((c) => truckOf(c) === t);
+    return { journeyId: t.journeyId, plate: t.plate, items: its, subtotal: sum(its, (c) => c.amount), otherManifests: t.others.map((o) => o.number) };
+  }).filter((t) => t.items.length);
+  const cargoItems = [...of('storage'), ...of('handling')];
+  const lineOf = (c) => lines.find((l) => l.id === c.on) ?? lines[0];
+  const cargoLines = lines.map((l) => {
+    const its = cargoItems.filter((c) => lineOf(c) === l);
+    const storage = sum(its.filter((c) => c.group === 'storage'), (c) => c.amount);
+    const handling = sum(its.filter((c) => c.group === 'handling'), (c) => c.amount);
+    return { lineId: lineLabel(l), product: l.goods, items: its, storage, handling, subtotal: storage + handling };
+  }).filter((c) => c.items.length);
+  const other = foreign.length ? [] : of('foreign');
+  const total = sum(billRows, (b) => b.total);
+  const paid = sum(billRows, (b) => b.paid);
+  return {
+    groups: {
+      foreign: { label: 'Foreign trucks', note: "Entrance, weighbridge and nights in the port, measured on each truck's visit; each importer on a truck pays them once", trucks: foreignTrucks, subtotal: sum(foreignTrucks, (t) => t.subtotal) },
+      local: { label: 'Bangladeshi trucks', note: 'Entrance of the local trucks that took the goods out', items: of('local'), subtotal: sum(of('local'), (c) => c.amount) },
+      cargo: { label: 'Cargo', note: 'Storage and handling, measured on each line from its receipt', lines: cargoLines, storage: sum(cargoLines, (c) => c.storage), handling: sum(cargoLines, (c) => c.handling), subtotal: sum(cargoLines, (c) => c.subtotal) },
+      other: { label: 'Other', items: other, subtotal: sum(other, (c) => c.amount) },
+    },
+    charged: sum(items, (c) => c.amount), rounding: 0, vat: sum(billRows, (b) => b.vat), total, paid, due: total - paid,
+    bills: billRows,
+    payments: billRows.flatMap((b) => b.payments),
+  };
+}
+
+function fromPortRecord(p, m) {
   const s = p.state;
   const lines = m.lines;
   const visits = s.visits.filter((v) => v.manifests.includes(m.id));
@@ -103,116 +148,151 @@ export function buildManifestView(p, id) {
   const passes = s.passes.filter((x) => drs.some((d) => d.id === x.dr));
   const passOf = (plate, drId) => passes.find((x) => x.plate === plate && x.dr === drId);
   const bills = s.bills.filter((bl) => bl.for.kind === 'dr' && drs.some((d) => d.id === bl.for.id));
-  const reasons = p.openReasons(m.id);
-  const closed = reasons.length === 0;
+  const blockers = p.openReasons(m.id);
+  const closed = blockers.length === 0;
 
-  // Charges, flattened, with the bill each came on.
-  const billCharges = bills.flatMap((bl) => bl.lines.map((c, i) => ({
-    key: `${bl.id}-${i}`, what: c.what, basis: `${c.qty} ${c.unit} × ${c.rate.toFixed(2)}`, note: c.note,
-    amount: c.qty * c.rate, group: groupOf(c), on: c.on, bill: bl.paymentId,
-  })));
   const billRows = bills.map((bl) => {
     const tot = billTotals(bl);
     const d = drs.find((x) => x.id === bl.for.id);
-    return { id: bl.id, paymentId: bl.paymentId, raisedAt: bl.raisedAt, boe: formatBoe(boes.find((b) => b.id === d?.boe)), dr: d?.id, payer: agencyName(bl.party), status: bl.status, paidAt: bl.paidAt, provider: bl.provider, ...tot };
-  });
-  const billed = sum(billRows, (b) => b.total);
-  const paid = sum(billRows, (b) => b.paid);
-  const vat = sum(billRows, (b) => b.vat);
-
-  // Trucks: foreign trucks that brought the goods, Bangladeshi trucks that took them out.
-  const lineOfBoe = (b) => lines.find((l) => b?.lines.includes(l.id));
-  const foreign = visits.map((v) => foreignTruck(v, m, lines, billCharges));
-  const local = drs.flatMap((d) => {
-    const b = boes.find((x) => x.id === d.boe);
-    return (d.slots ?? []).filter((sl) => sl.plate && (sl.enteredAt || sl.load)).map((sl) => localTruck(d, sl, b, passOf(sl.plate, d.id), lineOfBoe(b), billCharges));
-  });
-
-  // Cargo flow: each line from the truck it came on, through the port, to the truck it left on.
-  const cargo = lines.map((l) => {
-    const b = boes.find((x) => x.lines.includes(l.id));
-    const v = visits.find((x) => x.receipt?.lines?.[l.id] || (x.transfers ?? []).some((t) => t.line === l.id)) ?? visits[0];
-    const r = v?.receipt?.lines?.[l.id];
-    const transfers = (v?.transfers ?? []).filter((t) => t.line === l.id);
-    let inPort;
-    if (transfers.length) inPort = { kind: 'transfer', title: 'Truck to truck', text: `${l.category === 'perishable' ? 'Perishable: m' : 'M'}oved straight onto ${transfers.length} Bangladeshi truck${transfers.length === 1 ? '' : 's'}`, at: latest(transfers.map((t) => t.at)) };
-    else if (r) inPort = { kind: 'shed', title: 'Shed', text: `${r.moved ? `${r.bay} → ${r.moved.to.replace(/^.*, /, '')}` : r.bay ?? v.posting?.lineSheds?.[l.id] ?? v.posting?.shed ?? 'Shed'} · ${r.receiptKg.toLocaleString('en-US')} kg`, at: r.at ?? v.receipt?.at, moved: r.moved };
-    else if (v?.posting?.accepted) inPort = { kind: 'waiting', title: 'Posted', text: `To ${v.posting.lineSheds?.[l.id] ?? v.posting.shed}, not received yet` };
-    else inPort = { kind: 'waiting', title: 'Not in the port yet', text: v?.gateIn ? 'Admitted, not unloaded' : 'The truck has not arrived' };
-    const left = drs.filter((d) => d.boe === b?.id).flatMap((d) => (d.slots ?? []).filter((sl) => sl.load).map((sl) => ({ plate: sl.plate, kg: sl.load.kg, out: passOf(sl.plate, d.id)?.used?.at ?? null })));
-    const outKg = sum(left.filter((x) => x.out), (x) => x.kg);
+    const paid = tot.paid > 0;
     return {
-      line: l, importer: importerName(l.importer), agency: agencyName(m.tags[l.importer]),
-      cameOn: v ? { plate: v.plate, kg: r?.receiptKg ?? (transfers.length ? sum(transfers, (t) => t.kg) : l.declaredKg) } : null,
-      inPort,
-      boe: b ? { label: formatBoe(b), released: b.release?.at ?? null } : null,
-      left,
-      outcome: left.length && outKg >= (b?.release?.kg ?? l.declaredKg) ? { done: true, lastOut: latest(left.map((x) => x.out)) } : { done: false, kg: (b?.release?.kg ?? l.declaredKg) - outKg },
+      number: bl.paymentId, kind: 'dr', boe: formatBoe(boes.find((b) => b.id === d?.boe)), dr: d?.id, payer: agencyName(bl.party),
+      raisedAt: bl.raisedAt, subTotal: tot.net, vat: tot.vat, total: tot.total, paid: tot.paid, paidAt: bl.paidAt,
+      payments: paid ? [{ at: bl.paidAt, channel: 'online', method: bl.provider ?? '', ref: '' }] : [],
+      status: paid ? 'paid' : 'unpaid',
     };
   });
 
-  // Bills of Entry, each with what it claimed, its release, its Delivery Requests and the trucks that left on them.
-  const boeCards = boes.map((b) => ({
-    id: b.id, label: formatBoe(b), importer: `${importerName(b.importer)} (BIN ${b.importer})`, agency: `${agencyName(b.agency)} (AIN ${b.agency})`,
-    status: b.closed ? 'Closed' : b.release ? 'Released' : 'Awaiting Customs',
-    claims: b.lines.map((lid) => lines.find((l) => l.id === lid)).filter(Boolean).map((l) => `Line ${l.no} ${l.goods} · ${l.declaredKg.toLocaleString('en-US')} kg`).join('; '),
-    lodged: { at: b.recordedAt, by: b.lodgedBy, source: b.source },
-    release: b.release,
+  const lineOfBoe = (b) => lines.find((l) => b?.lines.includes(l.id));
+  const foreign = visits.map((v) => foreignTruck(v, m, lines));
+  const local = drs.flatMap((d) => {
+    const b = boes.find((x) => x.id === d.boe);
+    return (d.slots ?? []).filter((sl) => sl.plate && (sl.enteredAt || sl.load)).map((sl) => localTruck(d, sl, b, passOf(sl.plate, d.id), lineOfBoe(b)));
+  });
+  const charges = chargesOf(bills, billRows, foreign, lines);
+  // Each foreign truck card says which bills carried its charges.
+  charges.groups.foreign.trucks.forEach((ft) => {
+    const t = foreign.find((x) => x.journeyId === ft.journeyId);
+    t.chargedOn = [...new Set(ft.items.map((c) => c.bill))].map((bill) => ({
+      bill, payer: billRows.find((b) => b.number === bill)?.payer, amount: sum(ft.items.filter((c) => c.bill === bill), (c) => c.amount),
+    }));
+  });
+
+  const journeyLines = lines.map((l) => {
+    const b = boes.find((x) => x.lines.includes(l.id));
+    const carriers = visits.filter((v) => v.receipt?.lines?.[l.id] || (v.transfers ?? []).some((t) => t.line === l.id));
+    const came = (carriers.length ? carriers : visits.slice(0, 1)).map((v) => {
+      const r = v.receipt?.lines?.[l.id];
+      const t = (v.transfers ?? []).filter((x) => x.line === l.id);
+      return { plate: v.plate, journeyId: `visit:${v.id}`, group: 'foreign', kg: r?.receiptKg ?? (t.length ? sum(t, (x) => x.kg) : l.declaredKg), status: r || t.length ? 'received' : 'on_truck' };
+    });
+    const bays = carriers.map((v) => v.receipt?.lines?.[l.id]).filter(Boolean).map((r) => ({
+      bay: r.bay ?? 'Shed', kg: r.receiptKg, at: r.at, moves: r.moved ? [{ to: r.moved.to, at: r.moved.at, by: r.moved.by, reason: r.moved.why }] : [],
+    }));
+    const legsOf = (fromTruck) => drs.filter((d) => d.boe === b?.id).flatMap((d) => (d.slots ?? [])
+      .filter((sl) => sl.load && Boolean(sl.fromTruck) === fromTruck)
+      .map((sl) => ({ plate: sl.plate, journeyId: `slot:${d.id}:${sl.plate}`, kg: sl.load.kg, at: sl.load.lockedAt, left: passOf(sl.plate, d.id)?.used?.at ?? null })));
+    const transfers = legsOf(true);
+    const loads = legsOf(false);
+    const outKg = sum([...transfers, ...loads].filter((x) => x.left), (x) => x.kg);
+    return {
+      lineId: lineLabel(l), product: l.goods, packages: l.packages, packageType: 'packages', declaredKg: l.declaredKg,
+      importer: importerName(l.importer), agency: m.tags[l.importer] ? agencyName(m.tags[l.importer]) : null,
+      branch: l.category === 'stone' ? 'stone' : 'warehouse',
+      carriers: came, bays, transfers, loads,
+      boe: b ? { number: formatBoe(b), released: Boolean(b.release), releasedAt: b.release?.at ?? null } : null,
+      balanceKg: Math.max(0, l.declaredKg - outKg), exportOut: [], outKg,
+    };
+  });
+
+  const journeyBoes = boes.map((b) => ({
+    number: formatBoe(b), importer: importerName(b.importer), importerBin: b.importer, agency: agencyName(b.agency), agencyAin: b.agency,
+    declarant: null,
+    claims: b.lines.map((lid) => lines.find((l) => l.id === lid)).filter(Boolean).map((l) => ({ lineId: lineLabel(l), product: l.goods, kg: l.declaredKg })),
+    otherManifests: [...new Set(b.lines.filter((lid) => !lines.some((l) => l.id === lid)).map((lid) => lid.replace(/-\d+$/, '')))],
+    recordedAt: b.recordedAt, recordedBy: b.lodgedBy ?? b.source ?? '—',
+    release: b.release ? { state: 'released', at: b.release.at, ref: b.release.ro ?? b.release.ref ?? null, keyed: b.release.source === 'Keyed' } : { state: 'none' },
     drs: drs.filter((d) => d.boe === b.id).map((d) => {
-      const bl = billRows.find((x) => x.id === d.bill);
+      const bill = billRows.find((x) => x.number === bills.find((bl) => bl.for.id === d.id)?.paymentId);
       return {
-        id: d.id, kg: d.kg, bill: bl,
-        trucks: (d.slots ?? []).filter((sl) => sl.plate && sl.load).map((sl) => ({ plate: sl.plate, out: passOf(sl.plate, d.id)?.used?.at ?? null })),
+        number: d.id, qtyKg: d.kg,
+        bill: bill ? { number: bill.number, total: bill.total, status: bill.status, paidAt: bill.paidAt } : null,
+        trucks: (d.slots ?? []).filter((sl) => sl.plate && sl.load).map((sl) => ({ plate: sl.plate, journeyId: `slot:${d.id}:${sl.plate}`, left: passOf(sl.plate, d.id)?.used?.at ?? null })),
       };
     }),
     closedAt: b.closedAt ?? null,
   }));
 
-  // Parties and every agency change.
-  const importers = [...new Set(lines.map((l) => l.importer))].map((bin) => ({
-    bin, name: importerName(bin), lines: lines.filter((l) => l.importer === bin).map((l) => l.no),
-    agency: m.tags[bin] ? `${agencyName(m.tags[bin])} (AIN ${m.tags[bin]})` : null,
+  const bins = [...new Set(lines.map((l) => l.importer))];
+  const importers = bins.map((bin) => ({
+    id: bin, name: importerName(bin), bin, lines: lines.filter((l) => l.importer === bin).map(lineLabel),
+    agencies: m.tags[bin] ? [agencyName(m.tags[bin])] : [],
   }));
+  const ains = [...new Set([...Object.values(m.tags), m.agencyOnManifest].filter(Boolean))];
   const changes = [
-    { at: m.receivedAt, text: `Manifest received from BNSW${m.version ? `, version ${m.version}` : ''}`, detail: m.agencyOnManifest ? `Agency on the manifest: ${agencyName(m.agencyOnManifest)}` : null },
-    ...(m.versions ?? []).filter((x) => x.no > 1).map((x) => ({ at: x.arrivedAt, text: `Version ${x.no} received: ${x.change}`, detail: x.applied ? null : `Not applied: ${x.note}` })),
-    ...(m.agencyHistory ?? []).map((h) => ({ at: h.at, text: h.from ? `${importerName(h.importer)} changed agency: ${agencyName(h.from)} → ${agencyName(h.to)}` : `${importerName(h.importer)} appointed ${agencyName(h.to)}`, detail: `By ${h.by}` })),
+    { at: m.receivedAt, kind: 'igm', icon: 'doc', title: `Manifest received from the Single Window, version ${m.version ?? 1}`, detail: m.agencyOnManifest ? `Agency on the manifest: ${agencyName(m.agencyOnManifest)}` : null },
+    ...(m.versions ?? []).filter((x) => x.no > 1).map((x) => ({ at: x.arrivedAt, kind: 'amend', icon: 'edit', title: `Version ${x.no} received: ${x.change}`, detail: x.applied ? null : `Not applied: ${x.note}` })),
+    ...(m.agencyHistory ?? []).map((h) => ({
+      at: h.at, kind: h.from ? 'retag' : 'tag', icon: h.from ? 'swap' : 'tag',
+      title: h.from ? `${importerName(h.importer)} changed agency in IBMS: ${agencyName(h.from)} → ${agencyName(h.to)}` : `${importerName(h.importer)} appointed ${agencyName(h.to)} in IBMS`,
+      detail: `by ${h.by}`,
+    })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
-  // The timeline: this manifest's events plus those on its Delivery Requests and Exit Passes.
   const events = s.events
-    .filter((e) => e.record === m.id || drs.some((d) => d.id === e.record) || passes.some((x) => x.id === e.record))
-    .map((e) => ({ ...e, kind: kindOf(e) }))
+    .filter((e) => e.record === m.id || drs.some((d) => d.id === e.record) || passes.some((x) => x.id === e.record) || boes.some((b) => b.id === e.record))
+    .map((e) => ({ at: e.at, stage: stageOf(e), title: e.text, detail: e.detail ?? null, by: e.by, ref: e.ref ?? null, plate: null, journeyId: null, amount: null }))
     .sort((a, b) => a.at.localeCompare(b.at));
 
   const declaredKg = sum(lines, (l) => l.declaredKg);
-  const outKg = sum(cargo, (c) => sum(c.left.filter((x) => x.out), (x) => x.kg));
-  const lastOut = latest(cargo.flatMap((c) => c.left.map((x) => x.out)));
-  const agencies = [...new Set(Object.values(m.tags))];
+  const outKg = sum(journeyLines, (l) => l.outKg);
+  const lastOut = latest(journeyLines.flatMap((l) => [...l.transfers, ...l.loads].map((x) => x.left)));
+  const lastEventAt = latest(events.map((e) => e.at)) ?? m.receivedAt;
+  const closedAt = closed ? (m.closedAt ?? lastOut ?? lastEventAt) : null;
+  const trucks = [...foreign, ...local];
 
   return {
-    manifest: m, closed, reasons,
-    closedAt: closed ? (m.closedAt ?? lastOut) : null,
-    holds: p.holdsOnManifest(m.id),
-    summary: {
-      importer: importers.length === 1 ? { name: importers[0].name, sub: `BIN ${importers[0].bin}` } : { name: `${importers.length} importers`, sub: importers.map((i) => i.name).join(', ') },
-      agency: agencies.length ? { name: agencies.map(agencyName).join(', '), sub: `${agencies.map((a) => `AIN ${a}`).join(', ')}${(m.agencyHistory ?? []).some((h) => h.from) ? ' · changed during clearance' : ''}` } : { name: 'Not appointed yet', sub: '' },
-      received: m.receivedAt,
-      timeInPort: { from: m.receivedAt, to: closed ? (m.closedAt ?? lastOut) : null },
+    number: m.id, direction: 'import', mode: 'road', port: 'Benapole', status: closed ? 'closed' : 'open', version: m.version ?? 1,
+    importers, agencies: [...new Set(importers.flatMap((i) => i.agencies))], agencyAins: Object.fromEntries(ains.map((a) => [agencyName(a), a])), changes,
+    lines: journeyLines, trucks, wagons: [], rakes: [], boes: journeyBoes, charges,
+    holds: p.holdsOnManifest(m.id).map((h) => ({ body: h.body, ref: h.target?.id ?? '', plate: null, reason: `${h.reason}${h.person ? ` (${h.person})` : ''}` })),
+    blockers, events,
+    figures: {
+      declaredKg, outKg, openKg: Math.max(0, declaredKg - outKg),
+      foreign: foreign.length, local: local.length, trucksInPort: trucks.filter((t) => t.admittedAt && !t.leftAt).length,
+      billed: charges.total, paid: charges.paid, due: charges.due,
+      receivedAt: m.receivedAt, closedAt, lastEventAt,
+      hours: hoursBetween(m.receivedAt, closedAt ?? new Date().toISOString()),
     },
-    tiles: {
-      declaredKg, lineCount: lines.length, outKg, stillKg: Math.max(0, declaredKg - outKg),
-      foreignCount: foreign.length, localCount: local.length, trucksInPort: [...foreign, ...local].filter((t) => t.status.word === 'In the port').length,
-      boeCount: boes.length, releasedCount: boes.filter((b) => b.release).length,
-      billed, paid, balance: billed - paid,
-    },
-    cargo, foreign, local, boes: boeCards,
-    charges: {
-      billed, paid, balance: billed - paid, vat,
-      groups: CHARGE_GROUPS.map((g) => ({ ...g, items: billCharges.filter((c) => c.group === g.id) })).filter((g) => g.items.length),
-      bills: billRows,
-    },
-    importers, changes, events,
-    firstEventAt: earliest(events.map((e) => e.at)),
+  };
+}
+
+export function buildJourney(p, id) {
+  if (JOURNEYS[id]) return JOURNEYS[id];
+  const m = p.manifest(id);
+  return m ? fromPortRecord(p, m) : null;
+}
+
+// The truck view of one truck on the page. The reference's trucks have their own record; others are put together
+// from the truck on the page.
+export function truckVisit(p, J, journeyId) {
+  if (TRUCK_VISITS[journeyId]) return TRUCK_VISITS[journeyId];
+  const t = J.trucks.find((x) => x.journeyId === journeyId);
+  if (!t) return null;
+  const numbers = t.visit?.manifests ?? [J.number];
+  return {
+    ...t,
+    location: t.leftAt ? 'Left the port' : t.admittedAt ? 'In the port' : 'Not arrived yet',
+    port: J.port,
+    weights: t.visit?.weigh ? { loadedKg: t.visit.weigh.kg } : null,
+    manifests: numbers.map((number) => {
+      const other = number === J.number ? J : buildJourney(p, number);
+      return {
+        number, visible: Boolean(other), importer: other?.importers.map((i) => i.name).join(', '), agency: other?.agencies.join(', '),
+        cargo: number === J.number ? t.cargo : [],
+      };
+    }),
+    timeline: t.steps.filter((x) => x.at).map((x) => ({ at: x.at, text: x.label })),
+    otherVisits: [],
   };
 }

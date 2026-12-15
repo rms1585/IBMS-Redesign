@@ -934,22 +934,28 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 
 ## Manifest tracking: detail page after the 2026-12-08 reference (2026-12-15, branch `dashboard-tv`)
 
-- Opening a manifest from the list shows, in order: the title with CSV and Download PDF; status, version, alias and
-  "Import manifest · Road" labels; active holds; "Why this manifest is still open" (only while open); a summary card
-  (importer, C&F agency, received, time in port); six figure tiles (Declared, Gone out, Still in port, Trucks, Bills
-  of Entry, BLPA bills); then six tabs: Cargo flow, Trucks, Bills of Entry, Charges and payments, Parties and
-  changes, Timeline. **The reference's "The journey" stepper is left out (product owner).**
-- Everything is worked out from the port record in `src/pages/manifest/model.js`; the tabs only lay it out. A
-  manifest part-way through shows what has happened so far and says what has not ("No Bill of Entry yet").
-- Selecting any truck (Cargo flow, Trucks, Bills of Entry) opens it in the standard side panel (`FormDrawer`).
-  Foreign trucks are orange (`warning`), Bangladeshi trucks green (2026-12-15: orange, not red, so a foreign truck does not read as an error). Plates and identifiers are never cut.
-- CSV is built in the browser (cargo flow and charges). Download PDF uses the browser's print dialog ("Save as
-  PDF"): the print layout hides the navigation and prints every tab one after another. No library was added.
-- **Demo data:** manifest 2026/601/08460 has gone all the way through (closed, every bill paid): three lines on two
-  foreign trucks, rice and cotton through Shed 12 (the rice moved bays once), onions truck to truck onto two
-  receiving trucks, three Bills of Entry, four Bangladeshi trucks out, three paid bills, and an agency change from
-  Jamuna to Padma. It lives in `src/demo/closedManifest.js` and is added to a saved record once. Its bill lines
-  carry `group` and `on`, so charges sum by truck and line; other demo bills are grouped by their wording and have
-  less detail.
-- Not built: rail wagons (no demo manifest uses rail) and the reference's per-importer split of a shared truck's
-  charges.
+Rebuilt to follow the reference exactly (product owner: "replicate the page following exactly everything from the
+html reference"). Two deliberate differences: **foreign trucks are orange (`warning`), not red**, so a foreign truck
+does not read as an error; and **the reference's "The journey" strip is left out**.
+
+- **One long page, not tabs.** Title, crumb (links back to Manifest tracking), Closed / Open / On hold and version
+  tags, Download PDF and CSV; a facts card (importer, C&F agency, received, time in port); active holds and "Before
+  it can close"; six figures; then a segmented switcher that scrolls to each section: Cargo flow, Trucks, Bills of
+  Entry, Charges and payments, Parties & changes, Timeline.
+- **Timeline** opens on "Key events" with filters Everything, Trucks and goods, Customs, Money, Changes; events are
+  grouped by day ("Day 1 · Sat 5 Dec"), each with the reference's stage icon and colour.
+- **Truck view:** selecting any plate opens the truck's own view in a side panel: every manifest it carried (the
+  other one links through), its steps, driver and weights, and what happened to it.
+- **Downloads:** CSV is the reference's record file for its manifests, otherwise the timeline in the reference's 13
+  columns. Download PDF opens the reference's printable report in a new window and prints it ("Save as PDF"); if
+  pop-ups are blocked it saves the report as an HTML file. No library was added.
+- **Styling:** the reference's class names (`mv-*`) are kept in one stylesheet, `src/pages/manifest/journeyStyles.js`,
+  with its colours mapped onto the theme palette. Its width breakpoints follow the page's own width (a container
+  query), since here the page sits beside the navigation. Plates and identifiers wrap, never cut.
+- **Data:** the reference's two manifests, IGM-2026-00460 and IGM-2026-00461 (one foreign truck carries both), use
+  the reference's own data (`src/demo/manifestJourneys.js`) and are listed in Manifest tracking. They replace the
+  earlier closed demo manifest 2026/601/08460, which a saved record loses. Every other manifest is worked out from
+  the port record into the same shape (`src/pages/manifest/model.js`), so an open one shows what has happened so far
+  and what still stops it closing.
+- Not built for store manifests: rail wagons (no demo manifest uses rail) and the per-importer split of a shared
+  truck's charges.

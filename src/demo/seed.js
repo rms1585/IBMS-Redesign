@@ -1,7 +1,7 @@
 // Demo figures for the Milestone 3 prototype (allowed as a demo aid, Annex 24.12).
 // Every time is relative to when the demo was last reset, so ages and "Today" stay meaningful.
 
-import { withClosedManifest } from './closedManifest';
+import { withReferenceManifests } from './referenceManifests';
 
 const ago = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
 const today = () => new Date().toISOString();
@@ -46,10 +46,16 @@ export const PARTIES = {
     { bin: '000234567-0202', name: 'Delta Foods Ltd' },
     { bin: '000345678-0303', name: 'Meghna Steel Mills' },
     { bin: '000456789-0404', name: 'Surma Textiles' },
+    // The two importers of the 2026-12-08 Manifest tracking reference.
+    { bin: '004471101-0101', name: 'Shahjalal Impex Ltd' },
+    { bin: '009912202-0202', name: 'Padma Agro Exports Ltd' },
   ],
   agencies: [
     { ain: '301045', name: 'Padma C&F Agency', signer: 'Kamal Hossain', licence: { number: 'CF-BEN-2019-045', issuer: 'NBR Customs House Benapole', validTo: '2027-06-30', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
     { ain: '301112', name: 'Jamuna C&F Services', signer: 'Rafiq Ahmed', licence: { number: 'CF-BEN-2021-112', issuer: 'NBR Customs House Benapole', validTo: '2027-02-28', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
+    // The two agencies of the 2026-12-08 Manifest tracking reference.
+    { ain: '100441002', name: 'Meghna Trade Agency', signer: 'Delwar Hossain', licence: { number: 'CF-BEN-2020-441', issuer: 'NBR Customs House Benapole', validTo: '2027-09-30', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
+    { ain: '100223101', name: 'Rupali Clearing & Forwarding Ltd', signer: 'Arif Hasan', licence: { number: 'CF-BEN-2018-223', issuer: 'NBR Customs House Benapole', validTo: '2027-03-31', status: 'Verified', verifiedBy: 'Nasrin Akter, licence administrator' } },
     { ain: '301207', name: 'Karnaphuli C&F', signer: 'Shirin Sultana', licence: { number: 'CF-BEN-2016-207', issuer: 'NBR Customs House Benapole', validTo: '2026-10-31', status: 'Expired', verifiedBy: 'Nasrin Akter, licence administrator' } },
   ],
 };
@@ -437,7 +443,7 @@ export function createSeed() {
 
   const posting = postingDemo();
   const warehouse = warehouseDemo();
-  return withClosedManifest({
+  return withReferenceManifests({
     seededAt: today(),
     bnswDown: false,
     exitCheckDown: false,

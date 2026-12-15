@@ -16,7 +16,7 @@ function ManifestList() {
   const t = useT();
   const [q, setQ] = useState('');
   const k = searchKey(q);
-  const rows = p.state.manifests.filter((m) => !k || searchKey(m.id).includes(k) || searchKey(m.alias).includes(k) || p.state.visits.some((v) => v.manifests.includes(m.id) && searchKey(v.plate).includes(k)) || p.state.boes.some((b) => b.manifest === m.id && searchKey(formatBoe(b)).includes(k)));
+  const rows = p.state.manifests.filter((m) => !k || searchKey(m.id).includes(k) || searchKey(m.alias).includes(k) || p.state.visits.some((v) => v.manifests.includes(m.id) && searchKey(v.plate).includes(k)) || (m.trucks ?? []).some((t) => searchKey(t.plate).includes(k)) || p.state.boes.some((b) => b.manifest === m.id && searchKey(formatBoe(b)).includes(k)));
   const lateVisits = p.state.visits.filter((v) => v.late && v.gateIn);
   return (
     <>
@@ -36,7 +36,7 @@ function ManifestList() {
           columns={[
             { label: 'Manifest', render: (m) => <Stack direction="row" spacing={1} alignItems="center"><Id>{m.id}</Id>{m.source === 'Other' && <StatusPill word="Unmatched" />}</Stack> },
             { label: 'Alias', priority: 'low', render: (m) => m.alias },
-            { label: 'Truck', render: (m) => { const v = p.visitOfManifest(m.id); return v ? <Stack direction="row" spacing={1} alignItems="center"><Plate>{v.plate}</Plate><StatusPill word={v.stage} /></Stack> : '–'; } },
+            { label: 'Truck', render: (m) => { const v = p.visitOfManifest(m.id) ?? (m.trucks?.[0] && { plate: m.trucks[0].plate, stage: 'Exited' }); return v ? <Stack direction="row" spacing={1} alignItems="center"><Plate>{v.plate}</Plate><StatusPill word={v.stage} /></Stack> : '–'; } },
             { label: 'Holds', render: (m) => { const h = p.holdsOnManifest(m.id); return h.length ? <StatusPill word={`${h[0].body === 'BGB' ? 'BGB stop' : `${h[0].body} hold`}`} /> : '–'; } },
             { label: 'Status', render: (m) => <StatusPill word={p.openReasons(m.id).length ? 'Open' : 'Closed'} /> },
           ]}

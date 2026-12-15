@@ -1,154 +1,198 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, GlobalStyles, Grid2 as Grid, Stack, Tab, Tabs, Typography } from '@mui/material';
-import { KpiCard, PageHeader } from '../../components/common';
-import Label from '../../components/Label';
-import { FileDownloadOutlinedIcon, LocalShippingRoundedIcon, ReceiptLongRoundedIcon, RequestQuoteRoundedIcon, ScaleRoundedIcon, WarehouseRoundedIcon } from '../../components/icons';
+import { useMemo, useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Alert, Card, GlobalStyles, Snackbar } from '@mui/material';
 import { usePort } from '../../demo/PortStore';
-import { formatBDT, formatDate, formatDateTime, formatKg, formatWaited } from '../../demo/format';
-import { HoldRow } from '../../demo/ui';
-import { tr, useT } from '../../i18n/LanguageContext';
-import { buildManifestView } from './model';
-import { downloadManifestCsv } from './exportCsv';
+import { day, dayTime, duration, money, plural, tonnes } from './journey';
+import { journeyStyles } from './journeyStyles';
+import { buildJourney, truckVisit } from './model';
+import { downloadRecordCsv, openRecordPdf } from './downloads';
+import { Icon } from './parts';
 import CargoFlow from './CargoFlow';
-import TrucksTab, { TruckDrawer } from './TrucksTab';
-import BoesTab from './BoesTab';
-import ChargesTab from './ChargesTab';
-import PartiesTab from './PartiesTab';
-import TimelineTab from './TimelineTab';
+import TrucksSection from './TrucksSection';
+import BoesSection from './BoesSection';
+import ChargesSection from './ChargesSection';
+import PartiesSection from './PartiesSection';
+import TimelineSection from './TimelineSection';
+import TruckView from './TruckView';
 
-// Manifest tracking, one manifest end to end (product owner, 2026-12-15, after the 2026-12-08 reference): header,
-// summary, six figures, then six tabs. Read-only: it performs nothing (Annex 7.2).
+// Manifest tracking, one manifest end to end, built to the 2026-12-08 reference (product owner, 2026-12-15:
+// "replicate the page following exactly everything"): the title and its downloads, the facts card, what stops it
+// closing, six figures, a switcher that jumps to each section, then every section on one page. The reference's
+// "The journey" strip is left out (product owner). Read-only: it performs nothing (Annex 7.2).
 
-const TABS = [
-  { id: 'cargo', label: 'Cargo flow' },
-  { id: 'trucks', label: 'Trucks' },
-  { id: 'boes', label: 'Bills of Entry' },
-  { id: 'charges', label: 'Charges and payments' },
-  { id: 'parties', label: 'Parties and changes' },
-  { id: 'timeline', label: 'Timeline' },
-];
-
-// Printing (Download PDF) shows every tab one after another and hides the app's navigation and header.
-const PRINT_STYLES = (
-  <GlobalStyles
-    styles={{
-      '@media print': {
-        'nav, header, .MuiDrawer-root, .no-print': { display: 'none !important' },
-        '.manifest-panel': { display: 'block !important', breakBefore: 'page' },
-        'main': { padding: '0 !important', margin: '0 !important' },
-      },
-    }}
-  />
-);
-
-function SummaryFact({ label, value, sub }) {
+function Head({ J, onPdf, onCsv }) {
+  const kind = J.direction === 'export' ? 'Export declaration' : J.direction === 'reexport' ? 'Re-export declaration' : 'Import manifest';
   return (
-    <Box sx={{ p: { xs: 2, sm: 2.5 }, minWidth: 0 }}>
-      <Typography variant="body2" color="text.secondary">{tr(label)}</Typography>
-      <Typography variant="subtitle1" sx={{ mt: 0.25, overflowWrap: 'anywhere' }}>{value}</Typography>
-      {sub && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>{sub}</Typography>}
-    </Box>
+    <div className="mv-head">
+      <div>
+        <h1 className="mv-title">{J.number}</h1>
+        <div className="mv-crumb">
+          <RouterLink to="/manifests">Manifest tracking</RouterLink><span>·</span>{kind}<span>·</span>{J.port}<span>·</span>{J.mode === 'rail' ? 'Rail' : 'Road'}
+        </div>
+        <div className="mv-tags">
+          {J.status === 'closed'
+            ? <span className="mv-tag ok"><Icon name="check" size={13} stroke={3} /> Closed {day(J.figures.closedAt)}</span>
+            : J.holds.length
+              ? <span className="mv-tag bad"><Icon name="alert" size={13} /> On hold</span>
+              : <span className="mv-tag warn"><Icon name="clock" size={13} /> Open · in progress</span>}
+          {J.version > 1 ? <span className="mv-tag info"><Icon name="edit" size={13} /> Version {J.version} · amended</span> : <span className="mv-tag">Version 1</span>}
+        </div>
+      </div>
+      <div className="mv-actions">
+        <button type="button" className="mv-btn primary" onClick={onPdf}><Icon name="download" /> Download PDF</button>
+        <button type="button" className="mv-btn" onClick={onCsv}><Icon name="csv" /> CSV</button>
+      </div>
+    </div>
   );
 }
 
-function Summary({ view }) {
-  const { summary } = view;
-  const inPort = summary.timeInPort.to ? formatWaited(summary.timeInPort.from, summary.timeInPort.to) : formatWaited(summary.timeInPort.from);
-  return (
-    <Card
-      sx={{
-        display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-        // Hairlines between the four facts, as in the reference.
-        '& > *': { borderColor: 'divider', borderStyle: 'solid', borderWidth: 0 },
-        '& > :nth-of-type(n+2)': { borderTopWidth: { xs: 1, sm: 0 } },
-        '& > :nth-of-type(n+3)': { borderTopWidth: 1 },
-        '& > :nth-of-type(even)': { borderLeftWidth: { xs: 0, sm: 1 } },
-      }}
-    >
-      <SummaryFact label="Importer" value={summary.importer.name} sub={summary.importer.sub} />
-      <SummaryFact label="C&F agency" value={summary.agency.name} sub={summary.agency.sub} />
-      <SummaryFact label="Received" value={formatDateTime(summary.received)} sub={tr(view.manifest.source === 'BNSW' ? 'From BNSW' : view.manifest.source)} />
-      <SummaryFact label="Time in port" value={inPort} sub={tr(summary.timeInPort.to ? 'Manifest to the last truck out' : 'So far, still open')} />
-    </Card>
-  );
-}
-
-function Tiles({ view }) {
-  const t = view.tiles;
-  const pct = t.declaredKg ? Math.round((t.outKg / t.declaredKg) * 100) : 0;
-  const tiles = [
-    { title: 'Declared', value: formatKg(t.declaredKg), caption: `${t.lineCount} ${tr(t.lineCount === 1 ? 'cargo line' : 'cargo lines')}`, icon: <ScaleRoundedIcon />, color: 'info' },
-    { title: 'Gone out', value: formatKg(t.outKg), caption: `${pct}% ${tr('of the cargo')}`, icon: <LocalShippingRoundedIcon />, color: 'success' },
-    { title: 'Still in port', value: formatKg(t.stillKg), caption: tr(t.stillKg ? 'In sheds or on trucks' : 'Nothing left'), icon: <WarehouseRoundedIcon />, color: t.stillKg ? 'warning' : 'success' },
-    { title: 'Trucks', value: `${t.foreignCount + t.localCount}`, caption: `${t.foreignCount} ${tr('foreign')} · ${t.localCount} ${tr('Bangladeshi')} · ${t.trucksInPort ? `${t.trucksInPort} ${tr('in the port now')}` : tr('none in the port now')}`, icon: <LocalShippingRoundedIcon />, color: 'primary' },
-    { title: 'Bills of Entry', value: `${t.boeCount}`, caption: `${t.releasedCount} ${tr('released')}`, icon: <ReceiptLongRoundedIcon />, color: 'secondary' },
-    { title: 'BLPA bills', value: formatBDT(t.billed), caption: t.billed ? (t.balance > 0 ? `${formatBDT(t.balance)} ${tr('due')}` : tr('All paid')) : tr('No bill yet'), icon: <RequestQuoteRoundedIcon />, color: t.balance > 0 ? 'warning' : 'success' },
+function Facts({ J }) {
+  const role = J.direction === 'import' ? 'Importer' : 'Exporter';
+  const handed = J.changes.filter((c) => c.kind === 'amend' && c.changes?.[0]?.field === 'importer').pop();
+  const first = J.importers[0];
+  const importerSub = J.importers.length > 1
+    ? `${J.importers.length} importers on one manifest`
+    : `${first?.bin ? `BIN ${first.bin}` : ''}${handed ? ` · taken over from ${handed.changes[0].from} in IBMS` : ''}`;
+  const ains = J.agencies.map((a) => J.agencyAins?.[a]).filter(Boolean);
+  const agencySub = `${ains.length ? `AIN ${ains.join(', ')} · ` : ''}${J.changes.some((c) => c.kind === 'retag') ? 'changed during clearance' : `tagged by the ${role.toLowerCase()}`}`;
+  const closed = J.status === 'closed';
+  const facts = [
+    [J.importers.length > 1 ? `${role}s` : role, J.importers.length ? J.importers.map((i) => i.name) : ['Not named'], importerSub],
+    ['C&F agency', J.agencies.length ? J.agencies : ['Not appointed yet'], agencySub],
+    ['Received', [dayTime(J.figures.receivedAt)], 'From the Single Window'],
+    [closed ? 'Time in port' : 'In port for', [duration(J.figures.hours)], closed ? 'IGM to the last truck out' : `Last event ${dayTime(J.figures.lastEventAt)}`],
   ];
   return (
-    <Grid container spacing={2}>
-      {tiles.map((x) => <Grid key={x.title} size={{ xs: 12, sm: 6, lg: 4 }}><KpiCard {...x} /></Grid>)}
-    </Grid>
+    <section className="mv-card mv-hero" aria-label="Manifest facts">
+      <div className="mv-parties">
+        {facts.map(([k, values, s]) => (
+          <div key={k} className="mv-party">
+            <div className="k">{k}</div>
+            <div className="v">{values.map((v, i) => <div key={i}>{v}</div>)}</div>
+            <div className="s">{s}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Attention({ J }) {
+  return (
+    <>
+      {J.holds.length > 0 && (
+        <div className="mv-alert" role="alert">
+          <Icon name="alert" size={20} />
+          <div>
+            <b>{plural(J.holds.length, 'active hold')}</b>
+            <ul>{J.holds.map((h, i) => <li key={i}>{h.body} {h.ref}{h.plate ? ` on ${h.plate}` : ', whole manifest'}{h.reason ? `: ${h.reason}` : ''}</li>)}</ul>
+          </div>
+        </div>
+      )}
+      {J.status !== 'closed' && J.blockers.length > 0 && (
+        <div className="mv-alert info">
+          <Icon name="clock" size={20} />
+          <div><b>Before it can close</b><ul>{J.blockers.map((b) => <li key={b}>{b}</li>)}</ul></div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Figures({ J }) {
+  const f = J.figures;
+  const whole = Math.max(1, f.declaredKg);
+  const tiles = [
+    ['Declared', tonnes(f.declaredKg), plural(J.lines.length, 'cargo line')],
+    ['Gone out', tonnes(f.outKg), (
+      <>
+        {Math.round((100 * f.outKg) / whole)}% of the cargo
+        <div className="mv-bar" aria-hidden="true">
+          <i className="out" style={{ width: `${(100 * f.outKg) / whole}%` }} />
+        </div>
+      </>
+    )],
+    ['Still in port', tonnes(f.openKg), f.openKg > 0 ? 'Waiting to leave' : 'Nothing left'],
+    ['Trucks', (
+      <>
+        <span className="pair"><span className="mv-figure-foreign">{f.foreign}</span><small>foreign</small></span>{' '}
+        <span className="pair"><span className="mv-figure-local">{f.local}</span><small>Bangladeshi</small></span>
+      </>
+    ), f.trucksInPort ? `${f.trucksInPort} in the port now` : 'None in the port now'],
+    ['Bills of Entry', String(J.boes.length), `${J.boes.filter((b) => b.release.state === 'released').length} released`],
+    f.due > 0
+      ? ['BLPA dues', money(f.due), `${money(f.paid)} paid of ${money(f.billed)}`, 'due']
+      : ['BLPA bills', money(f.paid), J.charges?.bills.length ? 'All paid' : 'No bill yet'],
+  ];
+  return (
+    <div className="mv-figs">
+      {tiles.map(([k, v, s, cls]) => (
+        <div key={k} className={`mv-figt${cls ? ` ${cls}` : ''}`}>
+          <div className="k">{k}</div>
+          <div className="v">{v}</div>
+          <div className="s">{s}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SectionNav({ J }) {
+  const items = [['mv-flow', 'Cargo flow'], ['mv-trucks', J.mode === 'rail' ? 'Wagons & trucks' : 'Trucks']];
+  if (J.direction === 'import') items.push(['mv-boe', 'Bills of Entry']);
+  items.push(['mv-money', 'Charges and payments'], ['mv-parties', 'Parties & changes'], ['mv-time', 'Timeline']);
+  const jump = (e, id) => {
+    // Scroll in the page; the browser's own jump would change the route's hash.
+    e.preventDefault();
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  return (
+    <nav className="mv-nav" aria-label="Sections">
+      {items.map(([id, label]) => <a key={id} href={`#${id}`} onClick={(e) => jump(e, id)}>{label}</a>)}
+    </nav>
   );
 }
 
 export default function ManifestRecord({ id }) {
   const p = usePort();
-  const t = useT();
-  const [tab, setTab] = useState('cargo');
-  const [truck, setTruck] = useState(null);
-  const view = buildManifestView(p, id);
-  if (!view) return <><PageHeader title={t('Manifest tracking')} /><Alert severity="info">{tr('Nothing matches')} {id}. {tr('It may not have reached IBMS from BNSW yet.')}</Alert></>;
-  const trucks = [...view.foreign, ...view.local];
-  const openTruck = (plate) => setTruck(trucks.find((x) => x.plate === plate) ?? null);
-  const panels = {
-    cargo: <CargoFlow view={view} onTruck={openTruck} />,
-    trucks: <TrucksTab view={view} onTruck={openTruck} />,
-    boes: <BoesTab view={view} onTruck={openTruck} />,
-    charges: <ChargesTab view={view} />,
-    parties: <PartiesTab view={view} />,
-    timeline: <TimelineTab view={view} />,
+  const navigate = useNavigate();
+  const J = useMemo(() => buildJourney(p, id), [p, id]);
+  const [openTruckId, setOpenTruckId] = useState(null);
+  const [message, setMessage] = useState('');
+
+  if (!J) {
+    return (
+      <Card sx={{ p: 3 }}>
+        <Alert severity="info">Manifest {id} is not in the port record. Search Manifest tracking for its number, plate or Bill of Entry.</Alert>
+      </Card>
+    );
+  }
+
+  const visit = openTruckId ? truckVisit(p, J, openTruckId) : null;
+  const openManifest = (number) => {
+    setOpenTruckId(null);
+    navigate(`/manifests/${encodeURIComponent(number)}`);
+    window.scrollTo({ top: 0 });
   };
+
   return (
     <>
-      {PRINT_STYLES}
-      <PageHeader
-        title={view.manifest.id}
-        links={[{ name: 'Manifest tracking', href: '/manifests' }, { name: view.manifest.id }]}
-        action={(
-          <Stack direction="row" spacing={1.5} className="no-print">
-            <Button variant="outlined" color="inherit" onClick={() => downloadManifestCsv(view)}>CSV</Button>
-            <Button variant="contained" startIcon={<FileDownloadOutlinedIcon />} onClick={() => window.print()}>{t('Download PDF')}</Button>
-          </Stack>
-        )}
-      />
-      <Stack spacing={3}>
-        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mt: -2 }}>
-          <Label color={view.closed ? 'success' : 'warning'}>{view.closed ? `${tr('Closed')} ${formatDate(view.closedAt)}` : tr('Open')}</Label>
-          <Label>{tr('Version')} {view.manifest.version ?? 1}</Label>
-          <Label>{view.manifest.alias}</Label>
-          <Label>{tr('Import manifest')} · {tr('Road')}</Label>
-        </Stack>
-        {view.holds.length > 0 && <Stack spacing={1}>{view.holds.map((h) => <HoldRow key={h.id} hold={h} />)}</Stack>}
-        {!view.closed && (
-          <Alert severity="info">
-            <Typography variant="subtitle2">{tr('Why this manifest is still open')}</Typography>
-            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>{view.reasons.map((r) => <li key={r}><Typography variant="body2">{r}</Typography></li>)}</Box>
-          </Alert>
-        )}
-        <Summary view={view} />
-        <Tiles view={view} />
-        <Box>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }} className="no-print">
-            {TABS.map((x) => <Tab key={x.id} value={x.id} label={t(x.label)} />)}
-          </Tabs>
-          {TABS.map((x) => (
-            <Box key={x.id} className="manifest-panel" role="tabpanel" aria-label={t(x.label)} sx={{ display: tab === x.id ? 'block' : 'none' }}>
-              {panels[x.id]}
-            </Box>
-          ))}
-        </Box>
-      </Stack>
-      <TruckDrawer truck={truck} onClose={() => setTruck(null)} />
+      <GlobalStyles styles={journeyStyles} />
+      <div className="mv">
+        <Head J={J} onPdf={() => setMessage(openRecordPdf(J))} onCsv={() => setMessage(downloadRecordCsv(J))} />
+        <Facts J={J} />
+        <Attention J={J} />
+        <Figures J={J} />
+        <SectionNav J={J} />
+        <CargoFlow J={J} onOpenTruck={setOpenTruckId} />
+        <TrucksSection J={J} onOpenTruck={setOpenTruckId} onOpenManifest={openManifest} />
+        <BoesSection J={J} onOpenTruck={setOpenTruckId} />
+        <ChargesSection J={J} onOpenTruck={setOpenTruckId} />
+        <PartiesSection J={J} />
+        <TimelineSection key={J.number} J={J} />
+      </div>
+      <TruckView visit={visit} here={J.number} onClose={() => setOpenTruckId(null)} onOpenManifest={openManifest} />
+      <Snackbar open={Boolean(message)} autoHideDuration={4000} onClose={() => setMessage('')} message={message} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </>
   );
 }
