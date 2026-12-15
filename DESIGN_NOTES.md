@@ -1034,3 +1034,15 @@ does not read as an error; and **the reference's "The journey" strip is left out
   grey track. Chosen chip: light green fill, green border, green count, dark green text. Others: white with a
   hairline border and a grey count; hover greys them slightly. Still hug content, scroll sideways without a
   scrollbar, centre the chosen chip, and move with the arrow keys (`SegmentedTabs` in `src/demo/ui.jsx`).
+
+## Posting: where each line is unloaded, simplified (2026-12-15, branch `dashboard-tv`)
+
+- Each line is one row: goods name with "kg · packages · category · importer" below it on the left, the "Unload at"
+  picker on the right (stacked on a phone).
+- The closed picker shows only the place, with a green "Suggested" tag when it is the place for that category.
+  The menu gives each place two lines: name (and tag), then "free · takes … · N trucks on the way"; a place that
+  does not take the goods adds "Not for …" in red but stays selectable, since a shed rule can be overridden.
+- The space bar is replaced by one sentence: "Fits. Shed 31 will have 165 t free after this truck." in green, or
+  "Too big. Shed 7 has only 0 t free; this truck needs 3.6 t." in red. Lines sharing a place name each other
+  ("Fits with Cotton canvas.").
+- "One place for all": one picker and one sentence under it; each line shows "→ Shed 31" on the right.

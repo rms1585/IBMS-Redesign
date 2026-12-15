@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { Alert, Box, Button, Dialog, IconButton, ListItemIcon, ListSubheader, Menu, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
-import { AssignPostingIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon } from '../components/icons';
+import { AssignPostingIcon, CheckCircleRoundedIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import Label from '../components/Label';
 import VehicleTerminal from './VehicleTerminal';
 import { PageHeader, SearchField } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
@@ -95,23 +96,20 @@ function QueueTools({ view }) {
 const lineTonnes = (l) => Math.round(l.declaredKg / 100) / 10;
 const fmtT = (t) => `${Number.isInteger(t) ? t : t.toFixed(1)} t`;
 
-// Space bar under a line's place (product owner, 2026-12-01): this line's share in full colour, other lines of the same
-// truck going to the same place in a lighter tint, against that place's free space.
-function SpaceBar({ place, mineT, totalT, freeT, with: others }) {
-  const over = totalT > freeT;
-  const pct = (t) => (freeT ? Math.min(100, (t / freeT) * 100) : 100);
-  const fill = over ? 'error.main' : 'primary.main';
+// Does it fit? (product owner, 2026-12-15, replaces the space bar): one plain sentence under the place, in green when
+// the place has room for every line of this truck going there, in red when it does not.
+function FitNote({ place, needT, freeT, with: others }) {
+  const fits = needT <= freeT;
+  const withText = others.length ? ` ${tr('with')} ${others.join(', ')}` : '';
   return (
-    <Box sx={{ mt: 1.25 }}>
-      <Stack direction="row" justifyContent="space-between" spacing={2}>
-        <Typography variant="caption" color="text.secondary">{others.length ? `${tr('With')} ${others.join(', ')} ${tr('in the same place')}` : `${tr('Space in')} ${place}`}</Typography>
-        <Typography variant="caption" color={over ? 'error.text' : 'text.secondary'} sx={{ whiteSpace: 'nowrap' }}>{fmtT(totalT)} {tr('of')} {fmtT(freeT)} {tr('free')}</Typography>
-      </Stack>
-      <Box sx={{ mt: 0.5, height: 6, borderRadius: 3, bgcolor: 'action.selected', overflow: 'hidden', display: 'flex' }}>
-        <Box sx={{ height: '100%', width: `${pct(mineT)}%`, bgcolor: fill }} />
-        <Box sx={{ height: '100%', width: `${Math.max(0, pct(totalT) - pct(mineT))}%`, bgcolor: fill, opacity: 0.45 }} />
-      </Box>
-    </Box>
+    <Stack direction="row" spacing={0.75} alignItems="flex-start" sx={{ mt: 1, color: fits ? 'success.text' : 'error.text' }}>
+      {fits ? <CheckCircleRoundedIcon sx={{ fontSize: 16, mt: '2px' }} /> : <WarningAmberRoundedIcon sx={{ fontSize: 16, mt: '2px' }} />}
+      <Typography variant="body2" sx={{ color: 'inherit' }}>
+        {fits
+          ? `${tr('Fits')}${withText}. ${place} ${tr('will have')} ${fmtT(Math.round((freeT - needT) * 10) / 10)} ${tr('free after this truck.')}`
+          : `${tr('Too big')}${withText}. ${place} ${tr('has only')} ${fmtT(freeT)} ${tr('free; this truck needs')} ${fmtT(needT)}.`}
+      </Typography>
+    </Stack>
   );
 }
 
@@ -257,11 +255,38 @@ function PostingBench({ tab, view, onDone }) {
   // Trucks already posted to a place and not yet unloaded there: a queue at its door even when it has free space.
   const headingTo = (place) => p.state.visits.filter((x) => x.posting && x.posting.accepted !== false && !x.receipt?.locked && x.stage !== 'Exited'
     && (x.posting.lineSheds ? Object.values(x.posting.lineSheds).includes(place) : x.posting.shed === place)).length;
-  const placeOptions = (l) => space.map((s) => (
-    <MenuItem key={s.id} value={s.id}>
-      {s.id} · {s.freeT} t {tr('free')} · {tr('takes')} {s.takes}{headingTo(s.id) ? ` · ${headingTo(s.id)} ${tr(headingTo(s.id) === 1 ? 'truck already heading there' : 'trucks already heading there')}` : ''}{l && s.takes !== l.category ? ` · ${tr('not for')} ${l.category}` : ''}{l && suggestedOf(l) === s.id ? ` · ${tr('suggested')}` : ''}
-    </MenuItem>
-  ));
+  // Place picker (product owner, 2026-12-15): the closed field shows only the place and a Suggested tag; the menu
+  // gives each place two lines, its name, then free space, what it takes and the trucks on the way. A place that does
+  // not take this line's goods says so in red but stays selectable, since a shed rule can be overridden.
+  const isSuggested = (l, id) => (l ? suggestedOf(l) === id : oneDefault === id);
+  const suggestedTag = <Label color="success" sx={{ height: 20, ml: 1 }}>{tr('Suggested')}</Label>;
+  const placeOptions = (l) => space.map((s) => {
+    const n = headingTo(s.id);
+    const wrong = l && s.takes !== l.category;
+    return (
+      <MenuItem key={s.id} value={s.id} sx={{ display: 'block', py: 1 }}>
+        <Stack direction="row" alignItems="center">
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.id}</Typography>
+          {isSuggested(l, s.id) && suggestedTag}
+        </Stack>
+        <Typography variant="caption" color="text.secondary" component="div">
+          {fmtT(s.freeT)} {tr('free')} · {tr('takes')} {s.takes}{n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}
+        </Typography>
+        {wrong && <Typography variant="caption" color="error.text" component="div">{tr('Not for')} {l.category}</Typography>}
+      </MenuItem>
+    );
+  });
+  const placeValue = (l) => (id) => (
+    <Stack direction="row" alignItems="center" component="span">
+      <span>{id}</span>
+      {isSuggested(l, id) && suggestedTag}
+    </Stack>
+  );
+  const fitFor = (place, l) => {
+    const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
+    const others = l ? shedLines.filter((o) => o.id !== l.id && placeOf(o) === place).map((o) => o.goods.split(',')[0]) : [];
+    return <FitNote place={place} needT={needBy[place] ?? 0} freeT={freeT} with={others} />;
+  };
   const held = v?.holding;
 
   return (
@@ -342,31 +367,33 @@ function PostingBench({ tab, view, onDone }) {
                   )}
                 </Stack>
                 {mode === 'one' && shedLines.length > 1 && (
-                  <TextField select size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)}>{placeOptions(null)}</TextField>
+                  <Box>
+                    <TextField select fullWidth size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)} SelectProps={{ renderValue: placeValue(null) }}>{placeOptions(null)}</TextField>
+                    {fitFor(one || oneDefault, null)}
+                  </Box>
                 )}
                 <Stack spacing={1.5}>
                   {lines.map((l) => {
                     const pr = lineProblem(l);
                     return (
                       <Box key={l.id} sx={{ p: 1.5, border: 1, borderColor: pr || spaceProblem(l) ? 'error.main' : 'divider', borderRadius: 1.5 }}>
-                        <Stack direction="row" justifyContent="space-between" spacing={2}>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
-                          <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{formatKg(l.declaredKg)}</Typography>
+                        {/* One row per line (product owner, 2026-12-15): the goods on the left, where they go on the right. */}
+                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} alignItems={{ sm: 'center' }}>
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                            <Typography variant="caption" color="text.secondary" component="div">{formatKg(l.declaredKg)} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')} · {l.category} · {importerName(l.importer)}</Typography>
+                          </Box>
+                          {l.category === 'perishable' ? (
+                            <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ Transshipment</Typography>
+                          ) : mode === 'per' || shedLines.length === 1 ? (
+                            <TextField select size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} SelectProps={{ renderValue: placeValue(l) }} sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>{placeOptions(l)}</TextField>
+                          ) : (
+                            <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ {placeOf(l)}</Typography>
+                          )}
                         </Stack>
-                        <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {l.category} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
-                        {l.category === 'perishable' ? (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ Transshipment ({tr('truck to truck; the tagged agency raises the transfer request')})</Typography>
-                        ) : mode === 'per' || shedLines.length === 1 ? (
-                          <TextField select fullWidth size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} sx={{ mt: 1.5 }}>{placeOptions(l)}</TextField>
-                        ) : (
-                          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>→ {placeOf(l)}</Typography>
-                        )}
-                        {l.category !== 'perishable' && (() => {
-                          const place = placeOf(l);
-                          const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
-                          return <SpaceBar place={place} mineT={lineTonnes(l)} totalT={needBy[place] ?? 0} freeT={freeT} with={shedLines.filter((o) => o.id !== l.id && placeOf(o) === place).map((o) => o.goods.split(',')[0])} />;
-                        })()}
-                        {(pr || spaceProblem(l)) && <Typography variant="body2" color="error.text" sx={{ mt: 0.75 }}>{pr || spaceProblem(l)}</Typography>}
+                        {l.category === 'perishable' && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('Truck to truck; the tagged agency raises the transfer request.')}</Typography>}
+                        {l.category !== 'perishable' && (mode === 'per' || shedLines.length === 1) && fitFor(placeOf(l), l)}
+                        {pr && <Typography variant="body2" color="error.text" sx={{ mt: 0.75 }}>{pr}</Typography>}
                       </Box>
                     );
                   })}
