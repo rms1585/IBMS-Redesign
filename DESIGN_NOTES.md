@@ -1027,3 +1027,10 @@ does not read as an error; and **the reference's "The journey" strip is left out
   (plate, manifest, agency, goods or a Bangladeshi truck's plate) and a scan-icon button, all sticky at the top of the
   left card. The "Sent for transshipment" heading and the two-part toggle are gone. The counts show search matches
   on each tab; a scan clears the search and opens the plate it reads on its tab.
+
+## Chip tabs (2026-12-15, branch `dashboard-tv`)
+
+- The pill tabs in the Warehousing and Transshipment queue cards are now separate pill chips, 8px apart, with no
+  grey track. Chosen chip: light green fill, green border, green count, dark green text. Others: white with a
+  hairline border and a grey count; hover greys them slightly. Still hug content, scroll sideways without a
+  scrollbar, centre the chosen chip, and move with the arrow keys (`SegmentedTabs` in `src/demo/ui.jsx`).

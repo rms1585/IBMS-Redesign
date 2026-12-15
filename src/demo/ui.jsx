@@ -269,8 +269,8 @@ export function Bench({ context, queue, center, right, fill = false }) {
 
 // `pill` shows the count as a small pill beside the title instead of "· n".
 // `noHeader` drops the title and count when the list sits under its own tabs.
-// Segmented tabs (product owner, 2026-12-15): a grey pill track; the chosen tab is a white pill with a soft shadow,
-// and each tab can carry a count badge. Pills hug their content; when they are wider than the track it scrolls
+// Chip tabs (product owner, 2026-12-15): separate pill chips side by side, 8px apart; the chosen one is green
+// (light green fill, green border and count), the rest white with a hairline border. Chips hug their content; when they are wider than the track it scrolls
 // sideways (no scrollbar), and the chosen pill slides to the middle with its neighbours partly in view. Arrow keys
 // move between tabs.
 export function SegmentedTabs({ value, onChange, options, label }) {
@@ -295,7 +295,7 @@ export function SegmentedTabs({ value, onChange, options, label }) {
     e.currentTarget.parentElement.querySelector(`[data-value="${next.value}"]`)?.focus();
   };
   return (
-    <Box ref={trackRef} role="tablist" aria-label={t(label)} sx={{ position: 'relative', display: 'flex', gap: 0.25, p: 0.5, borderRadius: 99, bgcolor: 'grey.200', overflowX: 'auto', overscrollBehaviorX: 'contain', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
+    <Box ref={trackRef} role="tablist" aria-label={t(label)} sx={{ position: 'relative', display: 'flex', gap: 1, p: 0.25, overflowX: 'auto', overscrollBehaviorX: 'contain', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -311,19 +311,19 @@ export function SegmentedTabs({ value, onChange, options, label }) {
             onKeyDown={move}
             sx={{
               flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 0.75,
-              px: 1.5, py: 0.75, border: 0, borderRadius: 99, cursor: 'pointer', font: 'inherit', typography: 'body2',
+              px: 1.5, py: 0.75, border: 1, borderRadius: 99, cursor: 'pointer', font: 'inherit', typography: 'body2',
               fontWeight: on ? 600 : 500, whiteSpace: 'nowrap',
-              color: on ? 'text.primary' : 'text.secondary',
-              bgcolor: on ? 'background.paper' : 'transparent',
-              boxShadow: on ? (th) => th.customShadows.card : 'none',
-              transition: 'background-color .15s, color .15s',
-              '&:hover': { color: 'text.primary' },
+              color: on ? 'primary.dark' : 'text.secondary',
+              borderColor: on ? 'primary.main' : 'divider',
+              bgcolor: on ? 'primary.lighter' : 'background.paper',
+              transition: 'background-color .15s, border-color .15s, color .15s',
+              '&:hover': on ? {} : { color: 'text.primary', borderColor: 'grey.400', bgcolor: 'grey.100' },
               '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 1 },
             }}
           >
             {t(o.label)}
             {o.count != null && (
-              <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', typography: 'caption', fontWeight: 700, lineHeight: 1, color: 'common.white', bgcolor: on ? 'grey.900' : 'grey.500' }}>
+              <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', typography: 'caption', fontWeight: 700, lineHeight: 1, color: 'common.white', bgcolor: on ? 'primary.main' : 'grey.500' }}>
                 {o.count}
               </Box>
             )}
