@@ -922,3 +922,12 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 
 - The Inbox chips (All, Needs my approval, …) use the small button size (36px, 14px text) with a 20px count badge.
   On phones the theme's 48px touch height for buttons still applies.
+
+## Inbox: bench layout like Weighbridge (2026-12-15, branch `dashboard-tv`)
+
+- On a wide screen the Inbox uses the same `Bench fill` as Weighbridge, Posting and Warehousing: the list column is
+  the bench's fixed side width (340px, 300px below 1440px) and the detail takes the rest. Both cards fill the window
+  below the filters and scroll inside; the page itself does not scroll. Below the fill minimum (cards under 420px)
+  the page scrolls as on the other benches. Phones keep list, then detail with "Back to the list".
+- Item cards are compact like the bench queue rows: 10px padding, 3px coloured leading edge, title in subtitle2, the
+  reference and summary in body2, the waited time in caption, small icon.

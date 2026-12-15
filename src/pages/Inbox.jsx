@@ -13,7 +13,7 @@ import { escalation, refuseSelfApproval } from '../demo/inbox';
 import { usePortRules } from '../demo/portRules';
 import { MISSING_PAYMENTS } from '../data/finance';
 import { formatBDT, formatBoe, formatDateTime, formatKg, formatWaited } from '../demo/format';
-import { CameraStill, Confirmation, ReasonField } from '../demo/ui';
+import { Bench, CameraStill, Confirmation, ReasonField } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-13: every approval and request in one inbox, as a list on the left and the chosen item on the right.
@@ -214,7 +214,7 @@ function WaitedLine({ item }) {
   if (!item.at && !item.deadline) return null;
   const text = item.at ? formatWaited(item.at) : `${tr('due')} ${formatDateTime(item.deadline)}`;
   return (
-    <Typography variant="body2" sx={{ color: item.overdue ? 'error.main' : 'text.secondary' }}>
+    <Typography variant="caption" sx={{ color: item.overdue ? 'error.main' : 'text.secondary' }}>
       {text}{item.overdue ? ` · ${tr('overdue')}` : ''}
     </Typography>
   );
@@ -230,7 +230,7 @@ function ItemCard({ item, selected, onSelect }) {
       aria-current={selected || undefined}
       sx={{
         display: 'flex', gap: 1.5, width: '100%', textAlign: 'left', font: 'inherit', color: 'text.primary', cursor: 'pointer',
-        p: 2.5, borderRadius: 2, border: 1, borderLeftWidth: 4,
+        p: 1.25, borderRadius: 1, border: 1, borderLeftWidth: 3,
         borderColor: selected ? 'primary.main' : 'divider',
         borderLeftColor: item.done ? 'divider' : `${color}.main`,
         bgcolor: selected ? 'action.selected' : 'background.paper',
@@ -238,12 +238,12 @@ function ItemCard({ item, selected, onSelect }) {
         '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
       }}
     >
-      <Icon sx={{ color: 'text.secondary', mt: 0.25, flexShrink: 0 }} aria-hidden />
+      <Icon fontSize="small" sx={{ color: 'text.secondary', mt: 0.25, flexShrink: 0 }} aria-hidden />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: item.kind === 'alert' && item.read ? 400 : 600 }}>{item.title}</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: item.kind === 'alert' && item.read ? 400 : 600 }}>{item.title}</Typography>
         <Typography variant="body2" color="text.secondary" noWrap>{[item.ref, item.party].filter(Boolean).join(' · ')}</Typography>
-        <Typography variant="body1" sx={{ mt: 0.5 }}>{item.summary}</Typography>
-        <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+        <Typography variant="body2" sx={{ mt: 0.25 }}>{item.summary}</Typography>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.75 }}>
           <Label color={color}>{tr(item.chip)}</Label>
           <WaitedLine item={item} />
         </Stack>
@@ -296,7 +296,7 @@ function DetailPanel({ item, onDone, onBack }) {
   const owner = item.owner ?? item.ownerText;
   const escalated = item.rule && item.at ? escalation(item.at, item.rule) : null;
   return (
-    <Card sx={{ p: { xs: 2.5, sm: 4 } }}>
+    <>
       {onBack && <Button color="inherit" startIcon={<ChevronLeftRoundedIcon />} onClick={onBack} sx={{ mb: 2, ml: -1 }}>{tr('Back to the list')}</Button>}
       <Typography variant="h4" component="h2">{item.title}</Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>{[item.ref, item.party].filter(Boolean).join(' · ')}</Typography>
@@ -314,7 +314,7 @@ function DetailPanel({ item, onDone, onBack }) {
         <History item={item} />
         <DetailActions item={item} onDone={onDone} />
       </Stack>
-    </Card>
+    </>
   );
 }
 
@@ -548,7 +548,7 @@ export default function Inbox() {
   const current = visible.find((it) => it.key === selectedKey) ?? (phone ? null : visible[0]);
 
   const list = (
-    <Stack component="ul" spacing={2} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label={t('Inbox items')}>
+    <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label={t('Inbox items')}>
       {visible.map((it) => (
         <li key={it.key}><ItemCard item={it} selected={current?.key === it.key} onSelect={() => setSelectedKey(it.key)} /></li>
       ))}
@@ -602,12 +602,10 @@ export default function Inbox() {
           description={tr(filtering ? 'Clear the search or a filter to see more.' : 'New items appear here as soon as they need you.')}
         />
       ) : phone ? (
-        current ? <DetailPanel item={current} onDone={setMsg} onBack={() => setSelectedKey(null)} /> : list
+        current ? <Card sx={{ p: 2.5 }}><DetailPanel item={current} onDone={setMsg} onBack={() => setSelectedKey(null)} /></Card> : list
       ) : (
-        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 6fr)', alignItems: 'start' }}>
-          {list}
-          <Box sx={{ position: 'sticky', top: 88 }}>{current && <DetailPanel key={current.key} item={current} onDone={setMsg} />}</Box>
-        </Box>
+        // Same bench as Weighbridge, Posting and Warehousing: fixed columns that fill the window and scroll inside.
+        <Bench fill queue={list} center={current && <DetailPanel key={current.key} item={current} onDone={setMsg} />} />
       )}
       <AlertsYouFollow open={dialog === 'alerts'} onClose={() => setDialog(null)} />
       <RequestOverride open={dialog === 'override'} onClose={() => setDialog(null)} onDone={setMsg} />
