@@ -1151,5 +1151,5 @@ views (Approval needed, Waiting for unloading).
 ## Choice blocks: equal height, "Unavailable" tag (2026-12-15)
 
 Every block in a set of choice blocks is the same height, across rows (`gridAutoRows: 1fr`), in Posting,
-Warehousing and Transshipment. A machine that cannot be used shows a red "Unavailable" tag beside its name and is
+Warehousing and Transshipment. A machine that cannot be used shows an amber "Unavailable" tag beside its name (as on the Equipment page) and is
 greyed out; the repair reason is no longer shown on the block (it stays on the Equipment page).

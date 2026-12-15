@@ -201,7 +201,7 @@ export function EquipmentField({ machines, value, onChange, label = 'Equipment n
       value={value}
       onChange={onChange}
       minWidth={180}
-      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, tag: m.available ? undefined : <Label color="error" sx={{ height: 20 }}>{t('Unavailable')}</Label>, disabled: !m.available }))}
+      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, tag: m.available ? undefined : <Label color="warning" sx={{ height: 20 }}>{t('Unavailable')}</Label>, disabled: !m.available }))}
     />
   );
 }
