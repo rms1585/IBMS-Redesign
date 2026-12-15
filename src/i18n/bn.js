@@ -1354,6 +1354,7 @@ const bn = {
   'First in': 'আগে এসেছে',
   'Last in': 'পরে এসেছে',
   'Plate, manifest, agency or goods': 'প্লেট, ম্যানিফেস্ট, এজেন্সি বা পণ্য',
+  'Search trucks': 'ট্রাক খুঁজুন',
   'No truck matches the search.': 'অনুসন্ধানে কোনো ট্রাক মেলেনি।',
   'Post again': 'আবার পোস্টিং',
   'No posting is waiting for a shed.': 'কোনো পোস্টিং শেডের অপেক্ষায় নেই।',

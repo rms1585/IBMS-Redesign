@@ -1,15 +1,15 @@
 import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, IconButton, ListItemIcon, ListSubheader, Menu, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
-import { AssignPostingIcon, HoldingAreaIcon, ProposedIcon } from '../components/icons';
+import { AssignPostingIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon } from '../components/icons';
 import VehicleTerminal from './VehicleTerminal';
 import { PageHeader, SearchField } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
 import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, Bench, BenchToolbar, Confirmation, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
+import { ActionFoot, Bench, Confirmation, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
 
@@ -52,6 +52,40 @@ function useArrange(p, { q, arrival }) {
   return (list) => list
     .filter((v) => !k || searchKey(`${v.plate} ${v.manifests.join(' ')} ${v.carPassManifest ?? ''} ${agencyName(v.enteredBy)} ${p.linesOfVisit(v).map((l) => l.goods).join(' ')}`).includes(k))
     .sort((a, b) => (arrival === 'Last in' ? arrivedAt(b).localeCompare(arrivedAt(a)) : arrivedAt(a).localeCompare(arrivedAt(b))));
+}
+
+// Search and the Arrival filter, side by side at the top of the queue card (product owner, 2026-12-15). The filter is
+// an icon; it opens a menu with the two orders. The icon turns green while Last in is chosen, so a changed order shows.
+function QueueTools({ view }) {
+  const [anchor, setAnchor] = useState(null);
+  const label = `${tr('Arrival')}: ${tr(view.arrival)}`;
+  return (
+    <StickyQueueHead>
+      <Stack direction="row" spacing={1} alignItems="center">
+        <SearchField value={view.q} onChange={view.setQ} placeholder="Search trucks" sx={{ minWidth: 0, flex: 1 }} />
+        <Tooltip title={label}>
+          <IconButton
+            aria-label={label}
+            aria-haspopup="menu"
+            aria-expanded={Boolean(anchor)}
+            onClick={(e) => setAnchor(e.currentTarget)}
+            sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: view.arrival === ARRIVALS[0] ? 'text.secondary' : 'primary.main' }}
+          >
+            <FilterListRoundedIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <ListSubheader sx={{ lineHeight: '32px' }}>{tr('Arrival')}</ListSubheader>
+        {ARRIVALS.map((a) => (
+          <MenuItem key={a} selected={a === view.arrival} onClick={() => { view.setArrival(a); setAnchor(null); }} sx={{ minWidth: 160 }}>
+            <ListItemIcon>{a === view.arrival && <CheckRoundedIcon fontSize="small" />}</ListItemIcon>
+            {tr(a)}
+          </MenuItem>
+        ))}
+      </Menu>
+    </StickyQueueHead>
+  );
 }
 
 // Per-line places (product owner, 2026-12-01): a truck's lines can go to one place or each to its own place (fabric
@@ -234,7 +268,9 @@ function PostingBench({ tab, view, onDone }) {
     <>
       <Bench
         fill
-        queue={
+        queue={(
+          <Stack spacing={1.5} useFlexGap>
+          <QueueTools view={view} />
           <QueueList
             title={holdingTab ? 'Holding vehicles' : 'Waiting for posting'}
             pill
@@ -253,7 +289,8 @@ function PostingBench({ tab, view, onDone }) {
               </>
             )}
           />
-        }
+          </Stack>
+        )}
         center={v ? (
           <Stack spacing={2.5}>
             <Box>
@@ -370,7 +407,9 @@ function ProposedBench({ view, onDone }) {
   return (
     <Bench
       fill
-      queue={
+      queue={(
+        <Stack spacing={1.5} useFlexGap>
+        <QueueTools view={view} />
         <QueueList
           title="Proposed to the sheds"
           pill
@@ -389,7 +428,8 @@ function ProposedBench({ view, onDone }) {
             </>
           )}
         />
-      }
+        </Stack>
+      )}
       center={v ? (
         <Stack spacing={2.5}>
           <Box>
@@ -441,7 +481,7 @@ export default function Posting() {
   if (params.get('view') === 'terminal') return <><PageHeader title={t('Posting and holding area')} /><VehicleTerminal /></>;
   const [q, setQ] = useState('');
   const [arrival, setArrival] = useState(ARRIVALS[0]);
-  const view = { q, arrival };
+  const view = { q, setQ, arrival, setArrival };
   const tab = ['holding', 'proposed'].includes(params.get('tab')) ? params.get('tab') : 'assign';
   return (
     <>
@@ -451,17 +491,6 @@ export default function Posting() {
         <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={t('Proposed to the sheds')} />
         <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={t('Holding area')} />
       </Tabs>
-      {/* Search as wide as the queue card below, the Arrival filter at the far right (product owner, 2026-12-15). */}
-      <Box sx={{ mb: 2 }}>
-        <BenchToolbar
-          left={<SearchField value={q} onChange={setQ} placeholder="Plate, manifest, agency or goods" sx={{ minWidth: 0 }} />}
-          right={(
-            <TextField select size="small" label={t('Arrival')} value={arrival} onChange={(e) => setArrival(e.target.value)} sx={{ minWidth: 160, width: { xs: '100%', sm: 'auto' } }}>
-              {ARRIVALS.map((a) => <MenuItem key={a} value={a}>{t(a)}</MenuItem>)}
-            </TextField>
-          )}
-        />
-      </Box>
       {tab === 'proposed' ? <ProposedBench view={view} onDone={setMsg} /> : <PostingBench key={tab} tab={tab} view={view} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>

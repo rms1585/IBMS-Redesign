@@ -8,7 +8,7 @@ import {
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon, JusticeScale01Icon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
-  Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
+  Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -119,3 +119,4 @@ export const ShieldRoundedIcon = createIcon(Shield01Icon, 'ShieldRoundedIcon');
 export const AssignPostingIcon = createIcon(ClipboardListIcon, 'AssignPostingIcon');
 export const ProposedIcon = createIcon(SentIcon, 'ProposedIcon');
 export const HoldingAreaIcon = createIcon(SquareParkingIcon, 'HoldingAreaIcon');
+export const FilterListRoundedIcon = createIcon(FilterIcon, 'FilterListRoundedIcon');
