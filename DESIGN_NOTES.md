@@ -1004,6 +1004,9 @@ does not read as an error; and **the reference's "The journey" strip is left out
   sideways with no scrollbar and the chosen pill slides to the middle, so the pills on either side stay partly in view
   and easy to click; the first and last pills stop at the track's edge. Arrow keys move between tabs.
 - The tab bar is sticky at the top of the left card: the trucks scroll under it, it never scrolls away.
+- Below the tabs, in the same sticky head: "Search plate" and a small scan-icon button (2026-12-15). The search
+  narrows every tab and the badges count the matches. The scan button replaces the green "Scan number plate" button
+  that sat in the page header; it clears the search and opens the plate it reads on its tab.
 - Built once as `SegmentedTabs` in `src/demo/ui.jsx`, for reuse.
 
 ## Dropdown shadow (2026-12-15, branch `dashboard-tv`)

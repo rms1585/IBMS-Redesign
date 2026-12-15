@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useCallback, useState } from 'react';
+import { Box, ButtonBase, Card, Chip, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -144,7 +144,7 @@ function PostedTruck({ v, slots }) {
 const TAB_LABELS = { approve: 'Approval needed', unload: 'To unload', load: 'To load' };
 const EMPTY = { approve: 'No truck waiting for approval.', unload: 'No truck waiting to unload.', load: 'No truck waiting to load.' };
 
-function WarehouseBench({ onDone, scanCount }) {
+function WarehouseBench({ onDone }) {
   const p = usePort();
   const [machines] = useStoredState('equipmentCategories', initialEquipment);
   const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
@@ -164,23 +164,28 @@ function WarehouseBench({ onDone, scanCount }) {
   // Three tabs at the top of the left card (product owner, 2026-12-15): Approval needed holds both kinds of truck;
   // To unload the approved foreign trucks; To load the approved inland trucks.
   const [tab, setTab] = useState('approve');
-  const lists = { approve: [foreign(false), inland(false)], unload: [foreign(true), []], load: [[], inland(true)] };
+  // Search by plate (product owner, 2026-12-15): narrows every tab, and the counts show the matches.
+  const [q, setQ] = useState('');
+  const k = searchKey(q);
+  const match = (list) => (k ? list.filter((x) => searchKey(x.plate).includes(k)) : list);
+  const lists = { approve: [match(foreign(false)), match(inland(false))], unload: [match(foreign(true)), []], load: [[], match(inland(true))] };
   const groups = lists[tab];
   const items = [...groups[0], ...groups[1]];
   const [selBy, setSelBy] = useState({});
   const item = items.find((x) => x.id === selBy[tab]) ?? items[0];
   // Scan number plate (product owner, 2026-12-03): the demo reads the plate of another truck proposed to this shed and
-  // opens it on whichever tab it waits in. Keyed on the scan count, so each press reads once.
-  useEffect(() => {
-    if (!scanCount) return;
-    const pending = Object.entries(lists).flatMap(([onTab, [a, b]]) => [...a, ...b].map((x) => [onTab, x]));
+  // opens it on whichever tab it waits in. The scan button sits beside the search (2026-12-15); a scan clears the search.
+  const scan = () => {
+    setQ('');
+    const all = { approve: [foreign(false), inland(false)], unload: [foreign(true), []], load: [[], inland(true)] };
+    const pending = Object.entries(all).flatMap(([onTab, [a, b]]) => [...a, ...b].map((x) => [onTab, x]));
     const others = pending.filter(([, x]) => x.id !== item?.id);
     if (!others.length) { onDone(pending.length ? `Plate read: ${pending[0][1].plate}. It is already open` : 'Plate read. No truck proposed to this shed has that plate'); return; }
     const [onTab, hit] = others[Math.floor(Math.random() * others.length)];
     setTab(onTab);
     setSelBy((m) => ({ ...m, [onTab]: hit.id }));
     onDone(`Plate read: ${hit.plate}. Opened in ${TAB_LABELS[onTab]}`);
-  }, [scanCount]);
+  };
   const v = item?.kind === 'foreign' ? item.v : null;
   const inl = item?.kind === 'inland' ? item : null;
   // Per-truck form state, so switching trucks keeps what was entered.
@@ -225,7 +230,8 @@ function WarehouseBench({ onDone, scanCount }) {
     <Bench fill
       queue={(
         <Stack spacing={1.5} useFlexGap>
-          {/* Sticky at the top of the card (product owner, 2026-12-15): the trucks scroll under it. */}
+          {/* Sticky at the top of the card (product owner, 2026-12-15): the tabs, then search and scan below them; the
+              trucks scroll under both. */}
           <StickyQueueHead>
             <SegmentedTabs
               label="Proposed to this shed"
@@ -233,8 +239,16 @@ function WarehouseBench({ onDone, scanCount }) {
               onChange={setTab}
               options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }))}
             />
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+              <SearchField value={q} onChange={setQ} placeholder="Search plate" sx={{ minWidth: 0, flex: 1 }} />
+              <Tooltip title={tr('Scan number plate')}>
+                <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
+                  <ScanRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Stack>
           </StickyQueueHead>
-          {items.length === 0 && <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
+          {items.length === 0 && <Typography variant="body2" color="text.secondary">{k ? tr('No truck matches the search.') : tr(EMPTY[tab])}</Typography>}
           {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (
             <Box key={title}>
               {/* Only the tag; no explanatory text beside it (product owner, 2026-12-01). Shown where both kinds share a tab. */}
@@ -579,14 +593,11 @@ export default function Warehousing() {
   const [params, setParams] = useSearchParams();
   const view = params.get('view');
   const [msg, setMsg] = useState('');
-  const [scanCount, setScanCount] = useState(0);
   const page = view === 'history' ? 'history' : 'manage';
-  const onBench = page === 'manage' && !['load', 'custody', 'aging'].includes(view);
   return (
     <>
       <PageHeader
         title={t('Warehousing')}
-        action={onBench && <Button variant="contained" startIcon={<ScanRoundedIcon />} onClick={() => setScanCount((n) => n + 1)}>{t('Scan number plate')}</Button>}
       />
       {['load', 'custody', 'aging'].includes(view) ? (
         <>
@@ -600,7 +611,7 @@ export default function Warehousing() {
             <Tab value="manage" label={t('Warehouse management')} />
             <Tab value="history" label={t('Warehouse history')} />
           </Tabs>
-          {page === 'manage' ? <WarehouseBench onDone={setMsg} scanCount={scanCount} /> : <WarehouseHistory />}
+          {page === 'manage' ? <WarehouseBench onDone={setMsg} /> : <WarehouseHistory />}
         </>
       )}
       <Confirmation text={msg} onClose={() => setMsg('')} />
