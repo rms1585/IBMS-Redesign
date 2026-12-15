@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
-import { LocalShippingRoundedIcon } from '../components/icons';
+import { LocalShippingRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
@@ -235,11 +235,23 @@ function TransshipBench({ onDone }) {
     onDone(`${t.plate} unloaded. It is now in Transshipment history`);
   }, [t, runs, blocker, role.person, setWork, onDone]);
 
+  // Scan number plate: the demo reads the plate of another truck sent for transshipment and opens it on whichever tab
+  // it waits in. A scan clears the search, so an earlier search cannot hide the truck it opens.
+  const scan = () => {
+    setQ('');
+    const others = pending.filter((x) => x.id !== t?.id);
+    if (!others.length) { onDone(pending.length ? `Plate read: ${pending[0].plate}. It is already open` : 'Plate read. No truck sent for transshipment has that plate'); return; }
+    const hit = others[Math.floor(Math.random() * others.length)];
+    setTab(onTab(hit));
+    setSelBy((m) => ({ ...m, [onTab(hit)]: hit.id }));
+    onDone(`Plate read: ${hit.plate}. Opened in ${TAB_LABELS[onTab(hit)]}`);
+  };
+
   return (
     <Bench fill
       queue={(
         <Stack spacing={1.5} useFlexGap>
-          {/* Same head as Warehousing (product owner, 2026-12-15): pill tabs, then the search below them (no scan here), sticky
+          {/* Same head as Warehousing (product owner, 2026-12-15): pill tabs, then search and scan below them, sticky
               at the top of the card while the trucks scroll under it. */}
           <StickyQueueHead>
             <SegmentedTabs
@@ -248,7 +260,14 @@ function TransshipBench({ onDone }) {
               onChange={setTab}
               options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].length }))}
             />
-            <SearchField value={q} onChange={setQ} placeholder="Search trucks" sx={{ minWidth: 0, width: '100%', mt: 1.5 }} />
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+              <SearchField value={q} onChange={setQ} placeholder="Search trucks" sx={{ minWidth: 0, flex: 1 }} />
+              <Tooltip title={tr('Scan number plate')}>
+                <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
+                  <ScanRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Stack>
           </StickyQueueHead>
           <QueueList
             title="Sent for transshipment"
