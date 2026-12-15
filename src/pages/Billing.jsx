@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Label from '../components/Label';
-import { Box, Button, Card, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Card, Divider, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
 import FormDrawer from '../components/FormDrawer';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
@@ -8,6 +9,16 @@ import { agencyName, billTotals, usePort } from '../demo/PortStore';
 import { formatBDT, formatDateTime, searchKey } from '../demo/format';
 import { Confirmation, Id, ReasonField, Refusal, ResponsiveTable, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
+import { BillsTabIcon, CustomsRefTabIcon, PaymentCasesTabIcon, TruckBillsTabIcon, UnpricedTabIcon } from '../components/icons';
+import { CustomsReferences, LinesNotPriced, PaymentCases, TruckBills } from './BillingTabs';
+
+const TABS = [
+  { value: 'bills', label: 'Bills', Icon: BillsTabIcon },
+  { value: 'unpriced', label: 'Lines not priced', Icon: UnpricedTabIcon, Panel: LinesNotPriced },
+  { value: 'cases', label: 'Payment cases', Icon: PaymentCasesTabIcon, Panel: PaymentCases },
+  { value: 'customs', label: 'Customs references', Icon: CustomsRefTabIcon, Panel: CustomsReferences },
+  { value: 'trucks', label: 'Truck bills', Icon: TruckBillsTabIcon, Panel: TruckBills },
+];
 
 // M-09: bills built from recorded events and the tariff in force. Paid never means released. A port user may mark a
 // payment received by hand (product-owner exception to M2 Report 7.11, 2026-12-02); the audit trail records who.
@@ -129,6 +140,8 @@ export default function Billing() {
   const { role } = useRole();
   const [msg, setMsg] = useState('');
   const [openId, setOpenId] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find((x) => x.value === params.get('tab')) ?? TABS[0];
   if (role.id === 'bank') {
     return (<><PageHeader title="Take payment" /><BankCounter onDone={setMsg} /><Confirmation text={msg} onClose={() => setMsg('')} /></>);
   }
@@ -150,7 +163,11 @@ export default function Billing() {
   return (
     <>
       <PageHeader title={t('Billing and payment')} />
-      {/* No top padding: the table's header row is the card's top edge. */}
+      <Tabs value={tab.value} onChange={(_, v) => setParams(v === 'bills' ? {} : { tab: v })} aria-label={t('Billing and payment')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        {TABS.map(({ value, label, Icon }) => <Tab key={value} value={value} icon={<Icon fontSize="small" />} label={t(label)} />)}
+      </Tabs>
+      {tab.Panel ? <tab.Panel onDone={setMsg} /> : (
+      /* No top padding: the table's header row is the card's top edge. */
       <Card sx={{ px: 3, pt: 0, pb: 3 }}>
         <ResponsiveTable
           rowKey={(b) => b.id}
@@ -166,6 +183,7 @@ export default function Billing() {
           ]}
         />
       </Card>
+      )}
       <FormDrawer
         open={Boolean(open)}
         onClose={() => setOpenId(null)}

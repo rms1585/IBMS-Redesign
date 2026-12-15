@@ -1122,3 +1122,20 @@ Not sortable on purpose: the passenger fee receipt (ends in a grand total) and t
 
 The yellow banner above the manifest list ("… was admitted with manifest … not yet available (EXC-04)") is removed
 (product owner). A truck waiting for its manifest is still shown where the work happens: Posting's holding area.
+
+## Billing and payment: five tabs (2026-12-15)
+
+Product owner's request, partly reversing "Bills only" (2026-11-30). The page has tabs with icons, like Posting:
+- **Bills**: the bill table and payment drawer, unchanged.
+- **Lines not priced**: a line the tariff in force has no rate for. Type the net price and "Price it"; no pass is
+  issued while one is open.
+- **Payment cases**: payments that did not arrive, overpayments and unconfirmed mobile payments, with owner and due
+  time (red with days overdue when late). "Close the case" asks for how it was settled; the audit log records it.
+- **Customs references**: record Customs' decision on a lot by its reference (Held, Sample taken, Temporary-import
+  terms; Released only while BNSW is down), with the list of recorded decisions below.
+- **Truck bills**: the per-visit charge for a foreign truck (nights and weighings, with VAT), paid at the border
+  gate in cash or online before it leaves.
+
+The tab is in the address (`#/billing?tab=cases`), so a link opens the right tab. The bank counter role still sees
+only Take payment. Demo data lives in the port record (`unpricedLines`, `paymentCases`, `customsReferences`,
+`truckBills`); code in `src/pages/BillingTabs.jsx`. Dates use the app's format (2026-12-14 14:57), not "Mon 14 Dec".
