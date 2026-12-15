@@ -1088,3 +1088,16 @@ Built as `InfoReveal` in `src/demo/ui.jsx` so other modules can use it.
 
 The plate is the smaller `large` size (24px) on Transshipment, and the "Show info" link sits on the far right of
 the plate's row (`InfoReveal`'s `head` prop) rather than on a line of its own.
+
+## Smaller plate title everywhere, and "Show info" in Warehousing approvals (2026-12-15)
+
+The plate at the top of every record (Gate, Weighbridge, Posting, Warehousing, Transshipment, inland gate) is now
+24px (`h5`) instead of 36px. `Plate size="hero"` and `size="large"` are the same size now.
+
+Warehousing's Approval needed tab folds the truck facts behind "Show info", on the plate's row, like Transshipment:
+foreign trucks (space, weight, packages, where each line goes) and inland trucks (to load, Bill of Entry, manifests).
+Holds on a foreign truck stay visible below the fold, because they can stop the truck. To unload and To load show
+everything, because the slot choice sits inside the line cards.
+
+Posting keeps its facts open: space needed, weight and packages are what the place choice depends on, and the
+holding tab's "Why it is held" is the reason for the decision.

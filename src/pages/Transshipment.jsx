@@ -84,7 +84,7 @@ const totalKg = (t) => t.lines.reduce((n, l) => n + l.kg, 0);
 function TruckHead({ t }) {
   return (
     <Box>
-      <Plate size="large">{t.plate}</Plate>
+      <Plate size="hero">{t.plate}</Plate>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.vehicleClass} · {tr('manifest')} {t.manifest} · {t.agency}</Typography>
     </Box>
   );

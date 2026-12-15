@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -74,70 +74,81 @@ const PLACE_BLOCKS = [{ code: 'A', rows: 3, cols: 8 }, { code: 'B', rows: 3, col
 
 // What Posting decided for the truck: the facts it was posted on and where each line goes. With `slots`, each line card
 // opens on its place's blocks so a slot is chosen inside the card (Waiting for unloading).
-function PostedTruck({ v, slots }) {
+function PostedTruck({ v, slots, fold = false }) {
   const p = usePort();
   const lines = p.linesOfVisit(v);
   const placeOf = (l) => v.posting.lineSheds?.[l.id] ?? v.posting.shed;
-  return (
-    <>
-      <Box>
-        <Plate size="hero">{v.plate}</Plate>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ')} · {agencyName(v.enteredBy)}</Typography>
-      </Box>
-      <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
-        <Tile label="Space needed" value={`${billableTonnes(v.weigh?.kg ?? 0)} t`} />
-        <Tile label="Weighed" value={formatKg(v.weigh?.kg)} />
-        <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
-      </Box>
-      {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
-      <Box>
-        <Typography variant="subtitle1">{tr('Where each line goes')} <Typography component="span" variant="body2" color="text.secondary">· {tr('from Posting')}</Typography></Typography>
-        <Stack spacing={1} sx={{ mt: 1 }}>
-          {lines.map((l) => {
-            const place = placeOf(l);
-            const chosen = slots?.value[l.id];
-            const open = slots?.open === l.id;
-            return (
-              <Box key={l.id} sx={slots ? { border: 1, borderColor: open ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' } : { ...infoSurface, overflow: 'hidden' }}>
-                <Box
-                  component={slots ? ButtonBase : 'div'}
-                  onClick={slots ? () => slots.setOpen(open ? null : l.id) : undefined}
-                  aria-expanded={slots ? open : undefined}
-                  sx={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1.5, py: 1.25 }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
-                    <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {formatKg(l.declaredKg)} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
-                  </Box>
-                  {slots ? (
-                    <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0, px: 1, py: 0.5, borderRadius: 1, border: 1, borderColor: chosen ? 'primary.main' : 'divider', bgcolor: chosen ? 'primary.lighter' : 'transparent', color: chosen ? 'primary.dark' : 'text.primary', typography: 'body2' }}>
-                      {chosen && <CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
-                      <span>{place} · {chosen ? `${tr('Block')} ${chosen.split('-')[0]} · ${chosen.split('-')[1]}` : tr('choose a slot')}</span>
-                      <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none' }} />
-                    </Stack>
-                  ) : <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>→ {place}</Typography>}
+  const head = (
+    <Box>
+      <Plate size="hero">{v.plate}</Plate>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ')} · {agencyName(v.enteredBy)}</Typography>
+    </Box>
+  );
+  const holds = p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />);
+  const tiles = (
+    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+      <Tile label="Space needed" value={`${billableTonnes(v.weigh?.kg ?? 0)} t`} />
+      <Tile label="Weighed" value={formatKg(v.weigh?.kg)} />
+      <Tile label="Packages" value={`${lines.reduce((n, l) => n + (l.packages ?? 0), 0).toLocaleString('en-US')} ${tr('packages')}`} />
+    </Box>
+  );
+  const lineList = (
+    <Box>
+      <Typography variant="subtitle1">{tr('Where each line goes')} <Typography component="span" variant="body2" color="text.secondary">· {tr('from Posting')}</Typography></Typography>
+      <Stack spacing={1} sx={{ mt: 1 }}>
+        {lines.map((l) => {
+          const place = placeOf(l);
+          const chosen = slots?.value[l.id];
+          const open = slots?.open === l.id;
+          return (
+            <Box key={l.id} sx={slots ? { border: 1, borderColor: open ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' } : { ...infoSurface, overflow: 'hidden' }}>
+              <Box
+                component={slots ? ButtonBase : 'div'}
+                onClick={slots ? () => slots.setOpen(open ? null : l.id) : undefined}
+                aria-expanded={slots ? open : undefined}
+                sx={{ display: 'flex', width: '100%', textAlign: 'left', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1.5, py: 1.25 }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                  <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {formatKg(l.declaredKg)} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')}</Typography>
                 </Box>
-                {open && (
-                  <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
-                    {PLACE_BLOCKS.map((b) => (
-                      <BlockView
-                        key={b.code}
-                        block={{ ...b, use: place }}
-                        vehicle={{ use: place }}
-                        assigned={slots.takenFor(l, place)}
-                        selected={chosen}
-                        onSelect={(code) => { slots.onPick(l.id, code); slots.setOpen(null); }}
-                      />
-                    ))}
+                {slots ? (
+                  <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0, px: 1, py: 0.5, borderRadius: 1, border: 1, borderColor: chosen ? 'primary.main' : 'divider', bgcolor: chosen ? 'primary.lighter' : 'transparent', color: chosen ? 'primary.dark' : 'text.primary', typography: 'body2' }}>
+                    {chosen && <CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
+                    <span>{place} · {chosen ? `${tr('Block')} ${chosen.split('-')[0]} · ${chosen.split('-')[1]}` : tr('choose a slot')}</span>
+                    <KeyboardArrowDownRoundedIcon sx={{ fontSize: 18, transition: 'transform 150ms', transform: open ? 'rotate(180deg)' : 'none' }} />
                   </Stack>
-                )}
+                ) : <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>→ {place}</Typography>}
               </Box>
-            );
-          })}
-        </Stack>
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('Proposed by')} {v.posting.proposedBy ?? '–'}{v.posting.at ? ` · ${formatDateTime(v.posting.at)}` : ''}</Typography>
-      </Box>
+              {open && (
+                <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
+                  {PLACE_BLOCKS.map((b) => (
+                    <BlockView
+                      key={b.code}
+                      block={{ ...b, use: place }}
+                      vehicle={{ use: place }}
+                      assigned={slots.takenFor(l, place)}
+                      selected={chosen}
+                      onSelect={(code) => { slots.onPick(l.id, code); slots.setOpen(null); }}
+                    />
+                  ))}
+                </Stack>
+              )}
+            </Box>
+          );
+        })}
+      </Stack>
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('Proposed by')} {v.posting.proposedBy ?? '–'}{v.posting.at ? ` · ${formatDateTime(v.posting.at)}` : ''}</Typography>
+    </Box>
+  );
+  // Holds stay outside the fold: they can stop the truck, so they are never one tap away.
+  return fold ? (
+    <>
+      <InfoReveal key={v.id} head={head}>{tiles}{lineList}</InfoReveal>
+      {holds}
     </>
+  ) : (
+    <>{head}{tiles}{holds}{lineList}</>
   );
 }
 
@@ -273,7 +284,7 @@ function WarehouseBench({ onDone }) {
       )}
       center={v ? (
         <Stack spacing={2.5}>
-          <PostedTruck v={v} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
+          <PostedTruck v={v} fold={tab === 'approve'} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
           {tab === 'approve' ? (
             <>
               <DecisionSection>
@@ -369,12 +380,14 @@ function InlandTruck({ item, tab, onDone }) {
       <Typography variant="body2" sx={{ textAlign: 'right' }}>{v}</Typography>
     </Stack>
   );
-  return (
-    <Stack spacing={2.5}>
-      <Box>
-        <Plate size="hero">{item.plate}</Plate>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{tr('Bangladeshi truck')} · {agencyName(first.d.agency)} · {parts.length} {parts.length === 1 ? tr('manifest') : tr('manifests')}</Typography>
-      </Box>
+  const head = (
+    <Box>
+      <Plate size="hero">{item.plate}</Plate>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{tr('Bangladeshi truck')} · {agencyName(first.d.agency)} · {parts.length} {parts.length === 1 ? tr('manifest') : tr('manifests')}</Typography>
+    </Box>
+  );
+  const facts = (
+    <>
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Tile label="To load" value={formatKg(totalKg)} />
         <Tile label="Bill of Entry" value={parts.length === 1 ? (first.boe ? formatBoe(first.boe) : '–') : `${parts.length} ${tr('Bills of Entry')}`} />
@@ -436,6 +449,15 @@ function InlandTruck({ item, tab, onDone }) {
           })}
         </Stack>
       </Box>
+    </>
+  );
+  return (
+    <Stack spacing={2.5}>
+      {tab === 'approve' ? (
+        <InfoReveal head={head}>{facts}</InfoReveal>
+      ) : (
+        <>{head}{facts}</>
+      )}
       {tab === 'approve' ? (
         <>
           <DecisionSection>

@@ -180,10 +180,10 @@ export function SourceMarker({ source, always = false }) {
 // Plates in plain bold, as registered; no plate box (Annex 24.6).
 // A hero plate is never wrapped or cut, so it scales with the bench record card: 36px when there is room (product
 // owner, 2026-11-30), down to h5 in a narrow card (recorded exception to the fixed type scale).
+// The record's title plate is 24px on every screen (product owner, 2026-12-15); it was 36px and crowded the decision.
 export function Plate({ children, size = 'body', sx }) {
-  const variant = size === 'hero' ? 'h3' : size === 'large' ? 'h5' : 'subtitle2';
-  const fluid = size === 'hero' ? { fontSize: 'clamp(1.5rem, 7.5cqi, 2.25rem)', lineHeight: 44 / 36 } : null;
-  return <Typography component="span" variant={variant} sx={{ fontWeight: 700, whiteSpace: 'nowrap', ...fluid, ...sx }}>{children}</Typography>;
+  const variant = size === 'hero' || size === 'large' ? 'h5' : 'subtitle2';
+  return <Typography component="span" variant={variant} sx={{ fontWeight: 700, whiteSpace: 'nowrap', ...sx }}>{children}</Typography>;
 }
 
 // Identifiers in the form their issuer prints them: never wrapped or shortened.
