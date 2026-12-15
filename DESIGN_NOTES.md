@@ -1047,3 +1047,14 @@ does not read as an error; and **the reference's "The journey" strip is left out
   Shed 7 has only 0 t free; this truck needs 3.6 t." in red. Lines sharing a place name each other.
 - "One place for all": "All lines go to" with the same blocks (each also says what it takes) and one sentence; each
   line shows "→ Shed 31" on the right. Perishable lines show "→ Transshipment".
+
+## Choice blocks in Warehousing and Transshipment (2026-12-15, branch `dashboard-tv`)
+
+- One shared `ChoiceBlocks` (`src/demo/ui.jsx`) replaces dropdowns for picking things: radio blocks for one choice,
+  checkbox blocks for several. Same look as Posting's places, which now use it too.
+- Labour association (Warehousing approve, inland loading approve, Transshipment approve): three radio blocks,
+  required, with the helper line below.
+- Equipment needed (`EquipmentField`, same three places): one checkbox block per machine with "Charged per hour"
+  etc.; an unavailable machine is faded, shows the reason in red and cannot be picked. Any number, or none.
+- Filters (for example Warehousing history's truck type) stay dropdowns: they narrow a list, they are not choices
+  recorded on a truck.

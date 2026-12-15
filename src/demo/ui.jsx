@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, Chip, IconButton, InputAdornment, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Alert, Box, Button, Card, Checkbox, IconButton, InputAdornment, Radio, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
 import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import { muiColorOf } from './status';
@@ -44,46 +44,68 @@ export function DateTimeField({ label, disabled, slotProps, sx, ...rest }) {
 
 // Equipment picked from a dropdown; each choice sits inside the field as a chip with a cross (product owner, 2026-12-03).
 // The menu closes after each pick so the new chip shows; the cross takes a choice out without opening the menu.
-export function EquipmentField({ machines, value, onChange, label = 'Equipment needed' }) {
+// Choice blocks (product owner, 2026-12-15): every option is visible as a block and one tap picks it, in place of a
+// dropdown. Single choice uses radio buttons, several choices use checkboxes. A block shows a title (with an optional
+// tag), a grey detail line and an optional red warning. The chosen block has a green border with an inset ring (so
+// choosing never shifts the layout) and a light green fill. Blocks wrap in a grid, one column on a phone.
+export function ChoiceBlocks({ label, ariaLabel, required = false, helper, options, value, onChange, multiple = false, minWidth = 220, sx }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const nameOf = (code) => machines.find((m) => m.code === code)?.name ?? code;
+  const chosen = (v) => (multiple ? value.includes(v) : value === v);
+  const pick = (v) => onChange(multiple ? (value.includes(v) ? value.filter((x) => x !== v) : [...value, v]) : v);
+  const name = useRef(`choice-${Math.random().toString(36).slice(2)}`).current;
   return (
-    <TextField
-      select
-      fullWidth
-      label={t(label)}
+    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0, ...sx }} aria-label={ariaLabel}>
+      {label && (
+        <Typography component="legend" variant="subtitle2" sx={{ mb: 1, p: 0 }}>
+          {t(label)}{required && <Box component="span" sx={{ color: 'error.main' }}> *</Box>}
+        </Typography>
+      )}
+      <Box role={multiple ? 'group' : 'radiogroup'} aria-label={ariaLabel ?? (label ? t(label) : undefined)} sx={{ display: 'grid', gap: 1, gridTemplateColumns: `repeat(auto-fill, minmax(min(${minWidth}px, 100%), 1fr))` }}>
+        {options.map((o) => {
+          const on = chosen(o.value);
+          const Control = multiple ? Checkbox : Radio;
+          return (
+            <Box key={o.value} component="label" sx={{
+              display: 'flex', alignItems: 'flex-start', gap: 0.5, pl: 0.5, pr: 1.5, py: 1, borderRadius: 1.5,
+              cursor: o.disabled ? 'not-allowed' : 'pointer', opacity: o.disabled ? 0.6 : 1,
+              border: 1, borderColor: on ? 'primary.main' : 'divider',
+              boxShadow: (th) => (on ? `inset 0 0 0 1px ${th.palette.primary.main}` : 'none'),
+              bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.08) : th.palette.background.paper),
+              transition: 'background-color .15s, border-color .15s',
+              '&:hover': o.disabled ? {} : { borderColor: on ? 'primary.main' : 'grey.400', bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.12) : th.palette.grey[100]) },
+              '&:has(input:focus-visible)': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
+            }}>
+              <Control name={name} value={o.value} checked={on} disabled={o.disabled} onChange={() => pick(o.value)} size="small" sx={{ p: 0.5 }} />
+              <Box sx={{ minWidth: 0, pt: 0.25 }}>
+                <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, color: on ? 'primary.dark' : 'text.primary' }}>{o.title}</Typography>
+                  {o.tag}
+                </Stack>
+                {o.detail && <Typography variant="caption" color="text.secondary" component="div">{o.detail}</Typography>}
+                {o.warning && <Typography variant="caption" color="error.text" component="div">{o.warning}</Typography>}
+              </Box>
+            </Box>
+          );
+        })}
+      </Box>
+      {helper && <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{t(helper)}</Typography>}
+    </Box>
+  );
+}
+
+// Equipment as checkbox blocks (2026-12-15): any number, or none. An unavailable machine shows why and cannot be picked.
+export function EquipmentField({ machines, value, onChange, label = 'Equipment needed', helper = 'Choose any number, or none. Charged at the tariff rate for its unit.' }) {
+  const t = useT();
+  return (
+    <ChoiceBlocks
+      multiple
+      label={label}
+      helper={helper}
       value={value}
-      onChange={(e) => { setOpen(false); onChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value); }}
-      SelectProps={{
-        multiple: true,
-        open,
-        onOpen: () => setOpen(true),
-        onClose: () => setOpen(false),
-        renderValue: (chosen) => (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
-            {chosen.map((code) => (
-              <Chip
-                key={code}
-                size="small"
-                label={nameOf(code)}
-                // The chip never takes focus: a focused chip that is then deleted leaves the field looking selected
-                // after the user clicks away (2026-12-03). The press also must not open the menu.
-                tabIndex={-1}
-                onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                onDelete={() => onChange(value.filter((c) => c !== code))}
-              />
-            ))}
-          </Box>
-        ),
-      }}
-    >
-      {machines.map((m) => (
-        <MenuItem key={m.code} value={m.code} disabled={!m.available}>
-          {m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}
-        </MenuItem>
-      ))}
-    </TextField>
+      onChange={onChange}
+      minWidth={180}
+      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, warning: m.available ? undefined : `${t('Unavailable')}: ${m.reason}`, disabled: !m.available }))}
+    />
   );
 }
 

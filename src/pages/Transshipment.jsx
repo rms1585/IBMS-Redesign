@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { LocalShippingRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
 import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
-import { ActionFoot, Bench, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
 import { Tile } from './Warehousing';
 import TransferRequests from './TransferRequests';
@@ -291,9 +291,7 @@ function TransshipBench({ onDone }) {
           <ReceivingTrucks t={t} timers={tab === 'unload' ? timers : null} setTimers={setTimers} />
           {tab === 'approve' ? (
             <>
-              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })}>
-                {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-              </TextField>
+              <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
               <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
             </>

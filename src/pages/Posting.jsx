@@ -10,7 +10,7 @@ import { agencyName, importerName, usePort, useStoredState } from '../demo/PortS
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
 import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, Bench, Confirmation, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
 
@@ -265,40 +265,22 @@ function PostingBench({ tab, view, onDone }) {
     // Suggested first, then the other places that take the goods, then the rest; most free space first within each.
     const ordered = [...space].sort((a, b) => isSuggested(l, b.id) - isSuggested(l, a.id) || takesIt(b) - takesIt(a) || b.freeT - a.freeT);
     return (
-      <Box sx={{ mt: 1.5 }}>
-        <RadioGroup value={value} onChange={(e) => onPick(e.target.value)} aria-label={l ? `${tr('Unload at')}: ${l.goods}` : tr('All lines go to')}
-          sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
-          {ordered.map((x) => {
-            const on = x.id === value;
-            const n = headingTo(x.id);
-            const wrong = l && x.takes !== l.category;
-            return (
-              <Box key={x.id} component="label" sx={{
-                display: 'flex', alignItems: 'flex-start', gap: 0.5, pl: 0.5, pr: 1.5, py: 1, borderRadius: 1.5, cursor: 'pointer',
-                border: 1, borderColor: on ? 'primary.main' : 'divider',
-                // Inset ring instead of a thicker border, so choosing a block never shifts the layout.
-                boxShadow: (th) => (on ? `inset 0 0 0 1px ${th.palette.primary.main}` : 'none'),
-                bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.08) : 'background.paper'),
-                transition: 'background-color .15s, border-color .15s',
-                '&:hover': { borderColor: on ? 'primary.main' : 'grey.400', bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.12) : th.palette.grey[100]) },
-                '&:has(input:focus-visible)': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
-              }}>
-                <Radio value={x.id} size="small" sx={{ p: 0.5 }} />
-                <Box sx={{ minWidth: 0, pt: 0.25 }}>
-                  <Stack direction="row" alignItems="center" flexWrap="wrap">
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: on ? 'primary.dark' : 'text.primary' }}>{x.id}</Typography>
-                    {isSuggested(l, x.id) && <Label color="success" sx={{ height: 20, ml: 1 }}>{tr('Suggested')}</Label>}
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary" component="div">
-                    {fmtT(x.freeT)} {tr('free')}{l ? '' : ` · ${tr('takes')} ${x.takes}`}{n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}
-                  </Typography>
-                  {wrong && <Typography variant="caption" color="error.text" component="div">{tr('Takes')} {x.takes} {tr('only')}</Typography>}
-                </Box>
-              </Box>
-            );
-          })}
-        </RadioGroup>
-      </Box>
+      <ChoiceBlocks
+        ariaLabel={l ? `${tr('Unload at')}: ${l.goods}` : tr('All lines go to')}
+        value={value}
+        onChange={onPick}
+        sx={{ mt: 1.5 }}
+        options={ordered.map((x) => {
+          const n = headingTo(x.id);
+          return {
+            value: x.id,
+            title: x.id,
+            tag: isSuggested(l, x.id) ? <Label color="success" sx={{ height: 20 }}>{tr('Suggested')}</Label> : undefined,
+            detail: `${fmtT(x.freeT)} ${tr('free')}${l ? '' : ` · ${tr('takes')} ${x.takes}`}${n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}`,
+            warning: takesIt(x) ? undefined : `${tr('Takes')} ${x.takes} ${tr('only')}`,
+          };
+        })}
+      />
     );
   };
   const fitFor = (place, l) => {

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Box, ButtonBase, Card, Chip, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Box, ButtonBase, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ClockAdornment, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, EquipmentField, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -276,19 +276,8 @@ function WarehouseBench({ onDone }) {
           <PostedTruck v={v} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
           {tab === 'approve' ? (
             <>
-              <TextField select label={tr('Labour association')} required value={f.association} onChange={(e) => setF({ association: e.target.value })} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
-                {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-              </TextField>
-              <Box>
-                <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setF({ equipment: [...f.equipment, e.target.value] })} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')} SelectProps={{ displayEmpty: false }}>
-                  {machines.filter((m) => !f.equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
-                </TextField>
-                {f.equipment.length > 0 && (
-                  <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
-                    {f.equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setF({ equipment: f.equipment.filter((c) => c !== code) })} />)}
-                  </Stack>
-                )}
-              </Box>
+              <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+              <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
             </>
           ) : (
@@ -447,19 +436,8 @@ function InlandTruck({ item, tab, onDone }) {
       </Box>
       {tab === 'approve' ? (
         <>
-          <TextField select label={tr('Labour association')} required value={association} onChange={(e) => setAssociation(e.target.value)} helperText={tr('The association chooses who comes. IBMS never tags individual labourers.')}>
-            {ASSOCIATIONS.map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
-          </TextField>
-          <Box>
-            <TextField select fullWidth label={tr('Equipment needed')} value="" onChange={(e) => e.target.value && setEquipment([...equipment, e.target.value])} helperText={tr('Choose any number, or none. Charged at the tariff rate for its unit.')}>
-              {machines.filter((m) => !equipment.includes(m.code)).map((m) => <MenuItem key={m.code} value={m.code} disabled={!m.available}>{m.name} · {m.unit.toLowerCase()}{m.available ? '' : ` · unavailable: ${m.reason}`}</MenuItem>)}
-            </TextField>
-            {equipment.length > 0 && (
-              <Stack direction="row" flexWrap="wrap" gap={1} sx={{ mt: 1 }}>
-                {equipment.map((code) => <Chip key={code} size="small" label={machines.find((m) => m.code === code)?.name ?? code} onDelete={() => setEquipment(equipment.filter((c) => c !== code))} />)}
-              </Stack>
-            )}
-          </Box>
+          <ChoiceBlocks label="Labour association" required value={association} onChange={setAssociation} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+          <EquipmentField machines={machines} value={equipment} onChange={setEquipment} />
           <ActionFoot label={tr('Approve')} onClick={approve} disabled={!association} extraBlocker={association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
         </>
       ) : (
