@@ -203,7 +203,9 @@ export function createAppTheme(mode = 'light') {
       },
       MuiTabs: {
         styleOverrides: {
-          indicator: { backgroundColor: light ? grey[800] : '#FFFFFF' },
+          // A hairline under the whole tab bar, drawn as an inset shadow so it sits beneath the indicator.
+          root: { boxShadow: `inset 0 -1px 0 ${palette.divider}` },
+          indicator: { backgroundColor: palette.primary.main },
           flexContainer: { gap: 40 },
         },
       },

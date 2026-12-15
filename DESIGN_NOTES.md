@@ -898,3 +898,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - **Off on every screen (product owner):** the amber strip "N keyed values waiting to be checked against BNSW" no
   longer shows above any page. What is waiting is still listed on External systems (`/external`). The other status
   strips (connection lost, reconnecting, recovery, BNSW-down mode, exit check down) are unchanged.
+
+## Tabs: hairline and green indicator (2026-12-15, branch `dashboard-tv`)
+
+- Every tab bar has a subtle hairline (`divider`) under its full width, and the selected tab's indicator is green
+  (`primary.main`). Both are set once in the theme (`MuiTabs`), so every page's tabs match. The wall display's
+  tabs use the same green.

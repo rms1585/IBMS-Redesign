@@ -78,7 +78,7 @@ export default function PortOperations({ tv = false }) {
             value={state.journey} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
             // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
             // off-centre; there the selected tab draws its own underline instead.
-            sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.mode === 'light' ? th.palette.grey[800] : th.palette.common.white}` } }) }}
+            sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
           >
             {journeysOf(port).map((j) => {
               const Icon = JOURNEYS[j].Icon;
