@@ -1035,17 +1035,15 @@ does not read as an error; and **the reference's "The journey" strip is left out
   hairline border and a grey count; hover greys them slightly. Still hug content, scroll sideways without a
   scrollbar, centre the chosen chip, and move with the arrow keys (`SegmentedTabs` in `src/demo/ui.jsx`).
 
-## Posting: where each line is unloaded, simplified (2026-12-15, branch `dashboard-tv`)
+## Posting: where each line is unloaded, as radio blocks (2026-12-15, branch `dashboard-tv`)
 
-- Each line is one row: goods name with "kg · packages · category · importer" below it on the left, the "Unload at"
-  picker on the right (stacked on a phone).
-- The closed picker shows only the place, with a green "Suggested" tag when it is the place for that category.
-  The menu gives each place two lines: name (and tag), then "free · takes … · N trucks on the way"; a place that
-  does not take the goods adds "Not for …" in red but stays selectable, since a shed rule can be overridden.
-- The space bar is replaced by one sentence: "Fits. Shed 31 will have 165 t free after this truck." in green, or
-  "Too big. Shed 7 has only 0 t free; this truck needs 3.6 t." in red. Lines sharing a place name each other
-  ("Fits with Cotton canvas.").
-- "One place for all": one picker and one sentence under it; each line shows "→ Shed 31" on the right.
-- The "Unload at" / "All lines go to" pickers carry the green accent (light green fill, green outline, arrow and
-  text, darker on hover/focus) so they read as the thing to click; the line boxes stay neutral, as they are not
-  clickable.
+- Each line: goods name with "kg · packages · category · importer" below it, then every shed and yard as a radio
+  block (nothing hidden), in a grid that wraps (about 220px a block; one column on a phone). One tap picks a place.
+- Order: the suggested place first, then the places that take the goods, then the rest; most free space first.
+- Block: radio, place name and a green "Suggested" tag, then "171 t free · 2 trucks on the way". A place that does
+  not take the goods adds "Takes chemicals only" in red but can still be picked (shed rules can be overridden).
+  Chosen block: green border with an inset ring (no layout shift) and a light green fill; hover greys the others.
+- Under the blocks, one sentence: "Fits. Shed 31 will have 165 t free after this truck." in green, or "Too big.
+  Shed 7 has only 0 t free; this truck needs 3.6 t." in red. Lines sharing a place name each other.
+- "One place for all": "All lines go to" with the same blocks (each also says what it takes) and one sentence; each
+  line shows "→ Shed 31" on the right. Perishable lines show "→ Transshipment".

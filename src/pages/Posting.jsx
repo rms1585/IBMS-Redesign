@@ -255,49 +255,51 @@ function PostingBench({ tab, view, onDone }) {
   // Trucks already posted to a place and not yet unloaded there: a queue at its door even when it has free space.
   const headingTo = (place) => p.state.visits.filter((x) => x.posting && x.posting.accepted !== false && !x.receipt?.locked && x.stage !== 'Exited'
     && (x.posting.lineSheds ? Object.values(x.posting.lineSheds).includes(place) : x.posting.shed === place)).length;
-  // Place picker (product owner, 2026-12-15): the closed field shows only the place and a Suggested tag; the menu
-  // gives each place two lines, its name, then free space, what it takes and the trucks on the way. A place that does
-  // not take this line's goods says so in red but stays selectable, since a shed rule can be overridden.
+  // Places as radio blocks (product owner, 2026-12-15, replaces the dropdown): every choice is visible and one tap
+  // picks it. Every place is shown (product owner: nothing hidden): the suggested one first, then the places that take
+  // the goods, then the rest. A place that does not take the goods says so in red but can still be picked,
+  // since a shed rule can be overridden. Each block: name and Suggested tag, then free space and trucks on the way.
   const isSuggested = (l, id) => (l ? suggestedOf(l) === id : oneDefault === id);
-  const suggestedTag = <Label color="success" sx={{ height: 20, ml: 1 }}>{tr('Suggested')}</Label>;
-  const placeOptions = (l) => space.map((s) => {
-    const n = headingTo(s.id);
-    const wrong = l && s.takes !== l.category;
+  const placeChoices = (l, value, onPick) => {
+    const takesIt = (x) => !l || x.takes === l.category;
+    // Suggested first, then the other places that take the goods, then the rest; most free space first within each.
+    const ordered = [...space].sort((a, b) => isSuggested(l, b.id) - isSuggested(l, a.id) || takesIt(b) - takesIt(a) || b.freeT - a.freeT);
     return (
-      <MenuItem key={s.id} value={s.id} sx={{ display: 'block', py: 1 }}>
-        <Stack direction="row" alignItems="center">
-          <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.id}</Typography>
-          {isSuggested(l, s.id) && suggestedTag}
-        </Stack>
-        <Typography variant="caption" color="text.secondary" component="div">
-          {fmtT(s.freeT)} {tr('free')} · {tr('takes')} {s.takes}{n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}
-        </Typography>
-        {wrong && <Typography variant="caption" color="error.text" component="div">{tr('Not for')} {l.category}</Typography>}
-      </MenuItem>
+      <Box sx={{ mt: 1.5 }}>
+        <RadioGroup value={value} onChange={(e) => onPick(e.target.value)} aria-label={l ? `${tr('Unload at')}: ${l.goods}` : tr('All lines go to')}
+          sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))' }}>
+          {ordered.map((x) => {
+            const on = x.id === value;
+            const n = headingTo(x.id);
+            const wrong = l && x.takes !== l.category;
+            return (
+              <Box key={x.id} component="label" sx={{
+                display: 'flex', alignItems: 'flex-start', gap: 0.5, pl: 0.5, pr: 1.5, py: 1, borderRadius: 1.5, cursor: 'pointer',
+                border: 1, borderColor: on ? 'primary.main' : 'divider',
+                // Inset ring instead of a thicker border, so choosing a block never shifts the layout.
+                boxShadow: (th) => (on ? `inset 0 0 0 1px ${th.palette.primary.main}` : 'none'),
+                bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.08) : 'background.paper'),
+                transition: 'background-color .15s, border-color .15s',
+                '&:hover': { borderColor: on ? 'primary.main' : 'grey.400', bgcolor: (th) => (on ? alpha(th.palette.primary.main, 0.12) : th.palette.grey[100]) },
+                '&:has(input:focus-visible)': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
+              }}>
+                <Radio value={x.id} size="small" sx={{ p: 0.5 }} />
+                <Box sx={{ minWidth: 0, pt: 0.25 }}>
+                  <Stack direction="row" alignItems="center" flexWrap="wrap">
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: on ? 'primary.dark' : 'text.primary' }}>{x.id}</Typography>
+                    {isSuggested(l, x.id) && <Label color="success" sx={{ height: 20, ml: 1 }}>{tr('Suggested')}</Label>}
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    {fmtT(x.freeT)} {tr('free')}{l ? '' : ` · ${tr('takes')} ${x.takes}`}{n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}
+                  </Typography>
+                  {wrong && <Typography variant="caption" color="error.text" component="div">{tr('Takes')} {x.takes} {tr('only')}</Typography>}
+                </Box>
+              </Box>
+            );
+          })}
+        </RadioGroup>
+      </Box>
     );
-  });
-  const placeValue = (l) => (id) => (
-    <Stack direction="row" alignItems="center" component="span">
-      <span>{id}</span>
-      {isSuggested(l, id) && suggestedTag}
-    </Stack>
-  );
-  // The pickers are the one thing to act on in each line (product owner, 2026-12-15: plain grey fields did not look
-  // clickable), so they carry the green accent: tinted fill, green outline and arrow, darker on hover and focus. The
-  // line boxes around them stay neutral, since they are not clickable themselves.
-  const pickerSx = {
-    '& .MuiOutlinedInput-root': {
-      bgcolor: (th) => alpha(th.palette.primary.main, 0.08),
-      color: 'primary.dark',
-      fontWeight: 600,
-      transition: 'background-color .15s',
-      '& fieldset': { borderColor: 'primary.main' },
-      '&:hover': { bgcolor: (th) => alpha(th.palette.primary.main, 0.14) },
-      '&:hover fieldset': { borderColor: 'primary.dark' },
-      '&.Mui-focused': { bgcolor: (th) => alpha(th.palette.primary.main, 0.14) },
-    },
-    '& .MuiSelect-icon': { color: 'primary.main' },
-    '& .MuiInputLabel-root': { color: 'primary.dark' },
   };
   const fitFor = (place, l) => {
     const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
@@ -385,7 +387,8 @@ function PostingBench({ tab, view, onDone }) {
                 </Stack>
                 {mode === 'one' && shedLines.length > 1 && (
                   <Box>
-                    <TextField select fullWidth size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)} SelectProps={{ renderValue: placeValue(null) }} sx={pickerSx}>{placeOptions(null)}</TextField>
+                    <Typography variant="body2" color="text.secondary">{tr('All lines go to')}</Typography>
+                    {placeChoices(null, one || oneDefault, setOne)}
                     {fitFor(one || oneDefault, null)}
                   </Box>
                 )}
@@ -394,20 +397,16 @@ function PostingBench({ tab, view, onDone }) {
                     const pr = lineProblem(l);
                     return (
                       <Box key={l.id} sx={{ p: 1.5, border: 1, borderColor: pr || spaceProblem(l) ? 'error.main' : 'divider', borderRadius: 1.5 }}>
-                        {/* One row per line (product owner, 2026-12-15): the goods on the left, where they go on the right. */}
-                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} alignItems={{ sm: 'center' }}>
+                        <Stack direction="row" spacing={2} alignItems="flex-start">
                           <Box sx={{ flex: 1, minWidth: 0 }}>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
                             <Typography variant="caption" color="text.secondary" component="div">{formatKg(l.declaredKg)} · {(l.packages ?? 0).toLocaleString('en-US')} {tr('packages')} · {l.category} · {importerName(l.importer)}</Typography>
                           </Box>
-                          {l.category === 'perishable' ? (
-                            <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ Transshipment</Typography>
-                          ) : mode === 'per' || shedLines.length === 1 ? (
-                            <TextField select size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} SelectProps={{ renderValue: placeValue(l) }} sx={{ ...pickerSx, width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>{placeOptions(l)}</TextField>
-                          ) : (
+                          {(l.category === 'perishable' || (mode === 'one' && shedLines.length > 1)) && (
                             <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ {placeOf(l)}</Typography>
                           )}
                         </Stack>
+                        {l.category !== 'perishable' && (mode === 'per' || shedLines.length === 1) && placeChoices(l, placeOf(l), (id) => setPicks((m) => ({ ...m, [l.id]: id })))}
                         {l.category === 'perishable' && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{tr('Truck to truck; the tagged agency raises the transfer request.')}</Typography>}
                         {l.category !== 'perishable' && (mode === 'per' || shedLines.length === 1) && fitFor(placeOf(l), l)}
                         {pr && <Typography variant="body2" color="error.text" sx={{ mt: 0.75 }}>{pr}</Typography>}
