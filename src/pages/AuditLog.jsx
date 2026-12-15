@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Fragment, useState } from 'react';
+import { Alert, Box, Button, Card, GlobalStyles, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import { usePort } from '../demo/PortStore';
 import { formatDateTime, searchKey } from '../demo/format';
+import { day, eventStage, hm, STAGE_ICON } from './manifest/journey';
+import { journeyStyles } from './manifest/journeyStyles';
+import { Icon } from './manifest/parts';
 import { ResponsiveTable, SectionTitle, SourceMarker } from '../demo/ui';
 import { SELF_APPROVAL_PREFIX } from '../demo/inbox';
 import { useT, tr } from '../i18n/LanguageContext';
@@ -26,6 +29,54 @@ function downloadCsv(rows) {
   a.download = `audit-log_benapole_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+// Entries by day, newest first, in the manifest timeline's layout (product owner, 2026-12-15): the day reads
+// Today or Yesterday when it is one of those.
+function byDay(entries) {
+  const today = day(new Date().toISOString());
+  const yesterday = day(new Date(Date.now() - 86400000).toISOString());
+  const days = [];
+  [...entries].sort((a, b) => (a.at < b.at ? 1 : -1)).forEach((e) => {
+    const label = day(e.at);
+    const last = days[days.length - 1];
+    if (last?.label === label) last.entries.push(e);
+    else days.push({ label, badge: label === today ? 'Today' : label === yesterday ? 'Yesterday' : null, entries: [e] });
+  });
+  return days;
+}
+
+function AuditTimeline({ entries }) {
+  return (
+    <div className="mv">
+      <div>
+        {byDay(entries).map((d) => (
+          <Fragment key={d.label}>
+            <div className="mv-day">{d.badge && <span className="dn">{d.badge}</span>}{d.label}</div>
+            <ol className="mv-tl">
+              {d.entries.map((e) => {
+                const [icon, tone] = STAGE_ICON[eventStage(e.text)] ?? ['doc', ''];
+                return (
+                  <li key={e.id}>
+                    <time dateTime={e.at} title={formatDateTime(e.at)}>{hm(e.at)}</time>
+                    <span className={`b ${tone}`}><Icon name={icon} size={16} /></span>
+                    <div>
+                      <div className="tt">{e.text}</div>
+                      <div className="dd">{e.role?.startsWith(e.by) ? e.role : `${e.by}${e.role ? `, ${e.role}` : ''}`}</div>
+                      <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap className="by">
+                        <span>Benapole · {e.record}</span>
+                        <SourceMarker source={e.source} always />
+                      </Stack>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default function AuditLog() {
@@ -72,6 +123,7 @@ export default function AuditLog() {
   };
   return (
     <>
+      <GlobalStyles styles={journeyStyles} />
       <PageHeader
         title={t('Audit log')}
         action={<Button variant="outlined" color="inherit" disabled={!rows.length} onClick={() => setConfirming(true)}>{t('Export')}</Button>}
@@ -113,17 +165,7 @@ export default function AuditLog() {
           <Typography variant="caption" color="text.secondary" sx={{ ml: 'auto' }}>{rows.length} of {events.length} entries</Typography>
         </Stack>
         {rows.length === 0 && <Typography variant="body2" color="text.secondary">{tr("Nothing matches. Clear the filters or search for a plate or manifest number.")}</Typography>}
-        <Stack spacing={1.5}>
-          {rows.map((e) => (
-            <Box key={e.id} sx={{ pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
-              <Typography variant="body2">{e.by}, {e.role}: {e.text}</Typography>
-              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-                <Typography variant="caption" color="text.secondary">{formatDateTime(e.at)} · Benapole · {e.record}</Typography>
-                <SourceMarker source={e.source} always />
-              </Stack>
-            </Box>
-          ))}
-        </Stack>
+        {rows.length > 0 && <AuditTimeline entries={rows} />}
       </Card>
       <Card sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>

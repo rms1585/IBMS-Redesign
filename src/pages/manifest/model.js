@@ -1,6 +1,7 @@
 import { agencyName, billTotals, importerName } from '../../demo/PortStore';
 import { formatBoe } from '../../demo/format';
 import { JOURNEYS, TRUCK_VISITS } from '../../demo/manifestJourneys';
+import { eventStage } from './journey';
 
 // One manifest as the page draws it: the "journey" of the 2026-12-08 reference. The reference's own two manifests
 // come as they are; every other manifest is worked out here from the port record into the same shape, so each
@@ -14,27 +15,6 @@ const latest = (times) => times.filter(Boolean).sort().pop() ?? null;
 const sum = (list, of) => list.reduce((s, x) => s + (of(x) ?? 0), 0);
 const hoursBetween = (a, b) => (a && b ? (new Date(b) - new Date(a)) / 3600000 : null);
 const lineLabel = (l) => `L${l.no}`;
-
-// The stage of an event from elsewhere in the demo, read from its wording; it picks the icon and the filter.
-function stageOf(e) {
-  const t = e.text ?? '';
-  if (/manifest .*(received|arrived)|version \d/i.test(t)) return 'igm';
-  if (/agency|tagged|appointed/i.test(t)) return 'agency';
-  if (/hold|stop/i.test(t)) return 'attention';
-  if (/\bpaid\b|payment/i.test(t)) return 'payment';
-  if (/\bbill\b(?! of entry)/i.test(t)) return 'bill';
-  if (/bill of entry|customs|released|release order/i.test(t)) return 'customs';
-  if (/weigh/i.test(t)) return 'weighbridge';
-  if (/exit pass|pass /i.test(t)) return 'pass';
-  if (/left the port|exited|exit/i.test(t)) return 'exit';
-  if (/transfer/i.test(t)) return 'transfer';
-  if (/unload|receipt|received .* into/i.test(t)) return 'unloading';
-  if (/post(ed|ing)|routed/i.test(t)) return 'posting';
-  if (/delivery request|loaded/i.test(t)) return 'delivery';
-  if (/admitted|gate|arrived/i.test(t)) return 'entry';
-  if (/closed/i.test(t)) return 'closure';
-  return 'document';
-}
 
 // Charges are grouped by what they were measured on; demo bills from elsewhere carry no `group`, so their wording decides.
 function groupOf(c) {
@@ -241,7 +221,7 @@ function fromPortRecord(p, m) {
 
   const events = s.events
     .filter((e) => e.record === m.id || drs.some((d) => d.id === e.record) || passes.some((x) => x.id === e.record) || boes.some((b) => b.id === e.record))
-    .map((e) => ({ at: e.at, stage: stageOf(e), title: e.text, detail: e.detail ?? null, by: e.by, ref: e.ref ?? null, plate: null, journeyId: null, amount: null }))
+    .map((e) => ({ at: e.at, stage: eventStage(e.text), title: e.text, detail: e.detail ?? null, by: e.by, ref: e.ref ?? null, plate: null, journeyId: null, amount: null }))
     .sort((a, b) => a.at.localeCompare(b.at));
 
   const declaredKg = sum(lines, (l) => l.declaredKg);

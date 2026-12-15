@@ -75,7 +75,31 @@ export const TIMELINE_FILTERS = [['key', 'Key events'], ['all', 'Everything'], [
 // Key events leave out the routine steps a truck goes through.
 const KEY_OUT = new Set(['truck', 'weighbridge', 'routing', 'posting', 'pass', 'bill', 'document']);
 const GROUP_OF = { igm: 'changes', agency: 'changes', truck: 'trucks', entry: 'trucks', weighbridge: 'trucks', routing: 'trucks', posting: 'trucks', unloading: 'trucks', transfer: 'trucks', delivery: 'trucks', exit: 'trucks', shift: 'trucks', pass: 'trucks', customs: 'customs', bill: 'money', payment: 'money', document: 'changes', attention: 'changes', closure: 'changes' };
-export const STAGE_ICON = { igm: ['doc', 't-done'], agency: ['users', 't-change'], truck: ['truck', ''], entry: ['truck', ''], weighbridge: ['scale', ''], routing: ['flow', ''], posting: ['shed', ''], unloading: ['box', ''], transfer: ['swap', 't-local'], delivery: ['exit', 't-local'], customs: ['shield', 't-customs'], bill: ['money', 't-money'], payment: ['money', 't-money'], pass: ['file', 't-local'], exit: ['exit', ''], document: ['doc', ''], attention: ['alert', 't-alert'], closure: ['check', 't-done'], shift: ['swap', 't-change'] };
+export const STAGE_ICON = { correction: ['edit', 't-change'], export: ['download', ''], refused: ['x', 't-alert'], igm: ['doc', 't-done'], agency: ['users', 't-change'], truck: ['truck', ''], entry: ['truck', ''], weighbridge: ['scale', ''], routing: ['flow', ''], posting: ['shed', ''], unloading: ['box', ''], transfer: ['swap', 't-local'], delivery: ['exit', 't-local'], customs: ['shield', 't-customs'], bill: ['money', 't-money'], payment: ['money', 't-money'], pass: ['file', 't-local'], exit: ['exit', ''], document: ['doc', ''], attention: ['alert', 't-alert'], closure: ['check', 't-done'], shift: ['swap', 't-change'] };
 export const eventMatches = (e, filter) => filter === 'all' || (filter === 'key' ? !KEY_OUT.has(e.stage) : GROUP_OF[e.stage] === filter);
 
 export const truckById = (J, id) => J.trucks.find((x) => x.journeyId === id) ?? { journeyId: id, plate: '?', group: 'local' };
+
+// The stage of an event from the port record, read from its wording; it picks the icon. Used by the manifest
+// timeline for manifests outside the reference and by the audit log. Order matters: the first match wins.
+const STAGE_RULES = [
+  [/^Refused/i, 'refused'],
+  [/audit log exported/i, 'export'],
+  [/hold (placed|lifted|received)|re-weigh flagged|mismatch/i, 'attention'],
+  [/correction|override|tariff order|licence|truck change|extra truck/i, 'correction'],
+  [/manifest .*(received|version)|version \d/i, 'igm'],
+  [/agency|tagged|appointed|alert to/i, 'agency'],
+  [/\bpaid\b|payment/i, 'payment'],
+  [/\bbill\b(?! of entry)/i, 'bill'],
+  [/bill of entry|customs|release|inspection/i, 'customs'],
+  [/weigh|weight/i, 'weighbridge'],
+  [/exit pass|signed exit/i, 'pass'],
+  [/left the port|exited|\bleft\b/i, 'exit'],
+  [/transfer/i, 'transfer'],
+  [/unload|receipt|received .* into/i, 'unloading'],
+  [/post(ed|ing)|placed in|called forward|route/i, 'posting'],
+  [/delivery request|loaded|load of/i, 'delivery'],
+  [/admitted|entered|gate|arrived|plate .* (keyed|typed)|typed plate/i, 'entry'],
+  [/closed/i, 'closure'],
+];
+export const eventStage = (text = '') => STAGE_RULES.find(([re]) => re.test(text))?.[1] ?? 'document';

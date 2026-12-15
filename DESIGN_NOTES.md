@@ -959,3 +959,12 @@ does not read as an error; and **the reference's "The journey" strip is left out
   and what still stops it closing.
 - Not built for store manifests: rail wagons (no demo manifest uses rail) and the per-importer split of a shared
   truck's charges.
+
+## Audit log entries in the timeline layout (2026-12-15, branch `dashboard-tv`)
+
+- Audit log entries now look like the manifest tracking timeline: grouped by day, newest first, with a green "Today"
+  or "Yesterday" badge on those days (no "Day N": the log has no starting point). Each entry has its time, a round
+  icon for the kind of action, the action in bold, the person and role, then the record and how it was recorded.
+- The icon comes from the entry's wording (`eventStage` in `src/pages/manifest/journey.js`), shared with the manifest
+  timeline: corrections and overrides orange, holds and refused self-approvals red, Customs blue, money green.
+  Anything not recognised gets a plain document icon. Filters, search, export and two-person decisions are unchanged.
