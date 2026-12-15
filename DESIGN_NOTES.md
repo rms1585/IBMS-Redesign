@@ -1024,6 +1024,6 @@ does not read as an error; and **the reference's "The journey" strip is left out
 ## Transshipment queue head (2026-12-15, branch `dashboard-tv`)
 
 - Same head as Warehousing: pill tabs "Approval needed" / "Waiting for unloading" with counts, then "Search trucks"
-  (plate, manifest, agency, goods or a Bangladeshi truck's plate) and a scan-icon button, all sticky at the top of the
-  left card. The "Sent for transshipment" heading and the two-part toggle are gone. The counts show search matches
-  on each tab; a scan clears the search and opens the plate it reads on its tab.
+  (plate, manifest, agency, goods or a Bangladeshi truck's plate), sticky at the top of the left card. No scan
+  button here (product owner). The "Sent for transshipment" heading and the two-part toggle are gone. The counts
+  show search matches on each tab.
