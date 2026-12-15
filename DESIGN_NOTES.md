@@ -1085,3 +1085,6 @@ decision comes first; the facts are one tap away. The section starts closed and 
 opened. The link reads "Hide info" when open, with a chevron that turns, and tells screen readers whether it is open.
 On Waiting for unloading nothing is folded, because the loading timers on the Bangladeshi trucks are the work.
 Built as `InfoReveal` in `src/demo/ui.jsx` so other modules can use it.
+
+The plate is the smaller `large` size (24px) on Transshipment, and the "Show info" link sits on the far right of
+the plate's row (`InfoReveal`'s `head` prop) rather than on a line of its own.

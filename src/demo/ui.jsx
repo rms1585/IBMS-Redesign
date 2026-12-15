@@ -66,24 +66,28 @@ export function DecisionSection({ children, title = 'Your decision' }) {
 }
 
 // Static facts folded away behind a "Show info" link (product owner, 2026-12-15), so the decision is the first thing
-// on screen. Closed by default; give it a key per record so it closes again when another truck is opened.
-export function InfoReveal({ children, showLabel = 'Show info', hideLabel = 'Hide info' }) {
+// on screen. Closed by default; give it a key per record so it closes again when another truck is opened. `head` sits
+// on the left of the link's row, so the link lines up with the record's title on the far right.
+export function InfoReveal({ head, children, showLabel = 'Show info', hideLabel = 'Hide info' }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
     <Box>
-      <Button
-        variant="text"
-        size="small"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
-        endIcon={<KeyboardArrowDownRoundedIcon sx={{ transition: 'transform 200ms', transform: open ? 'rotate(180deg)' : 'none' }} />}
-        sx={{ ml: -1, px: 1, fontWeight: 600 }}
-      >
-        {t(open ? hideLabel : showLabel)}
-      </Button>
+      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
+        <Box sx={{ minWidth: 0 }}>{head}</Box>
+        <Button
+          variant="text"
+          size="small"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((o) => !o)}
+          endIcon={<KeyboardArrowDownRoundedIcon sx={{ transition: 'transform 200ms', transform: open ? 'rotate(180deg)' : 'none' }} />}
+          sx={{ flexShrink: 0, mr: -1, px: 1, fontWeight: 600, whiteSpace: 'nowrap' }}
+        >
+          {t(open ? hideLabel : showLabel)}
+        </Button>
+      </Stack>
       <Collapse in={open} id={id} unmountOnExit>
         <Stack spacing={2.5} sx={{ pt: 1.5 }}>{children}</Stack>
       </Collapse>

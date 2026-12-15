@@ -84,7 +84,7 @@ const totalKg = (t) => t.lines.reduce((n, l) => n + l.kg, 0);
 function TruckHead({ t }) {
   return (
     <Box>
-      <Plate size="hero">{t.plate}</Plate>
+      <Plate size="large">{t.plate}</Plate>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.vehicleClass} · {tr('manifest')} {t.manifest} · {t.agency}</Typography>
     </Box>
   );
@@ -292,14 +292,14 @@ function TransshipBench({ onDone }) {
       )}
       center={t ? (
         <Stack spacing={2.5}>
-          <TruckHead t={t} />
           {tab === 'approve' ? (
-            <InfoReveal key={t.id}>
+            <InfoReveal key={t.id} head={<TruckHead t={t} />}>
               <ForeignTruck t={t} />
               <ReceivingTrucks t={t} timers={null} setTimers={setTimers} />
             </InfoReveal>
           ) : (
             <>
+              <TruckHead t={t} />
               <ForeignTruck t={t} />
               <ReceivingTrucks t={t} timers={timers} setTimers={setTimers} />
             </>
