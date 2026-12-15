@@ -1,6 +1,8 @@
 // Demo figures for the Milestone 3 prototype (allowed as a demo aid, Annex 24.12).
 // Every time is relative to when the demo was last reset, so ages and "Today" stay meaningful.
 
+import { withClosedManifest } from './closedManifest';
+
 const ago = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
 const today = () => new Date().toISOString();
 
@@ -435,7 +437,7 @@ export function createSeed() {
 
   const posting = postingDemo();
   const warehouse = warehouseDemo();
-  return {
+  return withClosedManifest({
     seededAt: today(),
     bnswDown: false,
     exitCheckDown: false,
@@ -451,5 +453,5 @@ export function createSeed() {
     corrections,
     truckChanges: [],
     seq: 100,
-  };
+  });
 }

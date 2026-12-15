@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
+import { withClosedManifest } from './closedManifest';
 import { billsDemo, createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
@@ -33,7 +34,8 @@ const loadLocal = () => {
       // and their unpaid bills (2026-12-02).
       const hasBill = new Set((saved.bills ?? []).map((b) => b.id));
       if (saved.bills) saved.bills = [...saved.bills, ...billsDemo().filter((b) => !hasBill.has(b.id))];
-      return saved;
+      // and the manifest that has gone all the way through (2026-12-15).
+      return withClosedManifest(saved);
     }
   } catch { /* storage unavailable: start from the seed */ }
   return createSeed();

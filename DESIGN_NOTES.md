@@ -931,3 +931,25 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   the page scrolls as on the other benches. Phones keep list, then detail with "Back to the list".
 - Item cards are compact like the bench queue rows: 10px padding, 3px coloured leading edge, title in subtitle2, the
   reference and summary in body2, the waited time in caption, small icon.
+
+## Manifest tracking: detail page after the 2026-12-08 reference (2026-12-15, branch `dashboard-tv`)
+
+- Opening a manifest from the list shows, in order: the title with CSV and Download PDF; status, version, alias and
+  "Import manifest · Road" labels; active holds; "Why this manifest is still open" (only while open); a summary card
+  (importer, C&F agency, received, time in port); six figure tiles (Declared, Gone out, Still in port, Trucks, Bills
+  of Entry, BLPA bills); then six tabs: Cargo flow, Trucks, Bills of Entry, Charges and payments, Parties and
+  changes, Timeline. **The reference's "The journey" stepper is left out (product owner).**
+- Everything is worked out from the port record in `src/pages/manifest/model.js`; the tabs only lay it out. A
+  manifest part-way through shows what has happened so far and says what has not ("No Bill of Entry yet").
+- Selecting any truck (Cargo flow, Trucks, Bills of Entry) opens it in the standard side panel (`FormDrawer`).
+  Foreign trucks have a red outline, Bangladeshi trucks green. Plates and identifiers are never cut.
+- CSV is built in the browser (cargo flow and charges). Download PDF uses the browser's print dialog ("Save as
+  PDF"): the print layout hides the navigation and prints every tab one after another. No library was added.
+- **Demo data:** manifest 2026/601/08460 has gone all the way through (closed, every bill paid): three lines on two
+  foreign trucks, rice and cotton through Shed 12 (the rice moved bays once), onions truck to truck onto two
+  receiving trucks, three Bills of Entry, four Bangladeshi trucks out, three paid bills, and an agency change from
+  Jamuna to Padma. It lives in `src/demo/closedManifest.js` and is added to a saved record once. Its bill lines
+  carry `group` and `on`, so charges sum by truck and line; other demo bills are grouped by their wording and have
+  less detail.
+- Not built: rail wagons (no demo manifest uses rail) and the reference's per-importer split of a shared truck's
+  charges.
