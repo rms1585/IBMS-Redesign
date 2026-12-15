@@ -1070,3 +1070,9 @@ does not read as an error; and **the reference's "The journey" strip is left out
   the action button follows. Posting's lines sit straight in it (no card each, dashed rule between them; a line
   with a problem gets a red outline), so the places are the only boxes.
 - Reading order on every record: facts (grey) → your decision (white, interactive) → act (green button).
+
+## Lighter placeholders (2026-12-15, branch `dashboard-tv`)
+
+- Placeholder text in every text field is grey 400 (#C4CDD5; grey 600 in dark mode), set once in the theme
+  (`MuiOutlinedInput`). Helper text under a field stays text.secondary (grey 600), so the two no longer look alike.
+  Chosen values (for example "Every source") are real values, not placeholders, and stay dark.

@@ -173,6 +173,9 @@ export function createAppTheme(mode = 'light') {
             '& .MuiOutlinedInput-notchedOutline': { borderColor: alpha(overlay, 0.2) },
             '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: light ? grey[800] : '#FFFFFF' },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderWidth: 2, borderColor: light ? grey[800] : '#FFFFFF' },
+            // Placeholders lighter than helper text (product owner, 2026-12-15), so an example in an empty field never
+            // reads like the hint under it.
+            '& input::placeholder, & textarea::placeholder': { color: light ? grey[400] : grey[600], opacity: 1 },
           },
         },
       },
