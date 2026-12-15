@@ -282,6 +282,23 @@ function PostingBench({ tab, view, onDone }) {
       {isSuggested(l, id) && suggestedTag}
     </Stack>
   );
+  // The pickers are the one thing to act on in each line (product owner, 2026-12-15: plain grey fields did not look
+  // clickable), so they carry the green accent: tinted fill, green outline and arrow, darker on hover and focus. The
+  // line boxes around them stay neutral, since they are not clickable themselves.
+  const pickerSx = {
+    '& .MuiOutlinedInput-root': {
+      bgcolor: (th) => alpha(th.palette.primary.main, 0.08),
+      color: 'primary.dark',
+      fontWeight: 600,
+      transition: 'background-color .15s',
+      '& fieldset': { borderColor: 'primary.main' },
+      '&:hover': { bgcolor: (th) => alpha(th.palette.primary.main, 0.14) },
+      '&:hover fieldset': { borderColor: 'primary.dark' },
+      '&.Mui-focused': { bgcolor: (th) => alpha(th.palette.primary.main, 0.14) },
+    },
+    '& .MuiSelect-icon': { color: 'primary.main' },
+    '& .MuiInputLabel-root': { color: 'primary.dark' },
+  };
   const fitFor = (place, l) => {
     const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
     const others = l ? shedLines.filter((o) => o.id !== l.id && placeOf(o) === place).map((o) => o.goods.split(',')[0]) : [];
@@ -368,7 +385,7 @@ function PostingBench({ tab, view, onDone }) {
                 </Stack>
                 {mode === 'one' && shedLines.length > 1 && (
                   <Box>
-                    <TextField select fullWidth size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)} SelectProps={{ renderValue: placeValue(null) }}>{placeOptions(null)}</TextField>
+                    <TextField select fullWidth size="small" label={tr('All lines go to')} value={one || oneDefault} onChange={(e) => setOne(e.target.value)} SelectProps={{ renderValue: placeValue(null) }} sx={pickerSx}>{placeOptions(null)}</TextField>
                     {fitFor(one || oneDefault, null)}
                   </Box>
                 )}
@@ -386,7 +403,7 @@ function PostingBench({ tab, view, onDone }) {
                           {l.category === 'perishable' ? (
                             <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ Transshipment</Typography>
                           ) : mode === 'per' || shedLines.length === 1 ? (
-                            <TextField select size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} SelectProps={{ renderValue: placeValue(l) }} sx={{ width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>{placeOptions(l)}</TextField>
+                            <TextField select size="small" label={tr('Unload at')} value={placeOf(l)} onChange={(e) => setPicks((m) => ({ ...m, [l.id]: e.target.value }))} SelectProps={{ renderValue: placeValue(l) }} sx={{ ...pickerSx, width: { xs: '100%', sm: 220 }, flexShrink: 0 }}>{placeOptions(l)}</TextField>
                           ) : (
                             <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>→ {placeOf(l)}</Typography>
                           )}

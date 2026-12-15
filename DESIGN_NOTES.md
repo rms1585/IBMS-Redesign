@@ -1046,3 +1046,6 @@ does not read as an error; and **the reference's "The journey" strip is left out
   "Too big. Shed 7 has only 0 t free; this truck needs 3.6 t." in red. Lines sharing a place name each other
   ("Fits with Cotton canvas.").
 - "One place for all": one picker and one sentence under it; each line shows "→ Shed 31" on the right.
+- The "Unload at" / "All lines go to" pickers carry the green accent (light green fill, green outline, arrow and
+  text, darker on hover/focus) so they read as the thing to click; the line boxes stay neutral, as they are not
+  clickable.
