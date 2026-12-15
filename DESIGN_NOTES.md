@@ -977,7 +977,7 @@ does not read as an error; and **the reference's "The journey" strip is left out
 
 ## Posting and holding area: three tabs (2026-12-15, branch `dashboard-tv`)
 
-- Tabs with icons and live counts: "Assign posting · N", "Proposed to the sheds · N", "Holding area · N". Icons are
+- Tabs with icons, no counts (product owner, 2026-12-15): "Assign posting", "Proposed to the sheds", "Holding area". Icons are
   from the app's Hugeicons set (clipboard list, sent, square parking). The selected tab keeps the app's green
   indicator.
 - **Proposed to the sheds** (new): every posting waiting for the shed's answer, oldest first, with where each line

@@ -37,7 +37,7 @@ function useFreeSpace() {
   });
 }
 
-// The three queues of the page, shared by the tab counts and the benches.
+// The three queues of the page.
 const isWaiting = (v) => v.stage === 'Weighed' && !v.posting && !v.holding;
 const isHeld = (v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited';
 // Proposed to the sheds: the shed has not answered yet, or it rejected the posting and the truck needs a new one.
@@ -426,16 +426,14 @@ export default function Posting() {
   const [params, setParams] = useSearchParams();
   const [msg, setMsg] = useState('');
   if (params.get('view') === 'terminal') return <><PageHeader title={t('Posting and holding area')} /><VehicleTerminal /></>;
-  const p = usePort();
   const tab = ['holding', 'proposed'].includes(params.get('tab')) ? params.get('tab') : 'assign';
-  const count = (test) => p.state.visits.filter(test).length;
   return (
     <>
       <PageHeader title={t('Posting and holding area')} />
       <Tabs value={tab} onChange={(_, v) => setParams(v === 'assign' ? {} : { tab: v })} aria-label={t('Posting and holding area')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="assign" icon={<AssignPostingIcon fontSize="small" />} label={`${t('Assign posting')} · ${count(isWaiting)}`} />
-        <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={`${t('Proposed to the sheds')} · ${count(isProposed)}`} />
-        <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={`${t('Holding area')} · ${count(isHeld)}`} />
+        <Tab value="assign" icon={<AssignPostingIcon fontSize="small" />} label={t('Assign posting')} />
+        <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={t('Proposed to the sheds')} />
+        <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={t('Holding area')} />
       </Tabs>
       {tab === 'proposed' ? <ProposedBench onDone={setMsg} /> : <PostingBench key={tab} tab={tab} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
