@@ -451,7 +451,8 @@ export default function Posting() {
         <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={t('Proposed to the sheds')} />
         <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={t('Holding area')} />
       </Tabs>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
+      {/* Search on the left, the Arrival filter at the far right of the page (product owner, 2026-12-15). */}
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="space-between" sx={{ mb: 2 }}>
         <SearchField value={q} onChange={setQ} placeholder="Plate, manifest, agency or goods" sx={{ flex: { sm: '0 1 360px' } }} />
         <TextField select size="small" label={t('Arrival')} value={arrival} onChange={(e) => setArrival(e.target.value)} sx={{ minWidth: 160 }}>
           {ARRIVALS.map((a) => <MenuItem key={a} value={a}>{t(a)}</MenuItem>)}
