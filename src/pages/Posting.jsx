@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
+import { AssignPostingIcon, HoldingAreaIcon, ProposedIcon } from '../components/icons';
 import VehicleTerminal from './VehicleTerminal';
 import { PageHeader } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
@@ -35,6 +36,12 @@ function useFreeSpace() {
     return { ...s, freeT: Math.max(0, s.capacityT - s.usedT - pending) };
   });
 }
+
+// The three queues of the page, shared by the tab counts and the benches.
+const isWaiting = (v) => v.stage === 'Weighed' && !v.posting && !v.holding;
+const isHeld = (v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited';
+// Proposed to the sheds: the shed has not answered yet, or it rejected the posting and the truck needs a new one.
+const isProposed = (v) => v.posting && v.posting.accepted !== true && v.stage !== 'Exited';
 
 // Per-line places (product owner, 2026-12-01): a truck's lines can go to one place or each to its own place (fabric
 // in one shed, cast iron in a yard). Each line starts on the place suggested for its category; the officer can change
@@ -134,9 +141,9 @@ function PostingBench({ tab, onDone }) {
   const [sentBack] = useStoredState('postingSentBack', NO_MAP);
   const [overrides] = useStoredState('postingOverrides', NO_MAP);
   const [rules] = usePortRules();
-  const waiting = p.state.visits.filter((v) => v.stage === 'Weighed' && !v.posting && !v.holding)
+  const waiting = p.state.visits.filter(isWaiting)
     .sort((a, b) => (sentBack[a.id] ?? '').localeCompare(sentBack[b.id] ?? ''));
-  const holding = p.state.visits.filter((v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited');
+  const holding = p.state.visits.filter(isHeld);
   const queue = holdingTab ? holding : waiting;
   const [selBy, setSelBy] = useState({});
   const sel = selBy[tab];
@@ -332,6 +339,86 @@ function PostingBench({ tab, onDone }) {
   );
 }
 
+// Proposed to the sheds (product owner, 2026-12-15): postings waiting for the shed's answer, oldest first, and any
+// the shed rejected. A rejected truck goes back to Assign posting with "Post again"; nothing else is done here.
+function ProposedBench({ onDone }) {
+  const p = usePort();
+  const proposed = p.state.visits.filter(isProposed).sort((a, b) => (a.posting.at ?? '').localeCompare(b.posting.at ?? ''));
+  const [sel, setSel] = useState(null);
+  const v = proposed.find((x) => x.id === sel) ?? proposed[0];
+  const rejected = v?.posting.accepted === false;
+  const lines = v ? p.linesOfVisit(v).filter((l) => !(v.transferredLines ?? []).includes(l.id)) : [];
+  const placeOf = (l) => v.posting.lineSheds?.[l.id] ?? (l.category === 'perishable' ? 'Transshipment' : v.posting.shed);
+  const stops = v ? (v.posting.stops ?? [v.posting.shed]) : [];
+  const postAgain = () => {
+    p.postAgain(v.id);
+    onDone(`${v.plate} is back in Assign posting`);
+  };
+  return (
+    <Bench
+      fill
+      queue={
+        <QueueList
+          title="Proposed to the sheds"
+          pill
+          items={proposed}
+          selected={v?.id}
+          onSelect={setSel}
+          empty={tr('No posting is waiting for a shed.')}
+          render={(x) => (
+            <>
+              <Plate>{x.plate}</Plate>
+              <Typography variant="caption" color={x.posting.accepted === false ? 'error.text' : 'text.secondary'} component="div">
+                {x.posting.accepted === false
+                  ? `${tr('Rejected by')} ${x.posting.shed}`
+                  : `${(x.posting.stops ?? [x.posting.shed]).join(' → ')} · ${tr('proposed')} ${formatDuration(x.posting.at)} ${tr('ago')}`}
+              </Typography>
+            </>
+          )}
+        />
+      }
+      center={v ? (
+        <Stack spacing={2.5}>
+          <Box>
+            <Plate size="hero">{v.plate}</Plate>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{v.vehicleClass} · {tr('manifest')} {v.manifests.join(', ') || v.carPassManifest} · {agencyName(v.enteredBy)}</Typography>
+          </Box>
+          <Box sx={TILE_GRID}>
+            <Tile label="Proposed to" value={stops.join(' → ')} />
+            <Tile label={rejected ? 'Rejected' : 'Waiting for'} value={rejected ? (v.posting.by ?? v.posting.shed) : formatDuration(v.posting.at)} />
+            <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
+          </Box>
+          {rejected
+            ? <Alert severity="error">{v.posting.shed} {tr('rejected the posting')}{v.posting.reason ? `: ${v.posting.reason.replace(/\.?$/, '.')}` : '.'} {tr('Post the truck again to choose another place.')}</Alert>
+            : <Alert severity="info">{tr('Waiting for')} {stops.join(tr(' and '))} {tr('to accept. When accepted, the drop point goes to the C&F agency and the truck moves on to unloading.')}</Alert>}
+          <Box sx={{ px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+            <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Where each line is unloaded')}</Typography>
+            {lines.map((l, i) => (
+              <Stack key={l.id} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < lines.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
+                  <Typography variant="caption" color="text.secondary">{importerName(l.importer)} · {formatKg(l.declaredKg)}</Typography>
+                </Box>
+                <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>→ {placeOf(l)}</Typography>
+              </Stack>
+            ))}
+            <Stack direction="row" justifyContent="space-between" spacing={2} sx={{ pt: 1, mt: 0.5, borderTop: 1, borderColor: 'divider' }}>
+              <Typography variant="body2" color="text.secondary">{tr('Proposed by')}</Typography>
+              <Typography variant="body2" sx={{ textAlign: 'right' }}>{v.posting.proposedBy} · {formatDateTime(v.posting.at)}</Typography>
+            </Stack>
+          </Box>
+          {/* The foot stays on both states so the layout does not move between trucks; it acts only on a rejection. */}
+          <ActionFoot
+            label={tr('Post again')}
+            onClick={postAgain}
+            disabled={!rejected}
+          />
+        </Stack>
+      ) : <Typography variant="body2" color="text.secondary">{tr('No posting is waiting for a shed.')}</Typography>}
+    />
+  );
+}
+
 // Posting and holding area (product owner, 2026-12-01): two views switched by a toggle under the title. The cargo
 // vehicle terminal stays a view of Posting (M2 Annex 24.12), reached at ?view=terminal; its switch was removed.
 export default function Posting() {
@@ -339,15 +426,18 @@ export default function Posting() {
   const [params, setParams] = useSearchParams();
   const [msg, setMsg] = useState('');
   if (params.get('view') === 'terminal') return <><PageHeader title={t('Posting and holding area')} /><VehicleTerminal /></>;
-  const tab = params.get('tab') === 'holding' ? 'holding' : 'assign';
+  const p = usePort();
+  const tab = ['holding', 'proposed'].includes(params.get('tab')) ? params.get('tab') : 'assign';
+  const count = (test) => p.state.visits.filter(test).length;
   return (
     <>
       <PageHeader title={t('Posting and holding area')} />
       <Tabs value={tab} onChange={(_, v) => setParams(v === 'assign' ? {} : { tab: v })} aria-label={t('Posting and holding area')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="assign" label={t('Assign posting')} />
-        <Tab value="holding" label={t('Holding area')} />
+        <Tab value="assign" icon={<AssignPostingIcon fontSize="small" />} label={`${t('Assign posting')} · ${count(isWaiting)}`} />
+        <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={`${t('Proposed to the sheds')} · ${count(isProposed)}`} />
+        <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={`${t('Holding area')} · ${count(isHeld)}`} />
       </Tabs>
-      <PostingBench key={tab} tab={tab} onDone={setMsg} />
+      {tab === 'proposed' ? <ProposedBench onDone={setMsg} /> : <PostingBench key={tab} tab={tab} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );

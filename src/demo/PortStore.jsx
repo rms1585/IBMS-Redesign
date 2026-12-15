@@ -606,6 +606,15 @@ export function PortProvider({ children }) {
           }
         }),
 
+      // A posting the shed rejected goes back to Assign posting; the rejected one stays on the truck's record.
+      postAgain: (visitId) =>
+        change((n, { log }) => {
+          const v = n.visits.find((x) => x.id === visitId);
+          v.postingHistory = [...(v.postingHistory ?? []), { ...v.posting, replacedAt: new Date().toISOString(), replacedBy: actor.name, reason: 'Rejected by the shed' }];
+          v.posting = null;
+          log(`${v.plate} sent back to posting after ${v.postingHistory.at(-1).shed} rejected it`, v.manifests[0]);
+        }),
+
       // Warehousing (M-06)
       decidePosting: (visitId, accept, reason) =>
         change((n, { log }) => {

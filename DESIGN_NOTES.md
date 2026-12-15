@@ -974,3 +974,15 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - The list has the standard first-level tabs: "All manifests" and "Open records (N)", where N counts manifests not
   yet closed (anything that still stops closing: undelivered cargo, unpaid bills, no visit yet). The tab is kept in
   the address (`?tab=open`); search works within the tab. Bangla labels added.
+
+## Posting and holding area: three tabs (2026-12-15, branch `dashboard-tv`)
+
+- Tabs with icons and live counts: "Assign posting · N", "Proposed to the sheds · N", "Holding area · N". Icons are
+  from the app's Hugeicons set (clipboard list, sent, square parking). The selected tab keeps the app's green
+  indicator.
+- **Proposed to the sheds** (new): every posting waiting for the shed's answer, oldest first, with where each line
+  goes, who proposed it and how long it has waited. A posting the shed **rejected** stays here, marked in red with
+  the shed's reason, and **Post again** sends the truck back to Assign posting (the rejected posting stays on the
+  truck's record and in the audit log). Before this, a rejected truck dropped out of every queue.
+- The tab is kept in the address (`?tab=proposed`, `?tab=holding`). The action foot stays on every truck, greyed
+  while the shed has not answered, so the layout does not move between trucks.
