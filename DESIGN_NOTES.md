@@ -1014,3 +1014,9 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - Every dropdown and pop-up menu (menus, select lists, autocomplete lists, pop-overs) uses one stronger shadow, set
   once in the theme (`dropdownShadow` in `src/theme/index.js`): a faint 1px ring for the edge, a tight shadow and a
   wider soft one below. The old one (the dialog shadow, thrown down-left) blended into the cards behind.
+
+## Less space under the page title (2026-12-15, branch `dashboard-tv`)
+
+- The shared page header leaves 16px below it instead of 32px, on every module. With the 40px space kept for a
+  header button (so pages with and without one still line up), the title now sits 24px above the tabs or content,
+  down from 40px.
