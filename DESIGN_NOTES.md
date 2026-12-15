@@ -999,6 +999,6 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - Approval needed holds both kinds of truck under their Foreign / Inland tags; To unload holds approved foreign
   trucks; To load holds approved inland trucks (so the tags are not repeated there).
 - Pills hug their content. When they are wider than the card (always at 1366, nearly at 1440), the track scrolls
-  sideways with no scrollbar, the others run under the card's edge, and the chosen pill is always scrolled fully into
-  view. Arrow keys move between tabs.
+  sideways with no scrollbar and the chosen pill slides to the middle, so the pills on either side stay partly in view
+  and easy to click; the first and last pills stop at the track's edge. Arrow keys move between tabs.
 - Built once as `SegmentedTabs` in `src/demo/ui.jsx`, for reuse.

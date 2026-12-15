@@ -259,7 +259,8 @@ export function Bench({ context, queue, center, right, fill = false }) {
 // `noHeader` drops the title and count when the list sits under its own tabs.
 // Segmented tabs (product owner, 2026-12-15): a grey pill track; the chosen tab is a white pill with a soft shadow,
 // and each tab can carry a count badge. Pills hug their content; when they are wider than the track it scrolls
-// sideways (no scrollbar), and the chosen pill is always scrolled fully into view. Arrow keys move between tabs.
+// sideways (no scrollbar), and the chosen pill slides to the middle with its neighbours partly in view. Arrow keys
+// move between tabs.
 export function SegmentedTabs({ value, onChange, options, label }) {
   const t = useT();
   const trackRef = useRef(null);
@@ -267,12 +268,10 @@ export function SegmentedTabs({ value, onChange, options, label }) {
     const track = trackRef.current;
     const pill = track?.querySelector(`[data-value="${value}"]`);
     if (!pill) return;
-    // Scroll the track only, never the page (offsets are from the track, which is positioned): bring the pill fully inside.
-    const pad = 4;
-    const left = pill.offsetLeft - pad;
-    const right = pill.offsetLeft + pill.offsetWidth + pad - track.clientWidth;
-    if (track.scrollLeft > left) track.scrollTo({ left, behavior: 'smooth' });
-    else if (track.scrollLeft < right) track.scrollTo({ left: right, behavior: 'smooth' });
+    // Scroll the track only, never the page (offsets are from the track, which is positioned). The chosen pill is
+    // centred, so its neighbours peek in on both sides and are easy to reach; the first and last pills stop at the
+    // track's edge, since the scroll cannot go past either end.
+    track.scrollTo({ left: pill.offsetLeft + pill.offsetWidth / 2 - track.clientWidth / 2, behavior: 'smooth' });
   }, [value]);
   const move = (e) => {
     const i = options.findIndex((o) => o.value === value);
