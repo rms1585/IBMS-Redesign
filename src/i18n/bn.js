@@ -1357,6 +1357,7 @@ const bn = {
   'Search trucks': 'ট্রাক খুঁজুন',
   'Search plate': 'প্লেট খুঁজুন',
   'Suggested': 'প্রস্তাবিত',
+  'Your decision': 'আপনার সিদ্ধান্ত',
   'Takes': 'নেয় শুধু',
   'only': '',
 

@@ -6,7 +6,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
 import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
-import { ActionFoot, Bench, ChoiceBlocks, Confirmation, EquipmentField, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, infoSurface, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
 import { Tile } from './Warehousing';
 import TransferRequests from './TransferRequests';
@@ -97,7 +97,7 @@ function ForeignTruck({ t }) {
         <Typography variant="subtitle1">{tr('Where each line goes')}</Typography>
         <Stack spacing={1} sx={{ mt: 1 }}>
           {t.lines.map((l) => (
-            <Stack key={l.goods} direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+            <Stack key={l.goods} direction="row" alignItems="center" justifyContent="space-between" spacing={2} sx={{ ...infoSurface, px: 1.5, py: 1.25 }}>
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
                 <Typography variant="caption" color="text.secondary">{l.importer} · {formatKg(l.kg)} · {l.packages.toLocaleString('en-US')} {tr(l.unit)} · {tr(l.category)}</Typography>
@@ -165,7 +165,7 @@ function ReceivingTrucks({ t, timers, setTimers }) {
       </Stack>
       <Box sx={{ mt: 1, display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', '@container (max-width: 520px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         {t.bd.map((b) => (
-          <Box key={b.plate} sx={{ px: 1.5, py: 1.25, border: 1, borderColor: timers?.[keyOf(b)]?.start && !timers[keyOf(b)].end ? 'success.main' : 'divider', borderRadius: 1.5 }}>
+          <Box key={b.plate} sx={timers ? { px: 1.5, py: 1.25, border: 1, borderColor: timers[keyOf(b)]?.start && !timers[keyOf(b)].end ? 'success.main' : 'divider', borderRadius: 1.5 } : { ...infoSurface, px: 1.5, py: 1.25 }}>
             <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 0.75 }}>
               <Box sx={{ width: 36, height: 36, flexShrink: 0, borderRadius: '50%', bgcolor: 'warning.lighter', color: 'warning.dark', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <LocalShippingRoundedIcon sx={{ fontSize: 20 }} />
@@ -291,13 +291,15 @@ function TransshipBench({ onDone }) {
           <ReceivingTrucks t={t} timers={tab === 'unload' ? timers : null} setTimers={setTimers} />
           {tab === 'approve' ? (
             <>
-              <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
-              <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+              <DecisionSection>
+                <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+                <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+              </DecisionSection>
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
             </>
           ) : (
             <>
-              <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+              <Box sx={{ ...infoSurface, px: 2, py: 1 }}>
                 {[
                   ['Labour association', approval?.association ?? '–'],
                   ['Equipment', approval?.equipment?.length ? approval.equipment.join(', ') : tr('None')],

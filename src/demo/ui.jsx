@@ -44,6 +44,26 @@ export function DateTimeField({ label, disabled, slotProps, sx, ...rest }) {
 
 // Equipment picked from a dropdown; each choice sits inside the field as a chip with a cross (product owner, 2026-12-03).
 // The menu closes after each pick so the new chip shows; the cross takes a choice out without opening the menu.
+// Read vs decide (product owner, 2026-12-15): information that is only there to read sits on a flat light-grey
+// surface with no border and no hover, like a printed label. Anything the officer acts on stays white with a border,
+// so the two never look alike. Use `infoSurface` in sx for read-only tiles and cards.
+export const infoSurface = {
+  bgcolor: (th) => (th.palette.mode === 'light' ? th.palette.grey[100] : alpha(th.palette.grey[500], 0.12)),
+  borderRadius: 1.5,
+};
+
+// The part of a record where the officer decides (product owner, 2026-12-15): a divider from the facts above and a
+// green "Your decision" label, then the choices; the action button follows it.
+export function DecisionSection({ children, title = 'Your decision' }) {
+  const t = useT();
+  return (
+    <Box component="section" aria-label={t(title)} sx={{ borderTop: 1, borderColor: 'divider', pt: 2.5 }}>
+      <Typography variant="overline" component="h3" sx={{ display: 'block', color: 'primary.dark', lineHeight: 1.5, mb: 1.5 }}>{t(title)}</Typography>
+      <Stack spacing={2.5}>{children}</Stack>
+    </Box>
+  );
+}
+
 // Choice blocks (product owner, 2026-12-15): every option is visible as a block and one tap picks it, in place of a
 // dropdown. Single choice uses radio buttons, several choices use checkboxes. A block shows a title (with an optional
 // tag), a grey detail line and an optional red warning. The chosen block has a green border with an inset ring (so

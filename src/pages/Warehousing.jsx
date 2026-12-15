@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, EquipmentField, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -62,7 +62,7 @@ function TimeField({ label, value, onChange, error }) {
 
 export function Tile({ label, value }) {
   return (
-    <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+    <Box sx={{ ...infoSurface, px: 1.5, py: 1.25 }}>
       <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
       <Typography variant="subtitle1">{value}</Typography>
     </Box>
@@ -98,7 +98,7 @@ function PostedTruck({ v, slots }) {
             const chosen = slots?.value[l.id];
             const open = slots?.open === l.id;
             return (
-              <Box key={l.id} sx={{ border: 1, borderColor: open ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' }}>
+              <Box key={l.id} sx={slots ? { border: 1, borderColor: open ? 'primary.main' : 'divider', borderRadius: 1.5, overflow: 'hidden' } : { ...infoSurface, overflow: 'hidden' }}>
                 <Box
                   component={slots ? ButtonBase : 'div'}
                   onClick={slots ? () => slots.setOpen(open ? null : l.id) : undefined}
@@ -276,13 +276,15 @@ function WarehouseBench({ onDone }) {
           <PostedTruck v={v} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
           {tab === 'approve' ? (
             <>
-              <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
-              <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+              <DecisionSection>
+                <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+                <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+              </DecisionSection>
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
             </>
           ) : (
             <>
-              <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+              <Box sx={{ ...infoSurface, px: 2, py: 1 }}>
                 {[
                   ['Labour association', v.receipt?.association ?? '–'],
                   ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
@@ -436,13 +438,15 @@ function InlandTruck({ item, tab, onDone }) {
       </Box>
       {tab === 'approve' ? (
         <>
-          <ChoiceBlocks label="Labour association" required value={association} onChange={setAssociation} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
-          <EquipmentField machines={machines} value={equipment} onChange={setEquipment} />
+          <DecisionSection>
+            <ChoiceBlocks label="Labour association" required value={association} onChange={setAssociation} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+            <EquipmentField machines={machines} value={equipment} onChange={setEquipment} />
+          </DecisionSection>
           <ActionFoot label={tr('Approve')} onClick={approve} disabled={!association} extraBlocker={association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
         </>
       ) : (
         <>
-          <Box sx={{ px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+          <Box sx={{ ...infoSurface, px: 2, py: 1 }}>
             {[
               ['Labour association', first.sl.wh?.association ?? '–'],
               ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],

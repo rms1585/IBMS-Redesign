@@ -10,7 +10,7 @@ import { agencyName, importerName, usePort, useStoredState } from '../demo/PortS
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
 import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, Bench, ChoiceBlocks, Confirmation, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, infoSurface, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
 
@@ -166,7 +166,7 @@ function HoldDialog({ plate, open, preselect, onClose, onPlace }) {
 
 function Tile({ label, value }) {
   return (
-    <Box sx={{ px: 1.5, py: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+    <Box sx={{ ...infoSurface, px: 1.5, py: 1.25 }}>
       <Typography variant="caption" color="text.secondary" component="div">{tr(label)}</Typography>
       <Typography variant="subtitle1">{value}</Typography>
     </Box>
@@ -330,7 +330,7 @@ function PostingBench({ tab, view, onDone }) {
                   <Tile label="In holding for" value={formatDuration(held?.since ?? v.weigh?.at ?? v.gateIn?.at)} />
                   <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
                 </Box>
-                <Box sx={{ px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+                <Box sx={{ ...infoSurface, px: 2, py: 1.5 }}>
                   <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Why it is held')}</Typography>
                   {[
                     ['Reason', manifestWait ? tr(MANIFEST_WAIT) : held?.reason],
@@ -357,7 +357,7 @@ function PostingBench({ tab, view, onDone }) {
             {p.holdsOnVisit(v).map((h) => <HoldRow key={h.id} hold={h} />)}
 
             {lines.length > 0 && (
-              <>
+              <DecisionSection>
                 <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5}>
                   <Typography variant="subtitle1">{tr('Where each line is unloaded')}</Typography>
                   {shedLines.length > 1 && (
@@ -374,11 +374,13 @@ function PostingBench({ tab, view, onDone }) {
                     {fitFor(one || oneDefault, null)}
                   </Box>
                 )}
-                <Stack spacing={1.5}>
+                {/* Lines sit straight in the decision section (no card each), split by a dashed rule; a line with a
+                    problem gets a red outline. The places are the only boxes here, so they read as the choices. */}
+                <Stack divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />}>
                   {lines.map((l) => {
                     const pr = lineProblem(l);
                     return (
-                      <Box key={l.id} sx={{ p: 1.5, border: 1, borderColor: pr || spaceProblem(l) ? 'error.main' : 'divider', borderRadius: 1.5 }}>
+                      <Box key={l.id} sx={{ p: 1.5, mx: -1.5, border: 1, borderColor: pr || spaceProblem(l) ? 'error.main' : 'transparent', borderRadius: 1.5 }}>
                         <Stack direction="row" spacing={2} alignItems="flex-start">
                           <Box sx={{ flex: 1, minWidth: 0 }}>
                             <Typography variant="body2" sx={{ fontWeight: 600 }}>{l.goods}</Typography>
@@ -396,7 +398,7 @@ function PostingBench({ tab, view, onDone }) {
                     );
                   })}
                 </Stack>
-              </>
+              </DecisionSection>
             )}
 
             <ActionFoot
@@ -469,7 +471,7 @@ function ProposedBench({ view, onDone }) {
           {rejected
             ? <Alert severity="error">{v.posting.shed} {tr('rejected the posting')}{v.posting.reason ? `: ${v.posting.reason.replace(/\.?$/, '.')}` : '.'} {tr('Post the truck again to choose another place.')}</Alert>
             : <Alert severity="info">{tr('Waiting for')} {stops.join(tr(' and '))} {tr('to accept. When accepted, the drop point goes to the C&F agency and the truck moves on to unloading.')}</Alert>}
-          <Box sx={{ px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+          <Box sx={{ ...infoSurface, px: 2, py: 1.5 }}>
             <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Where each line is unloaded')}</Typography>
             {lines.map((l, i) => (
               <Stack key={l.id} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < lines.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>

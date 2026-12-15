@@ -1058,3 +1058,15 @@ does not read as an error; and **the reference's "The journey" strip is left out
   etc.; an unavailable machine is faded, shows the reason in red and cannot be picked. Any number, or none.
 - Filters (for example Warehousing history's truck type) stay dropdowns: they narrow a list, they are not choices
   recorded on a truck.
+
+## Read vs decide (2026-12-15, branch `dashboard-tv`)
+
+- Read-only information sits on a flat light-grey surface (`infoSurface` in `src/demo/ui.jsx`: grey 100, no border,
+  no hover): the Space needed / Weighed / Packages tiles, "Where each line goes" cards, Bangladeshi truck cards on
+  the approve tab, held-truck reasons, proposed lines and the approval summaries.
+- Anything acted on stays white with a border: choice blocks, Warehousing's "To unload" line cards (they open the
+  slot map) and Transshipment's receiving-truck cards on the unload tab (they hold the timers).
+- Decisions sit in a `DecisionSection`: a divider from the facts, a green "YOUR DECISION" label, then the choices;
+  the action button follows. Posting's lines sit straight in it (no card each, dashed rule between them; a line
+  with a problem gets a red outline), so the places are the only boxes.
+- Reading order on every record: facts (grey) → your decision (white, interactive) → act (green button).
