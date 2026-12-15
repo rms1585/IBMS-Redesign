@@ -142,8 +142,8 @@ export function InfoReveal({ head, children, showLabel = 'Show info', hideLabel 
 
 // Choice blocks (product owner, 2026-12-15): every option is visible as a block and one tap picks it, in place of a
 // dropdown. Single choice uses radio buttons, several choices use checkboxes. Every block in a set is the same height,
-// row after row (2026-12-15). A block shows a title (with an optional
-// tag), a grey detail line and an optional red warning. The chosen block has a green border with an inset ring (so
+// row after row (2026-12-15). A block shows a title (with an optional tag beside it), a grey detail line, an optional
+// red warning and an optional `footTag` below everything (2026-12-15). The chosen block has a green border with an inset ring (so
 // choosing never shifts the layout) and a light green fill. Blocks wrap in a grid, one column on a phone.
 export function ChoiceBlocks({ label, ariaLabel, required = false, helper, options, value, onChange, multiple = false, minWidth = 220, sx }) {
   const t = useT();
@@ -180,6 +180,7 @@ export function ChoiceBlocks({ label, ariaLabel, required = false, helper, optio
                 </Stack>
                 {o.detail && <Typography variant="caption" color="text.secondary" component="div">{o.detail}</Typography>}
                 {o.warning && <Typography variant="caption" color="error.text" component="div">{o.warning}</Typography>}
+                {o.footTag && <Box sx={{ mt: 0.5 }}>{o.footTag}</Box>}
               </Box>
             </Box>
           );
@@ -201,7 +202,7 @@ export function EquipmentField({ machines, value, onChange, label = 'Equipment n
       value={value}
       onChange={onChange}
       minWidth={180}
-      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, tag: m.available ? undefined : <Label color="warning" sx={{ height: 20 }}>{t('Unavailable')}</Label>, disabled: !m.available }))}
+      options={machines.map((m) => ({ value: m.code, title: m.name, detail: `${t('Charged')} ${m.unit.toLowerCase()}`, footTag: m.available ? undefined : <Label color="warning" sx={{ height: 20 }}>{t('Unavailable')}</Label>, disabled: !m.available }))}
     />
   );
 }
