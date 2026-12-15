@@ -212,6 +212,18 @@ function useFillHeight(on) {
   return [ref, height];
 }
 
+// A row above a two-card bench (product owner, 2026-12-15): what sits on the left is exactly as wide as the queue card
+// below it, because it uses the same column rule; what sits on the right ends at the record card's right edge. On a
+// phone both stack, full width.
+export function BenchToolbar({ left, right }) {
+  return (
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0,1fr)', ...BENCH_SIDE, [BENCH_THREE]: { gridTemplateColumns: `${SIDE_COLUMN} minmax(0,1fr)`, alignItems: 'center' } }}>
+      <Box sx={{ minWidth: 0, display: 'flex', '& > *': { flex: 1 } }}>{left}</Box>
+      <Box sx={{ minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>{right}</Box>
+    </Box>
+  );
+}
+
 export function Bench({ context, queue, center, right, fill = false }) {
   const t = useT();
   const [gridRef, height] = useFillHeight(fill);

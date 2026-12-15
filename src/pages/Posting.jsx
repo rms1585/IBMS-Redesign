@@ -9,7 +9,7 @@ import { agencyName, importerName, usePort, useStoredState } from '../demo/PortS
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
 import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, Bench, Confirmation, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
+import { ActionFoot, Bench, BenchToolbar, Confirmation, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
 
@@ -451,13 +451,17 @@ export default function Posting() {
         <Tab value="proposed" icon={<ProposedIcon fontSize="small" />} label={t('Proposed to the sheds')} />
         <Tab value="holding" icon={<HoldingAreaIcon fontSize="small" />} label={t('Holding area')} />
       </Tabs>
-      {/* Search on the left, the Arrival filter at the far right of the page (product owner, 2026-12-15). */}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} justifyContent="space-between" sx={{ mb: 2 }}>
-        <SearchField value={q} onChange={setQ} placeholder="Plate, manifest, agency or goods" sx={{ flex: { sm: '0 1 360px' } }} />
-        <TextField select size="small" label={t('Arrival')} value={arrival} onChange={(e) => setArrival(e.target.value)} sx={{ minWidth: 160 }}>
-          {ARRIVALS.map((a) => <MenuItem key={a} value={a}>{t(a)}</MenuItem>)}
-        </TextField>
-      </Stack>
+      {/* Search as wide as the queue card below, the Arrival filter at the far right (product owner, 2026-12-15). */}
+      <Box sx={{ mb: 2 }}>
+        <BenchToolbar
+          left={<SearchField value={q} onChange={setQ} placeholder="Plate, manifest, agency or goods" sx={{ minWidth: 0 }} />}
+          right={(
+            <TextField select size="small" label={t('Arrival')} value={arrival} onChange={(e) => setArrival(e.target.value)} sx={{ minWidth: 160, width: { xs: '100%', sm: 'auto' } }}>
+              {ARRIVALS.map((a) => <MenuItem key={a} value={a}>{t(a)}</MenuItem>)}
+            </TextField>
+          )}
+        />
+      </Box>
       {tab === 'proposed' ? <ProposedBench view={view} onDone={setMsg} /> : <PostingBench key={tab} tab={tab} view={view} onDone={setMsg} />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
