@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, QueueViewCaption, QueueViewMenu, ReasonField, ResponsiveTable, SectionTitle, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -180,6 +180,7 @@ function WarehouseBench({ onDone }) {
   const k = searchKey(q);
   const match = (list) => (k ? list.filter((x) => searchKey(x.plate).includes(k)) : list);
   const lists = { approve: [match(foreign(false)), match(inland(false))], unload: [match(foreign(true)), []], load: [[], match(inland(true))] };
+  const views = Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }));
   const groups = lists[tab];
   const items = [...groups[0], ...groups[1]];
   const [selBy, setSelBy] = useState({});
@@ -244,20 +245,16 @@ function WarehouseBench({ onDone }) {
           {/* Sticky at the top of the card (product owner, 2026-12-15): the tabs, then search and scan below them; the
               trucks scroll under both. */}
           <StickyQueueHead>
-            <SegmentedTabs
-              label="Proposed to this shed"
-              value={tab}
-              onChange={setTab}
-              options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }))}
-            />
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
               <SearchField value={q} onChange={setQ} placeholder="Search plate" sx={{ minWidth: 0, flex: 1 }} />
               <Tooltip title={tr('Scan number plate')}>
                 <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
                   <ScanRoundedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
+              <QueueViewMenu title="Show" value={tab} onChange={setTab} options={views} />
             </Stack>
+            <QueueViewCaption label={TAB_LABELS[tab]} count={views.find((o) => o.value === tab).count} />
           </StickyQueueHead>
           {items.length === 0 && <Typography variant="body2" color="text.secondary">{k ? tr('No truck matches the search.') : tr(EMPTY[tab])}</Typography>}
           {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (

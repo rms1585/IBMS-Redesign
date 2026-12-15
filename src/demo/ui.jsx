@@ -1,8 +1,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, Checkbox, Collapse, IconButton, InputAdornment, Radio, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { Alert, Box, Button, Card, Checkbox, Collapse, IconButton, InputAdornment, ListItemIcon, ListSubheader, Menu, MenuItem, Radio, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
-import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, KeyboardArrowDownRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, CheckRoundedIcon, FilterListRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, KeyboardArrowDownRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
@@ -63,6 +63,50 @@ export function DecisionSection({ children, title = 'Your decision' }) {
       <Typography variant="overline" component="h3" sx={{ display: 'block', color: 'primary.dark', lineHeight: 1.5, mb: 1.5 }}>{t(title)}</Typography>
       <Stack spacing={2.5}>{children}</Stack>
     </Box>
+  );
+}
+
+// The queue's views behind a filter icon instead of tabs (product owner, 2026-12-15). The icon sits beside the other
+// 40px queue buttons; the menu lists every view with its count and a check on the current one.
+export function QueueViewMenu({ title, value, options, onChange }) {
+  const t = useT();
+  const [anchor, setAnchor] = useState(null);
+  const current = options.find((o) => o.value === value);
+  const label = `${t(title)}: ${t(current?.label ?? '')}`;
+  return (
+    <>
+      <Tooltip title={label}>
+        <IconButton
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={Boolean(anchor)}
+          onClick={(e) => setAnchor(e.currentTarget)}
+          sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}
+        >
+          <FilterListRoundedIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <ListSubheader sx={{ lineHeight: '32px' }}>{t(title)}</ListSubheader>
+        {options.map((o) => (
+          <MenuItem key={o.value} selected={o.value === value} onClick={() => { onChange(o.value); setAnchor(null); }} sx={{ minWidth: 220, gap: 2 }}>
+            <ListItemIcon>{o.value === value && <CheckRoundedIcon fontSize="small" />}</ListItemIcon>
+            <Box component="span" sx={{ flex: 1 }}>{t(o.label)}</Box>
+            <Typography component="span" variant="caption" color="text.secondary">{o.count}</Typography>
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
+// Which view the queue shows, under its search row, so the list never reads as "everything".
+export function QueueViewCaption({ label, count }) {
+  const t = useT();
+  return (
+    <Typography variant="subtitle2" component="h2" sx={{ mt: 1.5 }}>
+      {t(label)} <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>· {count}</Box>
+    </Typography>
   );
 }
 
