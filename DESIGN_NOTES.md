@@ -990,3 +990,15 @@ does not read as an error; and **the reference's "The journey" strip is left out
   goods) and an "Arrival" dropdown: First in (default, oldest arrival at the port first) or Last in. Both stay set
   while switching tabs. A truck sent back down the queue stays behind the others in either order. The holding place
   number on a held truck does not change with the filter.
+
+## Warehousing: three segmented tabs in the left card (2026-12-15, branch `dashboard-tv`)
+
+- At the top of the left card, a pill-style tab bar after the product owner's reference: "Approval needed",
+  "To unload", "To load", each with a live count badge (dark on the chosen tab, grey on the others). It replaces the
+  two-way "Approval needed / Waiting for unloading" switch.
+- Approval needed holds both kinds of truck under their Foreign / Inland tags; To unload holds approved foreign
+  trucks; To load holds approved inland trucks (so the tags are not repeated there).
+- Pills hug their content. When they are wider than the card (always at 1366, nearly at 1440), the track scrolls
+  sideways with no scrollbar, the others run under the card's edge, and the chosen pill is always scrolled fully into
+  view. Arrow keys move between tabs.
+- Built once as `SegmentedTabs` in `src/demo/ui.jsx`, for reuse.

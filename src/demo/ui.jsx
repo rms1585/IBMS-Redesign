@@ -257,6 +257,72 @@ export function Bench({ context, queue, center, right, fill = false }) {
 
 // `pill` shows the count as a small pill beside the title instead of "· n".
 // `noHeader` drops the title and count when the list sits under its own tabs.
+// Segmented tabs (product owner, 2026-12-15): a grey pill track; the chosen tab is a white pill with a soft shadow,
+// and each tab can carry a count badge. Pills hug their content; when they are wider than the track it scrolls
+// sideways (no scrollbar), and the chosen pill is always scrolled fully into view. Arrow keys move between tabs.
+export function SegmentedTabs({ value, onChange, options, label }) {
+  const t = useT();
+  const trackRef = useRef(null);
+  useEffect(() => {
+    const track = trackRef.current;
+    const pill = track?.querySelector(`[data-value="${value}"]`);
+    if (!pill) return;
+    // Scroll the track only, never the page (offsets are from the track, which is positioned): bring the pill fully inside.
+    const pad = 4;
+    const left = pill.offsetLeft - pad;
+    const right = pill.offsetLeft + pill.offsetWidth + pad - track.clientWidth;
+    if (track.scrollLeft > left) track.scrollTo({ left, behavior: 'smooth' });
+    else if (track.scrollLeft < right) track.scrollTo({ left: right, behavior: 'smooth' });
+  }, [value]);
+  const move = (e) => {
+    const i = options.findIndex((o) => o.value === value);
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = options[(i + step + options.length) % options.length];
+    onChange(next.value);
+    e.currentTarget.parentElement.querySelector(`[data-value="${next.value}"]`)?.focus();
+  };
+  return (
+    <Box ref={trackRef} role="tablist" aria-label={t(label)} sx={{ position: 'relative', display: 'flex', gap: 0.25, p: 0.5, borderRadius: 99, bgcolor: 'grey.200', overflowX: 'auto', overscrollBehaviorX: 'contain', scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' } }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Box
+            key={o.value}
+            component="button"
+            type="button"
+            role="tab"
+            data-value={o.value}
+            aria-selected={on}
+            tabIndex={on ? 0 : -1}
+            onClick={() => onChange(o.value)}
+            onKeyDown={move}
+            sx={{
+              flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 0.75,
+              px: 1.5, py: 0.75, border: 0, borderRadius: 99, cursor: 'pointer', font: 'inherit', typography: 'body2',
+              fontWeight: on ? 600 : 500, whiteSpace: 'nowrap',
+              color: on ? 'text.primary' : 'text.secondary',
+              bgcolor: on ? 'background.paper' : 'transparent',
+              boxShadow: on ? (th) => th.customShadows.card : 'none',
+              transition: 'background-color .15s, color .15s',
+              '&:hover': { color: 'text.primary' },
+              '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 1 },
+            }}
+          >
+            {t(o.label)}
+            {o.count != null && (
+              <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', typography: 'caption', fontWeight: 700, lineHeight: 1, color: 'common.white', bgcolor: on ? 'grey.900' : 'grey.500' }}>
+                {o.count}
+              </Box>
+            )}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
 export function QueueList({ title, items, selected, onSelect, render, empty, pill = false, noHeader = false }) {
   const t = useT();
   return (

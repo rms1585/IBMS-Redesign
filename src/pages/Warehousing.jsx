@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, Chip, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -11,7 +11,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ClockAdornment, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, StatusPill } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ClockAdornment, Confirmation, Fact, Facts, HoldRow, Id, Plate, QueueList, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
@@ -141,6 +141,9 @@ function PostedTruck({ v, slots }) {
   );
 }
 
+const TAB_LABELS = { approve: 'Approval needed', unload: 'To unload', load: 'To load' };
+const EMPTY = { approve: 'No truck waiting for approval.', unload: 'No truck waiting to unload.', load: 'No truck waiting to load.' };
+
 function WarehouseBench({ onDone, scanCount }) {
   const p = usePort();
   const [machines] = useStoredState('equipmentCategories', initialEquipment);
@@ -158,8 +161,11 @@ function WarehouseBench({ onDone, scanCount }) {
     for (const part of parts) byPlate.set(part.sl.plate, [...(byPlate.get(part.sl.plate) ?? []), part]);
     return [...byPlate].map(([plate, ps]) => ({ id: `inland:${plate}`, kind: 'inland', plate, parts: ps }));
   };
+  // Three tabs at the top of the left card (product owner, 2026-12-15): Approval needed holds both kinds of truck;
+  // To unload the approved foreign trucks; To load the approved inland trucks.
   const [tab, setTab] = useState('approve');
-  const groups = tab === 'approve' ? [foreign(false), inland(false)] : [foreign(true), inland(true)];
+  const lists = { approve: [foreign(false), inland(false)], unload: [foreign(true), []], load: [[], inland(true)] };
+  const groups = lists[tab];
   const items = [...groups[0], ...groups[1]];
   const [selBy, setSelBy] = useState({});
   const item = items.find((x) => x.id === selBy[tab]) ?? items[0];
@@ -167,13 +173,13 @@ function WarehouseBench({ onDone, scanCount }) {
   // opens it on whichever tab it waits in. Keyed on the scan count, so each press reads once.
   useEffect(() => {
     if (!scanCount) return;
-    const pending = [...[...foreign(false), ...inland(false)].map((x) => ['approve', x]), ...[...foreign(true), ...inland(true)].map((x) => ['unload', x])];
+    const pending = Object.entries(lists).flatMap(([onTab, [a, b]]) => [...a, ...b].map((x) => [onTab, x]));
     const others = pending.filter(([, x]) => x.id !== item?.id);
     if (!others.length) { onDone(pending.length ? `Plate read: ${pending[0][1].plate}. It is already open` : 'Plate read. No truck proposed to this shed has that plate'); return; }
     const [onTab, hit] = others[Math.floor(Math.random() * others.length)];
     setTab(onTab);
     setSelBy((m) => ({ ...m, [onTab]: hit.id }));
-    onDone(`Plate read: ${hit.plate}. Opened in ${onTab === 'approve' ? 'Approval needed' : 'Waiting for unloading'}`);
+    onDone(`Plate read: ${hit.plate}. Opened in ${TAB_LABELS[onTab]}`);
   }, [scanCount]);
   const v = item?.kind === 'foreign' ? item.v : null;
   const inl = item?.kind === 'inland' ? item : null;
@@ -219,18 +225,21 @@ function WarehouseBench({ onDone, scanCount }) {
     <Bench fill
       queue={(
         <Stack spacing={1.5}>
-          <Typography variant="subtitle2">{tr('Proposed to this shed')}</Typography>
-          <ToggleButtonGroup exclusive fullWidth size="small" value={tab} onChange={(_, t) => t && setTab(t)} aria-label={tr('Proposed to this shed')}>
-            <ToggleButton value="approve" sx={{ px: 0.5 }}>{tr('Approval needed')}</ToggleButton>
-            <ToggleButton value="unload" sx={{ px: 0.5 }}>{tr('Waiting for unloading')}</ToggleButton>
-          </ToggleButtonGroup>
-          {items.length === 0 && <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting to unload or load.')}</Typography>}
+          <SegmentedTabs
+            label="Proposed to this shed"
+            value={tab}
+            onChange={setTab}
+            options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }))}
+          />
+          {items.length === 0 && <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
           {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (
             <Box key={title}>
-              {/* Only the tag; no explanatory text beside it (product owner, 2026-12-01). */}
-              <Box sx={{ mb: 0.75, mt: 0.5 }}>
-                <Label color={title === 'Foreign trucks' ? 'success' : 'warning'}>{tr(title)}</Label>
-              </Box>
+              {/* Only the tag; no explanatory text beside it (product owner, 2026-12-01). Shown where both kinds share a tab. */}
+              {tab === 'approve' && (
+                <Box sx={{ mb: 0.75, mt: 0.5 }}>
+                  <Label color={title === 'Foreign trucks' ? 'success' : 'warning'}>{tr(title)}</Label>
+                </Box>
+              )}
               <QueueList
                 title={title}
                 noHeader
@@ -287,7 +296,7 @@ function WarehouseBench({ onDone, scanCount }) {
             </>
           )}
         </Stack>
-      ) : inl ? <InlandTruck key={inl.id} item={inl} tab={tab} onDone={onDone} /> : <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting to unload or load.')}</Typography>}
+      ) : inl ? <InlandTruck key={inl.id} item={inl} tab={tab} onDone={onDone} /> : <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
     />
   );
 }
@@ -395,13 +404,13 @@ function InlandTruck({ item, tab, onDone }) {
                   </Stack>
                 </Box>
                 <Box
-                  component={tab === 'unload' ? ButtonBase : 'div'}
-                  onClick={tab === 'unload' ? () => setOpen(isOpen ? null : x.key) : undefined}
-                  aria-expanded={tab === 'unload' ? isOpen : undefined}
+                  component={tab === 'load' ? ButtonBase : 'div'}
+                  onClick={tab === 'load' ? () => setOpen(isOpen ? null : x.key) : undefined}
+                  aria-expanded={tab === 'load' ? isOpen : undefined}
                   sx={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 2, px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }}
                 >
                   <Typography variant="body2" color="text.secondary">{tr('Loads from')}</Typography>
-                  {tab === 'unload' ? (
+                  {tab === 'load' ? (
                     <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flexShrink: 0, px: 1, py: 0.5, borderRadius: 1, border: 1, borderColor: slot ? 'primary.main' : 'divider', bgcolor: slot ? 'primary.lighter' : 'transparent', color: slot ? 'primary.dark' : 'text.primary', typography: 'body2' }}>
                       {slot && <CheckCircleRoundedIcon sx={{ fontSize: 16 }} />}
                       <span>{x.place} · {slot ? `${tr('Block')} ${slot.split('-')[0]} · ${slot.split('-')[1]}` : tr('choose a slot')}</span>
