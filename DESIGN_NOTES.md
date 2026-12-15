@@ -915,3 +915,5 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - What went with them: the Dashboard's period line ("today 00:00 to …, compared with …, Updated …, Demonstration
   figures"), the gate and lane on Border gate, the agency on C&F portal, the importer on Trader portal, and the
   tariff version on Billing. Dialog and drawer subtitles and card subheadings are unchanged.
+- The page header is always at least 40px tall (a medium button), so a page's tabs and content stay in the same place
+  whether or not the header has a button (e.g. Warehousing's "Scan number plate" on one tab only).

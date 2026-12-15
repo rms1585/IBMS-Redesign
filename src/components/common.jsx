@@ -16,7 +16,9 @@ export function PageHeader({ title, links = [], action, sx }) {
   title = tr(title);
   links = links.map((l) => ({ ...l, name: tr(l.name) }));
   return (
-    <Stack direction="row" alignItems="flex-start" justifyContent="space-between" flexWrap="wrap" gap={2} sx={{ mb: 4, ...sx }}>
+    // At least as tall as a medium button (40px), so tabs and content sit in the same place whether or not the
+    // page has a header action (switching Warehousing tabs must not move the page up).
+    <Stack direction="row" alignItems="flex-start" justifyContent="space-between" flexWrap="wrap" gap={2} sx={{ mb: 4, minHeight: 40, ...sx }}>
       <Box sx={{ minWidth: 0, flex: '1 1 320px' }}>
         {/* The page title is the page's one h1, styled as h4 (audit m4) at 24px on every page (product owner, 2026-11-30). */}
         <Typography variant="h4" component="h1" gutterBottom={links.length > 0} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
