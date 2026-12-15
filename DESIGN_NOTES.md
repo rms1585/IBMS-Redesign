@@ -1117,3 +1117,8 @@ tables with one row do not sort.
 
 Not sortable on purpose: the passenger fee receipt (ends in a grand total) and the storage-rule CSV column guide
 (a fixed reading order). On a phone, tables turn into cards with no header, so they keep the screen's order.
+
+## Manifest tracking: no late-manifest banner (2026-12-15)
+
+The yellow banner above the manifest list ("… was admitted with manifest … not yet available (EXC-04)") is removed
+(product owner). A truck waiting for its manifest is still shown where the work happens: Posting's holding area.
