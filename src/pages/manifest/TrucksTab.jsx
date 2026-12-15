@@ -52,7 +52,7 @@ function TruckBody({ truck }) {
 function TruckLabels({ truck }) {
   return (
     <>
-      <Label color={truck.kind === 'foreign' ? 'error' : 'success'}>{tr(truck.type)}</Label>
+      <Label color={truck.kind === 'foreign' ? 'warning' : 'success'}>{tr(truck.type)}</Label>
       <Label color={truck.status.word === 'Left' ? 'default' : 'info'}>{tr(truck.status.word)}{truck.status.at ? ` ${formatDate(truck.status.at)}` : ''}</Label>
     </>
   );

@@ -18,7 +18,7 @@ export function TruckChip({ plate, kg, foreign, onClick }) {
       sx={{
         // Plates are never cut (Annex 24.6), so the weight goes under the plate rather than beside it.
         display: 'flex', flexDirection: 'column', alignItems: 'flex-start', width: 'fit-content', maxWidth: '100%', px: 1.25, py: 0.75, borderRadius: 1, border: 1.5,
-        borderColor: foreign ? 'error.main' : 'success.main', typography: 'body2', textAlign: 'left',
+        borderColor: foreign ? 'warning.main' : 'success.main', typography: 'body2', textAlign: 'left',
         '&:hover': { bgcolor: 'action.hover' }, '&:focus-visible': { outline: 2, outlineStyle: 'solid', outlineColor: 'primary.main', outlineOffset: 2 },
       }}
       aria-label={`${tr('Open truck')} ${plate}`}
@@ -89,7 +89,7 @@ export default function CargoFlow({ view, onTruck }) {
         {tr('Each line from the truck it came on, to the shed or another truck, to the truck it left on. The Bill of Entry that claimed the line links it to the clearance side.')}
       </Typography>
       <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-        <Typography variant="caption" color="text.secondary"><Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, border: 1.5, borderColor: 'error.main', borderRadius: 0.5, mr: 0.75, verticalAlign: 'middle' }} />{tr('Foreign truck (crossed the border)')}</Typography>
+        <Typography variant="caption" color="text.secondary"><Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, border: 1.5, borderColor: 'warning.main', borderRadius: 0.5, mr: 0.75, verticalAlign: 'middle' }} />{tr('Foreign truck (crossed the border)')}</Typography>
         <Typography variant="caption" color="text.secondary"><Box component="span" sx={{ display: 'inline-block', width: 12, height: 12, border: 1.5, borderColor: 'success.main', borderRadius: 0.5, mr: 0.75, verticalAlign: 'middle' }} />{tr('Bangladeshi truck')}</Typography>
         <Typography variant="caption" color="text.secondary"><ChevronRightRoundedIcon sx={{ fontSize: 14, verticalAlign: 'middle' }} />{tr('Select a truck to open it')}</Typography>
       </Stack>

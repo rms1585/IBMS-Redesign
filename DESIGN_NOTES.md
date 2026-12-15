@@ -942,7 +942,7 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
 - Everything is worked out from the port record in `src/pages/manifest/model.js`; the tabs only lay it out. A
   manifest part-way through shows what has happened so far and says what has not ("No Bill of Entry yet").
 - Selecting any truck (Cargo flow, Trucks, Bills of Entry) opens it in the standard side panel (`FormDrawer`).
-  Foreign trucks have a red outline, Bangladeshi trucks green. Plates and identifiers are never cut.
+  Foreign trucks are orange (`warning`), Bangladeshi trucks green (2026-12-15: orange, not red, so a foreign truck does not read as an error). Plates and identifiers are never cut.
 - CSV is built in the browser (cargo flow and charges). Download PDF uses the browser's print dialog ("Save as
   PDF"): the print layout hides the navigation and prints every tab one after another. No library was added.
 - **Demo data:** manifest 2026/601/08460 has gone all the way through (closed, every bill paid): three lines on two
