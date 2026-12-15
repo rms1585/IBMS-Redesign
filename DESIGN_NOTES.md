@@ -1001,4 +1001,5 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - Pills hug their content. When they are wider than the card (always at 1366, nearly at 1440), the track scrolls
   sideways with no scrollbar and the chosen pill slides to the middle, so the pills on either side stay partly in view
   and easy to click; the first and last pills stop at the track's edge. Arrow keys move between tabs.
+- The tab bar is sticky at the top of the left card: the trucks scroll under it, it never scrolls away.
 - Built once as `SegmentedTabs` in `src/demo/ui.jsx`, for reuse.

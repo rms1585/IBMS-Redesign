@@ -224,13 +224,18 @@ function WarehouseBench({ onDone, scanCount }) {
   return (
     <Bench fill
       queue={(
-        <Stack spacing={1.5}>
-          <SegmentedTabs
-            label="Proposed to this shed"
-            value={tab}
-            onChange={setTab}
-            options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }))}
-          />
+        <Stack spacing={1.5} useFlexGap>
+          {/* Sticky at the top of the card (product owner, 2026-12-15): the trucks scroll under it. It covers the card's
+              padding edge to edge, so nothing shows above or beside it while scrolling. The browser measures sticky
+              from inside the card's padding, so `top` takes that padding back. */}
+          <Box sx={{ position: 'sticky', top: (th) => th.spacing(-2), zIndex: 2, bgcolor: 'background.paper', mt: -2, mx: -2, px: 2, pt: 2, pb: 0.5 }}>
+            <SegmentedTabs
+              label="Proposed to this shed"
+              value={tab}
+              onChange={setTab}
+              options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }))}
+            />
+          </Box>
           {items.length === 0 && <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
           {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (
             <Box key={title}>
