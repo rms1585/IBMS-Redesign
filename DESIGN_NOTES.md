@@ -1145,5 +1145,5 @@ only Take payment. Demo data lives in the port record (`unpricedLines`, `payment
 The Approval needed / To unload / To load chips are gone from the left card. A filter icon sits beside the scan
 icon (same 40px bordered button) and opens a "Show" menu listing the three views with their counts and a check on the
 current one. A line under the search row names the view and its count ("Approval needed · 11"), so the list never
-reads as everything. Built as `QueueViewMenu` and `QueueViewCaption` in `src/demo/ui.jsx`; Transshipment still
-uses chips.
+reads as everything. Built as `QueueViewMenu` and `QueueViewCaption` in `src/demo/ui.jsx`. Transshipment does the same for its two
+views (Approval needed, Waiting for unloading).

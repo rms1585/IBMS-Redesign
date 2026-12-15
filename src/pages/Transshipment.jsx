@@ -6,7 +6,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
 import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
-import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, InfoReveal, infoSurface, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, InfoReveal, infoSurface, Plate, QueueList, QueueViewCaption, QueueViewMenu, ResponsiveTable, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
 import { Tile } from './Warehousing';
 import TransferRequests from './TransferRequests';
@@ -217,6 +217,7 @@ function TransshipBench({ onDone }) {
   const matches = (x) => !k || searchKey(`${x.plate} ${x.manifest} ${x.agency} ${x.lines.map((l) => l.goods).join(' ')} ${x.bd.map((b) => b.plate).join(' ')}`).includes(k);
   // Both tabs are counted so the pills show how many match the search on each (same as Warehousing, 2026-12-15).
   const lists = Object.fromEntries(Object.keys(TAB_LABELS).map((key) => [key, pending.filter((x) => onTab(x) === key && matches(x))]));
+  const views = Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].length }));
   const list = lists[tab];
   const t = list.find((x) => x.id === selBy[tab]) ?? list[0];
   const f = t ? forms[t.id] ?? { association: '', equipment: [] } : null;
@@ -256,23 +257,19 @@ function TransshipBench({ onDone }) {
     <Bench fill
       queue={(
         <Stack spacing={1.5} useFlexGap>
-          {/* Same head as Warehousing (product owner, 2026-12-15): pill tabs, then search and scan below them, sticky
+          {/* Same head as Warehousing (product owner, 2026-12-15): search, scan and a filter for the view (2026-12-15), sticky
               at the top of the card while the trucks scroll under it. */}
           <StickyQueueHead>
-            <SegmentedTabs
-              label="Sent for transshipment"
-              value={tab}
-              onChange={setTab}
-              options={Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].length }))}
-            />
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1.5 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
               <SearchField value={q} onChange={setQ} placeholder="Search trucks" sx={{ minWidth: 0, flex: 1 }} />
               <Tooltip title={tr('Scan number plate')}>
                 <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
                   <ScanRoundedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>
+              <QueueViewMenu title="Show" value={tab} onChange={setTab} options={views} />
             </Stack>
+            <QueueViewCaption label={TAB_LABELS[tab]} count={lists[tab].length} />
           </StickyQueueHead>
           <QueueList
             title="Sent for transshipment"
