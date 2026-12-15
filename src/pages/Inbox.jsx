@@ -196,9 +196,10 @@ function CountChip({ label, count, selected, onClick }) {
       onClick={onClick}
       aria-pressed={selected}
       color="inherit"
+      size="small"
       variant={selected ? 'contained' : 'outlined'}
-      endIcon={<Label color={selected ? 'default' : 'success'} sx={selected ? { color: 'inherit' } : undefined}>{count}</Label>}
-      sx={{ borderRadius: 99, borderColor: 'divider', ...(selected && { bgcolor: 'text.primary', color: 'background.paper', '&:hover': { bgcolor: 'text.primary' } }) }}
+      endIcon={<Label color={selected ? 'default' : 'success'} sx={{ height: 20, minWidth: 20, px: 0.5, ...(selected && { color: 'inherit' }) }}>{count}</Label>}
+      sx={{ borderRadius: 99, borderColor: 'divider', px: 1.5, '& .MuiButton-endIcon': { ml: 0.75 }, ...(selected && { bgcolor: 'text.primary', color: 'background.paper', '&:hover': { bgcolor: 'text.primary' } }) }}
     >
       {label}
     </Button>

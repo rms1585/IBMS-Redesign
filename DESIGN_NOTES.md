@@ -917,3 +917,8 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   tariff version on Billing. Dialog and drawer subtitles and card subheadings are unchanged.
 - The page header is always at least 40px tall (a medium button), so a page's tabs and content stay in the same place
   whether or not the header has a button (e.g. Warehousing's "Scan number plate" on one tab only).
+
+## Inbox: smaller filter chips (2026-12-15, branch `dashboard-tv`)
+
+- The Inbox chips (All, Needs my approval, …) use the small button size (36px, 14px text) with a 20px count badge.
+  On phones the theme's 48px touch height for buttons still applies.
