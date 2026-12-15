@@ -1105,7 +1105,7 @@ holding tab's "Why it is held" is the reason for the decision.
 ## Sortable table headers (2026-12-15)
 
 Every table column with a header sorts. Click once for ascending, twice for descending, a third time to go back to
-the order the screen chose. Icons: a grey up-and-down arrow when the column is not sorted; A→Z / Z→A for words;
+the order the screen chose. Icons: a grey (grey 500, grey 700 on hover) up-and-down arrow when the column is not sorted; A→Z / Z→A for words;
 1→9 / 9→1 for numbers, amounts, dates and durations. The active icon and header are green and dark. The header is a
 button with a focus ring, and `aria-sort` tells screen readers the order.
 

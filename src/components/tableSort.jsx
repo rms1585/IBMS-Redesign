@@ -110,8 +110,8 @@ export function SortHeadCell({ sort, align, sx, children }) {
           color: dir ? 'text.primary' : 'inherit',
           borderRadius: 0.5,
           flexDirection: align === 'right' ? 'row-reverse' : 'row',
-          '& .sort-icon': { color: dir ? 'primary.main' : 'grey.400', transition: 'color 150ms' },
-          '&:hover .sort-icon': { color: dir ? 'primary.dark' : 'grey.600' },
+          '& .sort-icon': { color: dir ? 'primary.main' : 'grey.500', transition: 'color 150ms' },
+          '&:hover .sort-icon': { color: dir ? 'primary.dark' : 'grey.700' },
           '&:focus-visible': { outline: 2, outlineColor: 'primary.main', outlineOffset: 2 },
         }}
       >
