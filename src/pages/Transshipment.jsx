@@ -6,7 +6,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
 import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
-import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, infoSurface, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
+import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, InfoReveal, infoSurface, Plate, QueueList, ResponsiveTable, SegmentedTabs, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
 import { Tile } from './Warehousing';
 import TransferRequests from './TransferRequests';
@@ -78,16 +78,21 @@ const HISTORY_DEMO = [
 
 const totalKg = (t) => t.lines.reduce((n, l) => n + l.kg, 0);
 
-// The foreign truck as Posting sent it: the facts, and where each line goes.
+// The foreign truck as Posting sent it: the plate on top, then the facts and where each line goes.
 // Space needed, with the unit written in full (product owner, 2026-12-03).
+
+function TruckHead({ t }) {
+  return (
+    <Box>
+      <Plate size="hero">{t.plate}</Plate>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.vehicleClass} · {tr('manifest')} {t.manifest} · {t.agency}</Typography>
+    </Box>
+  );
+}
 
 function ForeignTruck({ t }) {
   return (
     <>
-      <Box>
-        <Plate size="hero">{t.plate}</Plate>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{t.vehicleClass} · {tr('manifest')} {t.manifest} · {t.agency}</Typography>
-      </Box>
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', '@container (max-width: 420px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         <Tile label="Space needed" value={tons(billableTonnes(t.weighedKg))} />
         <Tile label="Weighed" value={formatKg(t.weighedKg)} />
@@ -287,8 +292,18 @@ function TransshipBench({ onDone }) {
       )}
       center={t ? (
         <Stack spacing={2.5}>
-          <ForeignTruck t={t} />
-          <ReceivingTrucks t={t} timers={tab === 'unload' ? timers : null} setTimers={setTimers} />
+          <TruckHead t={t} />
+          {tab === 'approve' ? (
+            <InfoReveal key={t.id}>
+              <ForeignTruck t={t} />
+              <ReceivingTrucks t={t} timers={null} setTimers={setTimers} />
+            </InfoReveal>
+          ) : (
+            <>
+              <ForeignTruck t={t} />
+              <ReceivingTrucks t={t} timers={timers} setTimers={setTimers} />
+            </>
+          )}
           {tab === 'approve' ? (
             <>
               <DecisionSection>

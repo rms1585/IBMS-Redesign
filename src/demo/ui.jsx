@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, Checkbox, IconButton, InputAdornment, Radio, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, Box, Button, Card, Checkbox, Collapse, IconButton, InputAdornment, Radio, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import Label from '../components/Label';
-import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { AccessTimeRoundedIcon, CancelRoundedIcon, CheckCircleRoundedIcon, ChevronRightRoundedIcon, InfoOutlinedIcon, KeyboardArrowDownRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import { muiColorOf } from './status';
 import { formatDateTime } from './format';
 import { useT } from '../i18n/LanguageContext';
@@ -61,6 +61,32 @@ export function DecisionSection({ children, title = 'Your decision' }) {
     <Box component="section" aria-label={t(title)} sx={{ borderTop: 1, borderColor: 'divider', pt: 2.5 }}>
       <Typography variant="overline" component="h3" sx={{ display: 'block', color: 'primary.dark', lineHeight: 1.5, mb: 1.5 }}>{t(title)}</Typography>
       <Stack spacing={2.5}>{children}</Stack>
+    </Box>
+  );
+}
+
+// Static facts folded away behind a "Show info" link (product owner, 2026-12-15), so the decision is the first thing
+// on screen. Closed by default; give it a key per record so it closes again when another truck is opened.
+export function InfoReveal({ children, showLabel = 'Show info', hideLabel = 'Hide info' }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <Box>
+      <Button
+        variant="text"
+        size="small"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        endIcon={<KeyboardArrowDownRoundedIcon sx={{ transition: 'transform 200ms', transform: open ? 'rotate(180deg)' : 'none' }} />}
+        sx={{ ml: -1, px: 1, fontWeight: 600 }}
+      >
+        {t(open ? hideLabel : showLabel)}
+      </Button>
+      <Collapse in={open} id={id} unmountOnExit>
+        <Stack spacing={2.5} sx={{ pt: 1.5 }}>{children}</Stack>
+      </Collapse>
     </Box>
   );
 }

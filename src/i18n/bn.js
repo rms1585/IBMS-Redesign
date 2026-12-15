@@ -1358,6 +1358,8 @@ const bn = {
   'Search plate': 'প্লেট খুঁজুন',
   'Suggested': 'প্রস্তাবিত',
   'Your decision': 'আপনার সিদ্ধান্ত',
+  'Show info': 'তথ্য দেখুন',
+  'Hide info': 'তথ্য লুকান',
   'Takes': 'নেয় শুধু',
   'only': '',
 

@@ -1076,3 +1076,12 @@ does not read as an error; and **the reference's "The journey" strip is left out
 - Placeholder text in every text field is grey 400 (#C4CDD5; grey 600 in dark mode), set once in the theme
   (`MuiOutlinedInput`). Helper text under a field stays text.secondary (grey 600), so the two no longer look alike.
   Chosen values (for example "Every source") are real values, not placeholders, and stay dark.
+
+## Transshipment approval: facts behind "Show info" (2026-12-15)
+
+On the Approval needed tab the plate and its one-line summary stay on top, and the rest of the truck's facts (space
+needed, weight, packages, where each line goes, the Bangladeshi trucks) fold away behind a "Show info" link. The
+decision comes first; the facts are one tap away. The section starts closed and closes again when another truck is
+opened. The link reads "Hide info" when open, with a chevron that turns, and tells screen readers whether it is open.
+On Waiting for unloading nothing is folded, because the loading timers on the Bangladeshi trucks are the work.
+Built as `InfoReveal` in `src/demo/ui.jsx` so other modules can use it.
