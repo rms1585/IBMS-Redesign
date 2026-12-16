@@ -1168,8 +1168,10 @@ reachable in the app today: both were removed by product-owner decision (2026-11
 The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
 email, password, Remember me, Login, and a language menu at the top right.
 
-- **Background:** `src/assets/login-port.svg`, a bird's eye drawing of an invented land port (sheds, truck yards,
-  containers, gates) in the same pale green to pale red as the current login. Dark mode dims it.
+- **Background:** `src/assets/login-port.webp`, a real drone photo of a container port in Singapore (not Benapole), by
+  CHUTTERSNAP, free under the Unsplash License (unsplash.com/photos/9cCeS9Sg6nU). Every company name and logo on the
+  containers is painted out (product owner); keep it that way if the photo changes. A pale green wash sits over it, a
+  dark one in dark mode. It replaced a drawn port the same day.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.

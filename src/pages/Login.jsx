@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, FormControlLabel, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import logo from '../assets/blpa-logo.png';
-import portView from '../assets/login-port.svg';
+import portView from '../assets/login-port.webp';
 import { KeyboardArrowDownRoundedIcon, VisibilityOffRoundedIcon, VisibilityRoundedIcon } from '../components/icons';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useSession } from '../SessionContext';
@@ -64,10 +64,12 @@ export default function Login() {
       sx={{
         position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, py: 10,
         bgcolor: 'background.default',
-        // The drawing is pale; dark mode dims it so the page does not glare around a dark card.
-        backgroundImage: (th) => {
-          const dim = alpha(th.palette.grey[900], 0.78);
-          return th.palette.mode === 'dark' ? `linear-gradient(${dim}, ${dim}), url("${portView}")` : `url("${portView}")`;
+        // A pale green wash (dark in dark mode) calms the photo, so the card and the language button stand out.
+        backgroundImage: ({ palette }) => {
+          const dark = palette.mode === 'dark';
+          const top = dark ? alpha(palette.grey[900], 0.8) : alpha(palette.primary.lighter, 0.72);
+          const bottom = dark ? alpha(palette.grey[900], 0.7) : alpha(palette.common.white, 0.45);
+          return `linear-gradient(${top}, ${bottom}), url("${portView}")`;
         },
         backgroundSize: 'cover',
         backgroundPosition: 'center',
