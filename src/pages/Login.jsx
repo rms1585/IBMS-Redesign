@@ -70,8 +70,7 @@ export default function Login() {
           return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
         },
         backgroundSize: 'cover',
-        // Held to the left, so the port's name shows on both sides of the card, and above it on a phone.
-        backgroundPosition: 'left center',
+        backgroundPosition: 'center',
       }}
     >
       <LanguageMenu />
