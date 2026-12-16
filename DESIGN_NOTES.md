@@ -1172,6 +1172,8 @@ email, password, Remember me, Login, and a language menu at the top right.
   CHUTTERSNAP, free under the Unsplash License (unsplash.com/photos/9cCeS9Sg6nU). Every company name and logo on the
   containers is painted out (product owner); keep it that way if the photo changes. A pale green wash sits over it, a
   dark one in dark mode. It replaced a drawn port the same day.
+  The file itself is slightly blurred and 40% more saturated, and the wash is thin, so the colours stay strong behind
+  a calm card (product owner).
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.

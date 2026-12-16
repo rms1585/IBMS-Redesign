@@ -67,8 +67,8 @@ export default function Login() {
         // A pale green wash (dark in dark mode) calms the photo, so the card and the language button stand out.
         backgroundImage: ({ palette }) => {
           const dark = palette.mode === 'dark';
-          const top = dark ? alpha(palette.grey[900], 0.8) : alpha(palette.primary.lighter, 0.72);
-          const bottom = dark ? alpha(palette.grey[900], 0.7) : alpha(palette.common.white, 0.45);
+          const top = dark ? alpha(palette.grey[900], 0.7) : alpha(palette.primary.lighter, 0.45);
+          const bottom = dark ? alpha(palette.grey[900], 0.55) : alpha(palette.common.white, 0.15);
           return `linear-gradient(${top}, ${bottom}), url("${portView}")`;
         },
         backgroundSize: 'cover',
