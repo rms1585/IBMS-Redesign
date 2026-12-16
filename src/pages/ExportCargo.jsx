@@ -44,12 +44,10 @@ export default function ExportCargo() {
   return (
     <>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>{p.port.modules.exportStorage ? t(`Export storage is on at ${p.port.name}: export cargo can wait in a shed before it leaves.`) : t(`Export storage is off at ${p.port.name}, so export trucks stay loaded until the consignment leaves.`)}</Typography>
-      <Card sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
-          {['Export consignments', 'Re-export and returns'].map((x) => <Tab key={x} label={x} />)}
-        </Tabs>
-      </Card>
-      <Stack spacing={2} sx={{ mt: 2 }}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={t('Export cargo')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        {['Export consignments', 'Re-export and returns'].map((x) => <Tab key={x} label={t(x)} />)}
+      </Tabs>
+      <Stack spacing={2}>
         {tab === 0 && CONSIGNMENTS.map((c) => {
           const waiting = c.trucks.filter((x) => !x.pass);
           const haltDays = c.trucks.reduce((s, x) => s + (x.state === 'Exited' ? 0 : Math.ceil((Date.now() - new Date(x.arrived)) / 86400000)), 0);

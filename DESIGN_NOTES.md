@@ -1159,3 +1159,6 @@ greyed out; the repair reason is no longer shown on the block (it stays on the E
 The tabs (Holds, Weight flags, Co-approvals, Re-weigh flags, Trucks) no longer sit in their own white card. They use
 the first-level pattern of the other modules: on the page background, a full-width line below, 24px to the content.
 The BGB and Immigration views share the same bar.
+
+`Labour.jsx` and `ExportCargo.jsx` got the same tab bar, so no page file has boxed tabs left. Neither page is
+reachable in the app today: both were removed by product-owner decision (2026-11-30 and 2026-12-01).

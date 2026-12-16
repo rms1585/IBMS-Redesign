@@ -38,12 +38,10 @@ export default function Labour() {
   return (
     <>
       <PageHeader title={t('Labour and roster')} />
-      <Card sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
-          {['Tagged jobs', 'Attendance', 'Workers', 'Contractor bill'].map((x) => <Tab key={x} label={x} />)}
-        </Tabs>
-      </Card>
-      <Card sx={{ p: 3, mt: 2 }}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={t('Labour and roster')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        {['Tagged jobs', 'Attendance', 'Workers', 'Contractor bill'].map((x) => <Tab key={x} label={t(x)} />)}
+      </Tabs>
+      <Card sx={{ p: 3 }}>
         {tab === 0 && (
           <ResponsiveTable
             rowKey={(r) => r.v.id}
