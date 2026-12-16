@@ -70,7 +70,8 @@ export default function Login() {
           return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
         },
         backgroundSize: 'cover',
-        backgroundPosition: 'center',
+        // Keeps the gate and the Benapole sign in view; the lower part of the photo is empty road.
+        backgroundPosition: 'center 35%',
       }}
     >
       <LanguageMenu />
