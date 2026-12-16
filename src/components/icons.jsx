@@ -9,7 +9,7 @@ import {
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
-  ArrowUpDownIcon, ReceiptDollarIcon, Tag01Icon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
+  ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, Tag01Icon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -135,3 +135,7 @@ export const UnpricedTabIcon = createIcon(Tag01Icon, 'UnpricedTabIcon');
 export const PaymentCasesTabIcon = createIcon(FolderOpenIcon, 'PaymentCasesTabIcon');
 export const CustomsRefTabIcon = createIcon(File01Icon, 'CustomsRefTabIcon');
 export const TruckBillsTabIcon = createIcon(DeliveryTruck01Icon, 'TruckBillsTabIcon');
+
+// Show or hide a typed password.
+export const VisibilityRoundedIcon = createIcon(ViewIcon, 'VisibilityRoundedIcon');
+export const VisibilityOffRoundedIcon = createIcon(ViewOffSlashIcon, 'VisibilityOffRoundedIcon');

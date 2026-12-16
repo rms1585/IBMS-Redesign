@@ -8,6 +8,7 @@ import '@fontsource/public-sans/700.css';
 import '@fontsource/public-sans/800.css';
 import { ColorModeProvider } from './ColorModeContext';
 import { RoleProvider } from './RoleContext';
+import { SessionProvider } from './SessionContext';
 import { PortProvider } from './demo/PortStore';
 import { LanguageProvider } from './i18n/LanguageContext';
 import App from './App';
@@ -16,6 +17,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ColorModeProvider>
       <LanguageProvider>
+      <SessionProvider>
       <RoleProvider>
       <PortProvider>
         <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
@@ -23,6 +25,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </HashRouter>
       </PortProvider>
       </RoleProvider>
+      </SessionProvider>
       </LanguageProvider>
     </ColorModeProvider>
   </React.StrictMode>,

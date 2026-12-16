@@ -1162,3 +1162,16 @@ The BGB and Immigration views share the same bar.
 
 `Labour.jsx` and `ExportCargo.jsx` got the same tab bar, so no page file has boxed tabs left. Neither page is
 reachable in the app today: both were removed by product-owner decision (2026-11-30 and 2026-12-01).
+
+## Login page (2026-12-16)
+
+The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
+email, password, Remember me, Login, and a language menu at the top right.
+
+- **Background:** `src/assets/login-port.svg`, a bird's eye drawing of an invented land port (sheds, truck yards,
+  containers, gates) in the same pale green to pale red as the current login. Dark mode dims it.
+- **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
+  stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
+  until the tab closes, or until logout with Remember me.
+- A shared link shows the login first, then opens its own screen. The role stays as last chosen.
+- **Logout** is in the user menu. The TV display (`/operations/tv`) opens without login, for unattended wall screens.

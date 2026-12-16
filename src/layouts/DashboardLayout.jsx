@@ -16,8 +16,9 @@ import { inboxWaiting } from '../demo/inbox';
 import ScreenErrorBoundary from '../components/ScreenErrorBoundary';
 import { formatDateTime } from '../demo/format';
 import { useLanguage, useT } from '../i18n/LanguageContext';
+import { useSession } from '../SessionContext';
 import Logo from '../components/Logo';
-import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, SearchRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, LogoutRoundedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, SearchRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 
 const NAV_WIDTH = 280;
 const NAV_MINI = 88;
@@ -180,6 +181,7 @@ function Header({ navWidth, onOpenNav }) {
   const navigate = useNavigate();
   const { mode, toggle } = useColorMode();
   const { lang, setLang } = useLanguage();
+  const { signOut } = useSession();
   const t = useT();
   const port = usePort();
   const { state, reset } = port;
@@ -275,6 +277,11 @@ function Header({ navWidth, onOpenNav }) {
         <MenuItem onClick={() => { toggle(); setUserAnchor(null); }}>
           <ListItemIcon>{mode === 'light' ? <DarkModeOutlinedIcon fontSize="small" /> : <LightModeOutlinedIcon fontSize="small" />}</ListItemIcon>
           {mode === 'light' ? 'Dark mode' : 'Light mode'}
+        </MenuItem>
+        {/* Back to the role's first screen, so the next login does not open on this one. */}
+        <MenuItem onClick={() => { navigate(landingOf(role)); signOut(); }}>
+          <ListItemIcon><LogoutRoundedIcon fontSize="small" /></ListItemIcon>
+          {t('Logout')}
         </MenuItem>
         <Divider sx={{ borderStyle: 'dashed' }} />
         {/* Demo role switcher with the Annex 8 template roles. */}

@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
+import { RequireLogin } from './SessionContext';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import PortOperations from './pages/PortOperations';
@@ -42,6 +43,7 @@ export default function App() {
     <Routes>
       {/* The TV display of Port operations fills the screen, with no navigation around it. */}
       <Route path="operations/tv" element={<PortOperationsTv />} />
+      <Route element={<RequireLogin />}>
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />
         {/* The earlier tabbed dashboard is hidden; its address opens the new Dashboard (product owner, 2026-12-13). */}
@@ -88,6 +90,7 @@ export default function App() {
         <Route path="exceptions" element={<Exceptions />} />
         <Route path="truck-queue" element={<Navigate to="/posting" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
       </Route>
     </Routes>
   );
