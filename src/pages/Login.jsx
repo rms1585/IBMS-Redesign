@@ -64,12 +64,10 @@ export default function Login() {
       sx={{
         position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, py: 10,
         bgcolor: 'background.default',
-        // A pale green wash (dark in dark mode) calms the photo, so the card and the language button stand out.
+        // A black overlay calms the photo, so the card and the language button stand out; a little stronger in dark mode.
         backgroundImage: ({ palette }) => {
-          const dark = palette.mode === 'dark';
-          const top = dark ? alpha(palette.grey[900], 0.7) : alpha(palette.primary.lighter, 0.45);
-          const bottom = dark ? alpha(palette.grey[900], 0.55) : alpha(palette.common.white, 0.15);
-          return `linear-gradient(${top}, ${bottom}), url("${portView}")`;
+          const overlay = alpha(palette.common.black, palette.mode === 'dark' ? 0.65 : 0.5);
+          return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
         },
         backgroundSize: 'cover',
         backgroundPosition: 'center',
