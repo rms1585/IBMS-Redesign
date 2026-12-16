@@ -1153,3 +1153,9 @@ views (Approval needed, Waiting for unloading).
 Every block in a set of choice blocks is the same height, across rows (`gridAutoRows: 1fr`), in Posting,
 Warehousing and Transshipment. A machine that cannot be used shows an amber "Unavailable" tag at the bottom of its block, below "Charged per …", (as on the Equipment page) and is
 greyed out; the repair reason is no longer shown on the block (it stays on the Equipment page).
+
+## Customs workspace: standard page tabs (2026-12-16)
+
+The tabs (Holds, Weight flags, Co-approvals, Re-weigh flags, Trucks) no longer sit in their own white card. They use
+the first-level pattern of the other modules: on the page background, a full-width line below, 24px to the content.
+The BGB and Immigration views share the same bar.

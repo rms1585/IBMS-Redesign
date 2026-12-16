@@ -212,12 +212,10 @@ export default function CustomsWorkspace() {
         )}
       />
       {!customs && <Alert severity="info" sx={{ mb: 2 }}>{tr("No immigration status is held in IBMS. Passenger records from the fee counter are on the Passengers tab.")}</Alert>}
-      <Card sx={{ px: 2 }}>
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile>
-          {tabs.map((x) => <Tab key={x} label={x} />)}
-        </Tabs>
-      </Card>
-      <Card sx={{ p: 3, mt: 2 }}>
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={customs ? t('Customs workspace') : `${body} view`} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        {tabs.map((x) => <Tab key={x} label={t(x)} />)}
+      </Tabs>
+      <Card sx={{ p: 3 }}>
         {current === 'Holds' && <Holds body={body} onDone={setMsg} />}
         {current === 'Weight flags' && <WeightFlags onDone={setMsg} />}
         {current === 'Co-approvals' && <CoApprovals onDone={setMsg} />}
