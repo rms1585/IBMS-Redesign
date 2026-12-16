@@ -70,8 +70,8 @@ export default function Login() {
           return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
         },
         backgroundSize: 'cover',
-        // Off centre, so the truck at the gate shows beside the card instead of behind it.
-        backgroundPosition: '75% center',
+        // Held to the left, so the port's name shows on both sides of the card, and above it on a phone.
+        backgroundPosition: 'left center',
       }}
     >
       <LanguageMenu />

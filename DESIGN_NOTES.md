@@ -1168,10 +1168,11 @@ reachable in the app today: both were removed by product-owner decision (2026-11
 The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
 email, password, Remember me, Login, and a language menu at the top right.
 
-- **Background:** `src/assets/login-port.webp`, a photo of trucks at the Bangladesh-India border gate supplied by the
-  product owner (source and usage rights to be confirmed). The original is only 747 x 420, so it is enlarged; the
-  slight blur hides that. Colours are 40% more saturated, with a black overlay on top (50%, 65% in dark mode). Company
-  names and number plates are covered; the gate signs stay. It replaced two earlier photos the same day.
+- **Background:** `src/assets/login-port.webp`, a photo of the Benapole Land Port cargo yard gate supplied by the
+  product owner (source and usage rights to be confirmed). Slightly blurred, 40% more saturated, with a black overlay
+  on top (50%, 65% in dark mode). It is held to the left, so the port's name shows on both sides of the card, and above
+  it on a phone. The company name, badge and number plate on the truck are covered; the port's own signs stay. It
+  replaced three earlier photos the same day.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.
