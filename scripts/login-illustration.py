@@ -117,17 +117,21 @@ lattice(1318, 350, 650, G[2])
 lamp(1245, 350, 780, G[2])
 lamp(370, 410, 760, G[3])
 treeline(790, 14, 26, 50, G[1], 2)
-# Warehouse on the left, seen from its front corner: a gable end facing us, the long roof running back to the right.
-poly([(150, 626), (470, 616), (515, 700), (300, 712)], G[3])           # long roof plane
-poly([(296, 714), (510, 702), (510, 830), (296, 830)], G[5])           # side wall, in shade
-for k in range(5): rect(320 + k * 38, 730 - k * 1.2, 22, 12, G[3], 2)   # high windows along the side
-rect(296, 714, 214, 6, G[6])                                           # eave shadow
-poly([(10, 712), (150, 642), (290, 712), (290, 830), (10, 830)], G[4]) # gable end, in light
-poly([(-6, 714), (150, 628), (306, 714), (306, 728), (150, 644), (-6, 728)], G[2])  # roof trim over the gable
-for k in range(4): line(134, 670 + k * 7, 166, 670 + k * 7, G[2], 2.4) # vent
-rect(52, 752, 196, 10, G[2], 2)                                        # door canopy
-rect(64, 762, 172, 68, G[6])                                           # loading door
-for k in range(1, 6): line(64, 762 + k * 11, 236, 762 + k * 11, G[5], 1.6)
+# Warehouse on the left, seen from its front corner: a narrow gable end facing us and a long side running back to
+# the right, getting slightly lower with distance. Gable 220 wide with a 70 rise; side 390 long.
+poly([(120, 620), (520, 634), (625, 706), (230, 690)], G[3])           # roof plane, ridge to eave
+poly([(230, 690), (625, 706), (625, 836), (230, 840)], G[5])           # long side wall, in shade
+poly([(230, 690), (625, 706), (625, 712), (230, 698)], G[6])           # eave shadow
+for k in range(7):                                                    # high windows, smaller with distance
+    wx = 256 + k * 52; wy = 714 + k * 2.2
+    rect(wx, wy, 30 - k * 1.2, 11 - k * 0.5, G[3], 1.5)
+for k in range(1, 4): line(230 + k * 98, 700 + k * 4, 230 + k * 98, 838, G[6], 2)  # wall bays
+poly([(10, 690), (120, 620), (230, 690), (230, 840), (10, 840)], G[4]) # gable end, in light
+poly([(-4, 692), (120, 610), (244, 692), (244, 704), (120, 624), (-4, 704)], G[2])  # roof trim over the gable
+for k in range(3): line(106, 652 + k * 7, 134, 652 + k * 7, G[2], 2.4) # vent
+rect(42, 744, 156, 9, G[2], 2)                                         # door canopy
+rect(52, 753, 136, 87, G[6])                                           # loading door
+for k in range(1, 8): line(52, 753 + k * 11, 188, 753 + k * 11, G[5], 1.6)
 for (x, s) in [(210, 0.55), (350, 0.55), (490, 0.55), (620, 0.5)]:
     small_truck(x, 860, s, G[2], G[3], G[1])
 # The border gate with the flag.
