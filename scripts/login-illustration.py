@@ -107,7 +107,7 @@ P('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" s
   '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs>')
 rect(0, 0, W, H, 'url(#sky)')
 # Thin streaks of cloud.
-for (x, y, w) in [(950, 146, 760), (1280, 232, 640), (540, 462, 380), (1000, 518, 220)]:
+for (x, y, w) in [(540, 462, 380), (1000, 518, 220)]:
     rect(x, y, w, 7, '#FFFFFF', 4, 'opacity="0.7"')
 P(f'<g transform="translate(960 1080) scale({SCALE}) translate(-960 -1080)">')
 # Sun with a soft halo.
