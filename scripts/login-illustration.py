@@ -114,7 +114,7 @@ poly([(1180,760),(1600,700),(1600,900),(1180,900)],C['build'])
 poly([(1160,760),(1600,690),(1600,712),(1180,780)],C['bRoof'])
 for k in range(3): rect(1230+k*110,800-k*14,46,60,C['build2'])
 # people
-for _ in range(34):
+for _ in range(10):
     px=random.uniform(150,1450); py=random.uniform(560,800)
     if 1180<px and py>740: continue
     person(px,py,random.uniform(0.9,1.3))

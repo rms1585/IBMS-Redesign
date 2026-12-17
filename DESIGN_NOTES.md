@@ -1170,7 +1170,7 @@ email, password, Remember me, Login, and a language menu at the top right.
 
 - **Background (branch `login-illustration`):** `src/assets/login-port-illustration.svg`, a flat illustration of the
   Benapole cargo yard photo (yellow trucks with blue bodies around an open blue-roofed loading shed, warehouses and trees
-  behind). Flat fills only, no gradients or shading, white crease lines for detail; drawn by a script at 1600x900 and
+  behind, a few people in the yard). Flat fills only, no gradients or shading, white crease lines for detail; drawn by a script at 1600x900 and
   sized with `slice`, so it fills any screen. Sharp, no blur (nothing to hide), with the same black overlay (50%, 65% in
   dark mode). The photo `login-port.webp` stays in the repo for the photo version on dashboard-tv.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
