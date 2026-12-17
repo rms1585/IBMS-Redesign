@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Box, ButtonBase, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Card, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { agencyName, importerName, usePort, useStoredState } from '../demo/PortS
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
 import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, QueueViewCaption, QueueViewMenu, ReasonField, ResponsiveTable, SectionTitle, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
+import { fill } from './operations/journeys';
 
 // M-06: shed work on the handheld; the warehouse manager enters job times; loads lock with the Customs ARO's co-approval.
 
@@ -153,6 +154,30 @@ function PostedTruck({ v, slots, fold = false }) {
 }
 
 const TAB_LABELS = { approve: 'Approval needed', unload: 'To unload', load: 'To load' };
+
+// Why a posting needs this shed's answer (product owner, 2026-12-17): only a place that was at the approval limit when
+// the officer chose it can deny. Older records without the numbers read as a plain proposal.
+const fullnessText = (posting) => (posting.approvalFor ?? [posting.shed])
+  .map((place) => (posting.fillAt?.[place] != null ? `${place} ${tr('was')} ${posting.fillAt[place]}% ${tr('full')}` : place))
+  .join(tr(' and '));
+
+// Deny a posting: the reason is required and goes back to the posting officer with the truck.
+function DenyDialog({ plate, open, onClose, onDeny }) {
+  const [reason, setReason] = useState('');
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onEnter: () => setReason('') }}>
+      <DialogTitle>{fill(tr('Deny the posting of {plate}'), { plate })}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr('The truck goes back to the posting officer to choose another place.')}</Typography>
+        <ReasonField value={reason} onChange={setReason} />
+      </DialogContent>
+      <DialogActions>
+        <Button color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
+        <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => onDeny(reason.trim())}>{tr('Deny posting')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
 const EMPTY = { approve: 'No truck waiting for approval.', unload: 'No truck waiting to unload.', load: 'No truck waiting to load.' };
 
 function WarehouseBench({ onDone }) {
@@ -162,7 +187,9 @@ function WarehouseBench({ onDone }) {
   // Two kinds of truck in each list (product owner, 2026-12-01): foreign trucks posted here to unload, and inland trucks
   // the C&F agency put on a delivery request to load released goods out.
   const foreign = (approved) => p.state.visits
-    .filter((v) => v.posting && v.stage !== 'Exited' && (approved ? v.posting.accepted && !v.receipt?.locked : v.posting.accepted === null))
+    // A truck going only to the transshipment bay has nothing for a shed, so it never shows here.
+    .filter((v) => v.posting && v.stage !== 'Exited' && (v.posting.stops ?? [v.posting.shed]).some((place) => place !== 'Transshipment'))
+    .filter((v) => (approved ? v.posting.accepted && !v.receipt?.locked : v.posting.accepted === null))
     .map((v) => ({ id: v.id, kind: 'foreign', plate: v.plate, v }));
   const inland = (approved) => {
     const parts = p.state.deliveryRequests.filter((d) => !d.closed).flatMap((d) => (d.slots ?? [])
@@ -224,18 +251,30 @@ function WarehouseBench({ onDone }) {
     if (f.equipment.length) setRequisitions((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), ...f.equipment.map((code) => ({ code, name: machines.find((m) => m.code === code)?.name ?? code, at: new Date().toISOString() }))] }));
     onDone(`${v.plate} approved. It moved to Waiting for unloading`);
   }, [v, tab, f, p, machines, setRequisitions, onDone]);
+  const [denyOpen, setDenyOpen] = useState(false);
+  const deny = (reason) => {
+    p.decidePosting(v.id, false, reason);
+    setDenyOpen(false);
+    onDone(`${v.plate} denied. It went back to the posting officer`);
+  };
+  // A posting that needed no approval reaches To unload without a labour association, so it is chosen here.
+  const needsLabour = Boolean(v && tab === 'unload' && !v.receipt?.association);
 
   const timeError = f && validTime(f.start) && validTime(f.end) && minutes(f.end) <= minutes(f.start) ? 'The end time must be after the start time.' : '';
   const missingSlot = vLines.filter((l) => !f?.slots[l.id]);
-  const unloadBlocker = !f ? null : missingSlot.length ? `Choose a slot for ${missingSlot.map((l) => l.goods.split(',')[0]).join(' and ')}.` : !validTime(f.start) || !validTime(f.end) ? 'Enter the start and end times as hh:mm.' : timeError || null;
+  const unloadBlocker = !f ? null : needsLabour && !f.association ? 'Choose the labour association.' : missingSlot.length ? `Choose a slot for ${missingSlot.map((l) => l.goods.split(',')[0]).join(' and ')}.` : !validTime(f.start) || !validTime(f.end) ? 'Enter the start and end times as hh:mm.' : timeError || null;
   const complete = useCallback(() => {
     if (!v || tab !== 'unload' || unloadBlocker) return;
     const lineSlots = Object.fromEntries(vLines.map((l) => [l.id, { place: v.posting.lineSheds?.[l.id] ?? v.posting.shed, slot: f.slots[l.id] }]));
+    if (needsLabour) {
+      p.tagAssociation(v.id, f.association);
+      if (f.equipment.length) setRequisitions((all) => ({ ...all, [v.id]: [...(all[v.id] ?? []), ...f.equipment.map((code) => ({ code, name: machines.find((m) => m.code === code)?.name ?? code, at: new Date().toISOString() }))] }));
+    }
     p.setUnloadSlot(v.id, Object.values(lineSlots).map((s) => `${s.place} · ${s.slot}`).join(', '), lineSlots);
     p.setJobTimes(v.id, atToday(f.start), atToday(f.end));
     p.lockReceipt(v.id, {});
     onDone(`${v.plate} unloaded. It is now in Warehouse history`);
-  }, [v, tab, unloadBlocker, f, vLines, p, onDone]);
+  }, [v, tab, unloadBlocker, needsLabour, f, vLines, p, machines, setRequisitions, onDone]);
 
   const chosen = v ? requisitions[v.id] ?? NO_LIST : NO_LIST;
   return (
@@ -272,7 +311,7 @@ function WarehouseBench({ onDone }) {
                 selected={item?.id}
                 onSelect={(id) => setSelBy((m) => ({ ...m, [tab]: id }))}
                 render={(x) => (x.kind === 'foreign'
-                  ? <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{p.linesOfVisit(x.v).length} {p.linesOfVisit(x.v).length === 1 ? tr('line') : tr('lines')} · {x.v.posting.shed} · {tab === 'approve' ? tr('Proposal to decide') : tr('Approved, to unload')}</Typography></>
+                  ? <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{p.linesOfVisit(x.v).length} {p.linesOfVisit(x.v).length === 1 ? tr('line') : tr('lines')} · {tab === 'approve' ? fullnessText(x.v.posting) : `${x.v.posting.shed} · ${tr(x.v.posting.direct ? 'Posted, to unload' : 'Approved, to unload')}`}</Typography></>
                   : <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.parts.length} {x.parts.length === 1 ? tr('manifest') : tr('manifests')} · {agencyName(x.parts[0].d.agency)} · {tab === 'approve' ? tr('Approval to decide') : tr('Approved, to load')}</Typography></>)}
               />
             </Box>
@@ -284,19 +323,33 @@ function WarehouseBench({ onDone }) {
           <PostedTruck v={v} fold={tab === 'approve'} slots={tab === 'unload' ? { value: f.slots, open: openLine, setOpen: setOpenLine, onPick: (lineId, code) => setF({ slots: { ...f.slots, [lineId]: code } }), takenFor } : undefined} />
           {tab === 'approve' ? (
             <>
+              <Alert severity="warning">
+                {fullnessText(v.posting)}{v.posting.limitPct ? `, ${fill(tr('at or over the {limit}% limit'), { limit: v.posting.limitPct })}` : ''}. {tr('Approve the posting or deny it with a reason.')}
+              </Alert>
               <DecisionSection>
                 <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
                 <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
               </DecisionSection>
-              <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} />
+              <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} secondary={{ label: tr('Deny'), onClick: () => setDenyOpen(true) }} />
+              <DenyDialog plate={v.plate} open={denyOpen} onClose={() => setDenyOpen(false)} onDeny={deny} />
             </>
           ) : (
             <>
+              {needsLabour && (
+                <DecisionSection>
+                  <ChoiceBlocks label="Labour association" required value={f.association} onChange={(association) => setF({ association })} helper="The association chooses who comes. IBMS never tags individual labourers." options={ASSOCIATIONS.map((a) => ({ value: a, title: a }))} />
+                  <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
+                </DecisionSection>
+              )}
               <Box sx={{ ...infoSurface, px: 2, py: 1 }}>
                 {[
-                  ['Labour association', v.receipt?.association ?? '–'],
-                  ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
-                  ['Approved by', v.posting.by ?? '–'],
+                  ...(needsLabour ? [] : [
+                    ['Labour association', v.receipt?.association ?? '–'],
+                    ['Equipment', chosen.length ? chosen.map((m) => m.name).join(', ') : tr('None')],
+                  ]),
+                  v.posting.direct
+                    ? ['Posted by', `${v.posting.by ?? v.posting.proposedBy ?? '–'} · ${tr('no approval needed')}`]
+                    : ['Approved by', v.posting.by ?? '–'],
                 ].map(([k, val], i, arr) => (
                   <Stack key={k} direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.75, borderBottom: i < arr.length - 1 ? '1px dashed' : 0, borderColor: 'divider' }}>
                     <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>

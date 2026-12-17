@@ -1198,3 +1198,24 @@ at 14:05" for an earlier day), then "Waiting for 6 h 12 min" on the line below. 
 weigh, in Bangladesh time, and sits in a soft Warning chip with a clock (the shared `Label`, regular weight), its tint deepened from 16% to 24% so it
 reads as orange; no colour outside the design system because it decides who goes next.
 Holding area cards are unchanged.
+
+## Direct posting; shed approval only above a fill limit (2026-12-17, branch `posting-direct-assign`)
+
+**Business rule (product owner).** The posting officer chooses any place and the posting is final: no warehouse
+approval. Only when a chosen place is already at or above the port's limit (default **60 %** full) does the posting go to
+that shed, which can approve it or deny it with a reason.
+
+- **How full:** stored goods plus trucks already posted there and not yet unloaded, before this truck. Each place
+  block in Assign posting shows it ("77% full · 137 t free · 6 trucks on the way").
+- **Assign posting:** the main button reads **Assign posting** when every chosen place is under the limit, and
+  **Propose posting** when one is not, with an amber line under that place saying it may deny. Same button, same spot.
+- **Several places:** only the places at the limit decide; the shed's answer covers the whole truck. A denial sends the
+  truck back ("Denied by Shed 12", **Post again**) with the reason kept on its record.
+- **No answer:** the posting waits; it is not approved by silence.
+- **Warehousing:** Approval needed holds only these proposals, with why ("Shed 12 was 77% full, at or over the 60%
+  limit") and a **Deny** button next to Approve (reason required). A direct posting goes straight to To unload as
+  "Posted, to unload"; the labour association (required) and equipment are chosen there, before Unloading completed.
+  Trucks going only to the transshipment bay no longer show in Warehousing.
+- **Setting:** Port setup → Rules and limits → Shed approval, "Ask the shed when it is this full (%)".
+- **Demo data:** proposals saved before this change wait on every stop; reset the demo data to see the new seed
+  (WB 26 G 2215 to Shed 31 is posted directly).

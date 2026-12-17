@@ -565,12 +565,23 @@ export function PortProvider({ children }) {
         }),
       // `lineSheds` (line id → place) and `stops` (places in unloading order) when lines go to different places;
       // `shed` stays the first stop for the screens that read one place.
-      proposePosting: (visitId, shed, { lineSheds, stops } = {}) =>
+      // Direct posting (product owner, 2026-12-17): the officer's choice stands, unless a chosen place was already at
+      // the port's approval limit. Those places (`approvalFor`, with how full each was in `fillAt`) may deny it.
+      proposePosting: (visitId, shed, { lineSheds, stops, approvalFor = [], fillAt, limitPct } = {}) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
-          v.posting = { shed, accepted: null, proposedBy: actor.name, at: new Date().toISOString(), ...(lineSheds && { lineSheds, stops }) };
+          const at = new Date().toISOString();
+          const where = stops?.length > 1 ? stops.join(' → ') : shed;
+          const base = { shed, proposedBy: actor.name, at, ...(lineSheds && { lineSheds, stops }), ...(fillAt && { fillAt }), ...(limitPct && { limitPct }) };
           v.holding = null;
-          log(`Posting proposed for ${v.plate}: ${stops?.length > 1 ? stops.join(' → ') : shed}`, v.manifests[0]);
+          if (approvalFor.length) {
+            v.posting = { ...base, accepted: null, approvalFor };
+            log(`Posting proposed for ${v.plate}: ${where}. ${approvalFor.join(' and ')} ${approvalFor.length === 1 ? 'was' : 'were'} ${limitPct}% full or more, so ${approvalFor.length === 1 ? 'it' : 'they'} may deny it`, v.manifests[0]);
+          } else {
+            v.posting = { ...base, accepted: true, direct: true, by: actor.name };
+            v.stage = 'Posted';
+            log(`Posting assigned for ${v.plate}: ${where}. No shed approval needed; drop point sent to the agency`, v.manifests[0]);
+          }
         }),
 
       // PO-4: an accepted posting changes before unloading; the new shed decides it again, both stay on record.
@@ -610,9 +621,9 @@ export function PortProvider({ children }) {
       postAgain: (visitId) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
-          v.postingHistory = [...(v.postingHistory ?? []), { ...v.posting, replacedAt: new Date().toISOString(), replacedBy: actor.name, reason: 'Rejected by the shed' }];
+          v.postingHistory = [...(v.postingHistory ?? []), { ...v.posting, replacedAt: new Date().toISOString(), replacedBy: actor.name, reason: 'Denied by the shed' }];
           v.posting = null;
-          log(`${v.plate} sent back to posting after ${v.postingHistory.at(-1).shed} rejected it`, v.manifests[0]);
+          log(`${v.plate} sent back to posting after ${v.postingHistory.at(-1).shed} denied it`, v.manifests[0]);
         }),
 
       // Warehousing (M-06)
@@ -623,7 +634,7 @@ export function PortProvider({ children }) {
           v.posting.by = actor.name;
           v.posting.reason = reason;
           if (accept) v.stage = 'Posted';
-          log(accept ? `${v.posting.shed} accepted the posting of ${v.plate}; drop point sent to the agency` : `${v.posting.shed} rejected the posting of ${v.plate}: ${reason}`, v.manifests[0]);
+          log(accept ? `${v.posting.shed} accepted the posting of ${v.plate}; drop point sent to the agency` : `${v.posting.shed} denied the posting of ${v.plate}: ${reason}`, v.manifests[0]);
         }),
       tagAssociation: (visitId, association) =>
         change((n, { log }) => {

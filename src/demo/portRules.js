@@ -8,6 +8,8 @@ export const DEFAULT_RULES = {
   brtaLink: true,
   fields: { sealNumber: false, truckColour: false },
   holdingPlaces: '40',
+  // A posting goes straight through unless a chosen place is already this full; then the shed may deny it (2026-12-17).
+  shedApprovalPct: '60',
   callMinutes: '20',
   agingFlag: '30',
   agingRefer: '60',

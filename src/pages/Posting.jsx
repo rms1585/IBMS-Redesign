@@ -35,7 +35,9 @@ function useFreeSpace() {
   const p = usePort();
   return p.port.sheds.map((s) => {
     const pending = p.state.visits.filter((v) => v.posting?.shed === s.id && v.posting.accepted !== false && !v.receipt?.locked).reduce((sum, v) => sum + billableTonnes(v.weigh?.kg ?? 0), 0);
-    return { ...s, freeT: Math.max(0, s.capacityT - s.usedT - pending) };
+    const freeT = Math.max(0, s.capacityT - s.usedT - pending);
+    // How full the place is before this truck: stored goods plus trucks already posted to it (product owner, 2026-12-17).
+    return { ...s, freeT, fillPct: Math.round(((s.capacityT - freeT) / s.capacityT) * 100) };
   });
 }
 
@@ -63,7 +65,8 @@ function WaitingSince({ weighedAt, lines }) {
   );
 }
 const isHeld = (v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited';
-// Proposed to the sheds: the shed has not answered yet, or it rejected the posting and the truck needs a new one.
+// Proposed to the sheds: a place was at the approval limit and has not answered yet, or it denied the posting and the
+// truck needs a new one. Postings to places under the limit are final and never show here (product owner, 2026-12-17).
 const isProposed = (v) => v.posting && v.posting.accepted !== true && v.stage !== 'Exited';
 
 // Search and Arrival above the cards (product owner, 2026-12-15), the same on every tab. Arrival is when the truck
@@ -120,8 +123,9 @@ const fmtT = (t) => `${Number.isInteger(t) ? t : t.toFixed(1)} t`;
 
 // Does it fit? (product owner, 2026-12-15, replaces the space bar): one plain sentence under the place, in green when
 // the place has room for every line of this truck going there, in red when it does not.
-function FitNote({ place, needT, freeT, with: others }) {
+function FitNote({ place, needT, freeT, with: others, fillPct, limitPct }) {
   const fits = needT <= freeT;
+  const needsApproval = fits && fillPct >= limitPct;
   const withText = others.length ? ` ${tr('with')} ${others.join(', ')}` : '';
   return (
     <Stack direction="row" spacing={0.75} alignItems="flex-start" sx={{ mt: 1, color: fits ? 'success.text' : 'error.text' }}>
@@ -130,6 +134,11 @@ function FitNote({ place, needT, freeT, with: others }) {
         {fits
           ? `${tr('Fits')}${withText}. ${place} ${tr('will have')} ${fmtT(Math.round((freeT - needT) * 10) / 10)} ${tr('free after this truck.')}`
           : `${tr('Too big')}${withText}. ${place} ${tr('has only')} ${fmtT(freeT)} ${tr('free; this truck needs')} ${fmtT(needT)}.`}
+        {needsApproval && (
+          <Box component="span" sx={{ display: 'block', color: 'warning.text' }}>
+            {fill(tr('{place} is {fill}% full, at or over the {limit}% limit, so {place} may deny this posting.'), { place, fill: fillPct, limit: limitPct })}
+          </Box>
+        )}
       </Typography>
     </Stack>
   );
@@ -254,14 +263,21 @@ function PostingBench({ tab, view, onDone }) {
   ];
   // Unloading stops: warehouse places first, in line order; the transshipment bay last so it does not block a shed.
   const stops = [...new Set(lines.map(placeOf))].sort((a, b) => (a === 'Transshipment') - (b === 'Transshipment'));
+  // Places already at the port's approval limit (product owner, 2026-12-17): only they may deny the posting.
+  const limitPct = Number(rules.shedApprovalPct) || 60;
+  const fillOf = (place) => space.find((x) => x.id === place)?.fillPct;
+  const approvalFor = stops.filter((place) => (fillOf(place) ?? 0) >= limitPct);
 
   const propose = useCallback(() => {
     if (!v || problems.length) return;
     const lineSheds = Object.fromEntries(lines.map((l) => [l.id, placeOf(l)]));
-    p.proposePosting(v.id, stops[0], { lineSheds, stops });
-    onDone(`Posting proposed for ${v.plate}: ${stops.join(' → ')}`);
+    const fillAt = Object.fromEntries(stops.filter((place) => fillOf(place) != null).map((place) => [place, fillOf(place)]));
+    p.proposePosting(v.id, stops[0], { lineSheds, stops, approvalFor, fillAt, limitPct });
+    onDone(approvalFor.length
+      ? `Posting proposed for ${v.plate}: ${stops.join(' → ')}. ${approvalFor.join(' and ')} may deny it`
+      : `${v.plate} posted to ${stops.join(' → ')}. The drop point went to the C&F agency`);
     reset();
-  }, [v, problems, lines, stops, p]);
+  }, [v, problems, lines, stops, approvalFor, p]);
   useKeyAction('p', propose, Boolean(v) && !problems.length);
   // The place the officer was trying when sending the truck to holding: the first one without room, else the first.
   const fullPlace = Object.keys(needBy).find((place) => (space.find((x) => x.id === place)?.freeT ?? 0) < needBy[place]);
@@ -298,7 +314,7 @@ function PostingBench({ tab, view, onDone }) {
             value: x.id,
             title: x.id,
             tag: isSuggested(l, x.id) ? <Label color="success" sx={{ height: 20 }}>{tr('Suggested')}</Label> : undefined,
-            detail: `${fmtT(x.freeT)} ${tr('free')}${l ? '' : ` · ${tr('takes')} ${x.takes}`}${n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}`,
+            detail: `${x.fillPct}% ${tr('full')} · ${fmtT(x.freeT)} ${tr('free')}${l ? '' : ` · ${tr('takes')} ${x.takes}`}${n ? ` · ${n} ${tr(n === 1 ? 'truck on the way' : 'trucks on the way')}` : ''}`,
             warning: takesIt(x) ? undefined : `${tr('Takes')} ${x.takes} ${tr('only')}`,
           };
         })}
@@ -308,7 +324,7 @@ function PostingBench({ tab, view, onDone }) {
   const fitFor = (place, l) => {
     const freeT = space.find((x) => x.id === place)?.freeT ?? 0;
     const others = l ? shedLines.filter((o) => o.id !== l.id && placeOf(o) === place).map((o) => o.goods.split(',')[0]) : [];
-    return <FitNote place={place} needT={needBy[place] ?? 0} freeT={freeT} with={others} />;
+    return <FitNote place={place} needT={needBy[place] ?? 0} freeT={freeT} with={others} fillPct={fillOf(place) ?? 0} limitPct={limitPct} />;
   };
   const held = v?.holding;
 
@@ -425,8 +441,9 @@ function PostingBench({ tab, view, onDone }) {
               </DecisionSection>
             )}
 
+            {/* Same button, same place: it says Assign when the posting is final and Propose when a shed may deny it. */}
             <ActionFoot
-              label={tr("Propose posting")}
+              label={tr(approvalFor.length ? 'Propose posting' : 'Assign posting')}
               onClick={propose}
               disabled={problems.length > 0}
               extraBlocker={problems.length ? { label: tr('Not yet'), text: problems[0] } : undefined}
@@ -440,14 +457,16 @@ function PostingBench({ tab, view, onDone }) {
   );
 }
 
-// Proposed to the sheds (product owner, 2026-12-15): postings waiting for the shed's answer, and any
-// the shed rejected. A rejected truck goes back to Assign posting with "Post again"; nothing else is done here.
+// Proposed to the sheds (product owner, 2026-12-15; 2026-12-17): postings to a place that was at the approval limit,
+// waiting for its answer, and any it denied. A denied truck goes back to Assign posting with "Post again".
 function ProposedBench({ view, onDone }) {
   const p = usePort();
   const proposed = useArrange(p, view)(p.state.visits.filter(isProposed));
   const [sel, setSel] = useState(null);
   const v = proposed.find((x) => x.id === sel) ?? proposed[0];
   const rejected = v?.posting.accepted === false;
+  // Places that may deny; an older record without the list waits on every stop.
+  const deciders = v ? (v.posting.approvalFor ?? v.posting.stops ?? [v.posting.shed]) : [];
   const lines = v ? p.linesOfVisit(v).filter((l) => !(v.transferredLines ?? []).includes(l.id)) : [];
   const placeOf = (l) => v.posting.lineSheds?.[l.id] ?? (l.category === 'perishable' ? 'Transshipment' : v.posting.shed);
   const stops = v ? (v.posting.stops ?? [v.posting.shed]) : [];
@@ -473,7 +492,7 @@ function ProposedBench({ view, onDone }) {
               <Plate>{x.plate}</Plate>
               <Typography variant="caption" color={x.posting.accepted === false ? 'error.text' : 'text.secondary'} component="div">
                 {x.posting.accepted === false
-                  ? `${tr('Rejected by')} ${x.posting.shed}`
+                  ? `${tr('Denied by')} ${x.posting.shed}`
                   : `${(x.posting.stops ?? [x.posting.shed]).join(' → ')} · ${tr('proposed')} ${formatDuration(x.posting.at)} ${tr('ago')}`}
               </Typography>
             </>
@@ -489,12 +508,18 @@ function ProposedBench({ view, onDone }) {
           </Box>
           <Box sx={TILE_GRID}>
             <Tile label="Proposed to" value={stops.join(' → ')} />
-            <Tile label={rejected ? 'Rejected' : 'Waiting for'} value={rejected ? (v.posting.by ?? v.posting.shed) : formatDuration(v.posting.at)} />
+            <Tile label={rejected ? 'Denied' : 'Waiting for'} value={rejected ? (v.posting.by ?? v.posting.shed) : formatDuration(v.posting.at)} />
             <Tile label="Space needed" value={v.weigh ? `${billableTonnes(v.weigh.kg)} t` : '–'} />
           </Box>
           {rejected
-            ? <Alert severity="error">{v.posting.shed} {tr('rejected the posting')}{v.posting.reason ? `: ${v.posting.reason.replace(/\.?$/, '.')}` : '.'} {tr('Post the truck again to choose another place.')}</Alert>
-            : <Alert severity="info">{tr('Waiting for')} {stops.join(tr(' and '))} {tr('to accept. When accepted, the drop point goes to the C&F agency and the truck moves on to unloading.')}</Alert>}
+            ? <Alert severity="error">{v.posting.shed} {tr('denied the posting')}{v.posting.reason ? `: ${v.posting.reason.replace(/\.?$/, '.')}` : '.'} {tr('Post the truck again to choose another place.')}</Alert>
+            : (
+              <Alert severity="info">
+                {deciders.map((place) => (v.posting.fillAt?.[place] != null ? `${place} ${tr('was')} ${v.posting.fillAt[place]}% ${tr('full')}` : place)).join(tr(' and '))}
+                {v.posting.limitPct ? `, ${fill(tr('at or over the {limit}% limit'), { limit: v.posting.limitPct })}` : ''}
+                {'. '}{tr('The shed approves or denies it. Once approved, the drop point goes to the C&F agency and the truck moves on to unloading.')}
+              </Alert>
+            )}
           <Box sx={{ ...infoSurface, px: 2, py: 1.5 }}>
             <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{tr('Where each line is unloaded')}</Typography>
             {lines.map((l, i) => (

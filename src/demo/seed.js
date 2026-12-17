@@ -109,9 +109,14 @@ export function postingDemo() {
 }
 
 
-// Five postings waiting for the shed's approval and five approved trucks waiting to unload (product owner, 2026-12-01),
+// Five postings sent to the sheds and five approved trucks waiting to unload (product owner, 2026-12-01). Since
+// 2026-12-17 a posting to a place under the approval limit is posted directly, so the Shed 31 one waits to unload instead;
 // so both Warehousing lists open with work in them. Each line keeps the place Posting gave it. Added to a saved record
 // too (see PortStore).
+// How full a place is from its stored goods, for the demo postings below; the port's default approval limit.
+const APPROVAL_PCT = 60;
+const shedFill = (id) => { const sh = PORT.sheds.find((x) => x.id === id); return sh ? Math.round((sh.usedT / sh.capacityT) * 100) : 0; };
+
 const WAREHOUSE_TRUCKS = [
   { n: 8921, plate: 'WB 14 A 3381', agent: '301045', exporter: 'Ganga Exports, Kolkata', h: 0.8, by: 'Farhana Yasmin', lines: [['000123456-0101', 'Cotton yarn, 32s combed', 280, 8400, 'general', 'Shed 12']] },
   { n: 8922, plate: 'WB 18 C 6604', agent: '301112', exporter: 'Tata Steel, Jamshedpur', h: 1.1, by: 'Shafiq Rahman', lines: [['000345678-0303', 'Steel wire rods', 14, 16200, 'heavy', 'Open yard B']] },
@@ -134,14 +139,21 @@ export function warehouseDemo() {
     const declaredKg = t.lines.reduce((sum, l) => sum + l[3], 0);
     const lineSheds = Object.fromEntries(t.lines.map((l, j) => [`${manifests[i].id}-${j + 1}`, l[5]]));
     const stops = [...new Set(t.lines.map((l) => l[5]))];
+    // Product owner, 2026-12-17: only a place at the approval limit waits for the shed; the others are posted directly.
+    const fillAt = Object.fromEntries(stops.map((s) => [s, shedFill(s)]));
+    const approvalFor = t.approved ? [] : stops.filter((s) => fillAt[s] >= APPROVAL_PCT);
+    const direct = !t.approved && !approvalFor.length;
     return {
       id: `V-26-W${t.n}`, plate: t.plate, kind: 'foreign', vehicleClass: declaredKg > 14000 ? '12-wheel truck' : '10-wheel truck', axles: declaredKg > 14000 ? 4 : 3,
       driver: { name: 'Driver on the Car Pass', nid: `Car Pass driver ID ${6200 + i * 41}` }, carPass: `CP-BEN-26-778${String(i + 10)}`,
       manifests: [manifests[i].id], enteredBy: t.agent, enteredAt: ago(t.h + 7),
-      stage: t.approved ? 'Posted' : 'Weighed',
+      stage: t.approved || direct ? 'Posted' : 'Weighed',
       gateIn: { at: ago(t.h + 2), gate: `Border gate ${1 + (i % 2)}`, lane: 'Lane 2', by: 'Abdul Karim' },
       weigh: { kg: Math.round(declaredKg * 1.012 + 140), at: ago(t.h + 1.5), scale: `Scale ${1 + (i % 2)}`, source: 'Device', declaredKg, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
-      posting: { shed: stops[0], accepted: t.approved ? true : null, proposedBy: t.by, at: ago(t.h + 1), lineSheds, stops, ...(t.approved && { by: 'Habibur Rahman' }) },
+      posting: {
+        shed: stops[0], accepted: t.approved || direct ? true : null, proposedBy: t.by, at: ago(t.h + 1), lineSheds, stops, fillAt, limitPct: APPROVAL_PCT,
+        ...(t.approved && { by: 'Habibur Rahman' }), ...(direct && { direct: true, by: t.by }), ...(approvalFor.length && { approvalFor }),
+      },
       ...(t.approved && { receipt: { association: t.approved } }),
       events: {},
     };

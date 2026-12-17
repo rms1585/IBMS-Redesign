@@ -192,6 +192,7 @@ const wholeNumber = (v) => /^\d+$/.test(v) && Number(v) > 0;
 function StepRules({ port }) {
   const [rules, setRules] = usePortRules(port.code);
   const setRow = (key, i, field) => (e) => setRules({ [key]: rules[key].map((r, j) => (j === i ? { ...r, [field]: e.target.value } : r)) });
+  const percentOk = wholeNumber(rules.shedApprovalPct) && Number(rules.shedApprovalPct) <= 100;
   const agingOk = wholeNumber(rules.agingFlag) && wholeNumber(rules.agingRefer) && Number(rules.agingRefer) > Number(rules.agingFlag);
   const block = (title, children) => (
     <Box sx={{ p: 2.5, borderRadius: 2, bgcolor: 'background.neutral' }}>
@@ -239,6 +240,9 @@ function StepRules({ port }) {
             <TextField size="small" label={tr('Places')} value={rules.holdingPlaces} onChange={(e) => setRules({ holdingPlaces: e.target.value })} error={!wholeNumber(rules.holdingPlaces)} helperText={wholeNumber(rules.holdingPlaces) ? 'Trucks that can wait at once' : 'A whole number above zero'} />
             <TextField size="small" label={tr('Call time (minutes)')} value={rules.callMinutes} onChange={(e) => setRules({ callMinutes: e.target.value })} error={!wholeNumber(rules.callMinutes)} helperText={wholeNumber(rules.callMinutes) ? 'A called truck that does not move in this time loses its turn' : 'A whole number above zero'} />
           </Stack>
+        ))}</Grid>
+        <Grid size={{ xs: 12, md: 6 }}>{block('Shed approval', (
+          <TextField size="small" label={tr('Ask the shed when it is this full (%)')} value={rules.shedApprovalPct} onChange={(e) => setRules({ shedApprovalPct: e.target.value })} error={!percentOk} helperText={percentOk ? 'Below this, a posting goes straight to the shed with no approval' : 'A whole number from 1 to 100'} />
         ))}</Grid>
         <Grid size={{ xs: 12, md: 6 }}>{block('Aging limits', (
           <Stack spacing={2}>
