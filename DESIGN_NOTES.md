@@ -1176,3 +1176,10 @@ email, password, Remember me, Login, and a language menu at the top right.
   until the tab closes, or until logout with Remember me.
 - A shared link shows the login first, then opens its own screen. The role stays as last chosen.
 - **Logout** is in the user menu. The TV display (`/operations/tv`) opens without login, for unattended wall screens.
+
+## Dashboard tables: no support lines (2026-12-17, branch `dashboard-tv`, product owner)
+
+The Every journey table, on the Dashboard and the TV display, shows only the figures: no note under In, Out or In port
+now, and no "usual" or "Slowest" lines under Time through the port. The % change, the "+15 min" label, the bar with its
+usual tick and the share of port revenue stay. Cards on the journey pages keep their support texts, so the slowest
+stage is read there. This replaces the "slowest stage under it" part of "Everything in the wireframe stays" above.

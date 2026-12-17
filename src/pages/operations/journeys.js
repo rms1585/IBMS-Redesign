@@ -34,13 +34,3 @@ export function attentionSentence(item, t) {
   const vars = Object.fromEntries(Object.entries(item.text.vars).map(([k, v]) => [k, typeof v === 'string' ? t(v) : v]));
   return fill(t(item.text.key), vars);
 }
-
-// The stage running furthest over its usual time, or null when every stage is within 5 minutes of usual.
-export function slowestStage(stages, names, usual) {
-  let worst = null;
-  stages.forEach((mins, i) => {
-    const over = mins - usual[i];
-    if (over >= 5 && (!worst || over > worst.over)) worst = { name: names[i], mins, over };
-  });
-  return worst;
-}

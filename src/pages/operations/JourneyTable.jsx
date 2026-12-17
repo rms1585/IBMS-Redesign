@@ -3,16 +3,15 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { SectionCard } from '../../components/common';
 import { PeopleAltRoundedIcon } from '../../components/icons';
 import Label from '../../components/Label';
-import { EXPORT_STAGES, IMPORT_STAGES } from '../../data/portOperations';
 import { formatBDT, formatCount, formatMinutes } from '../../demo/format';
 import { ResponsiveTable, StatusPill } from '../../demo/ui';
 import { useT } from '../../i18n/LanguageContext';
-import { changeText, fill, JOURNEYS, PERIODS, slowestStage } from './journeys';
+import { changeText, fill, JOURNEYS, PERIODS } from './journeys';
 
 const SLOW_MIN = 5;
 
 // "Every journey", as in the wireframe: one row per journey with in, out, in port now, time through the port
-// with its slowest stage, and revenue, against the comparison named once in the subheader (audit H3, H4).
+// and revenue, against the comparison named once in the subheader (audit H3, H4).
 // A row opens its journey; the port's totals sit under the table.
 // `fill` (TV screen): the card takes its grid cell's height and the rows share it, so it lines up with the charts.
 export default function JourneyTable({ port, period, onOpen, fill: fillHeight = false }) {
@@ -21,10 +20,10 @@ export default function JourneyTable({ port, period, onOpen, fill: fillHeight = 
   const p = port.periods[period];
   const columns = [
     { label: 'Journey', minWidth: 120, render: (r) => <JourneyName journey={r.journey} Icon={r.Icon} label={r.label} unit={r.unit} /> },
-    { label: 'In', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.in} change={r.inChange} note={r.inNote} /> },
-    { label: 'Out', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.out} change={r.outChange} note={r.outNote} /> },
-    { label: 'In port now', align: 'right', nowrap: false, minWidth: 100, render: (r) => <Figure value={r.now} note={r.nowNote} /> },
-    { label: 'Time through the port', minWidth: 190, render: (r) => <TimeCell time={r.time} slow={r.slow} /> },
+    { label: 'In', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.in} change={r.inChange} /> },
+    { label: 'Out', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.out} change={r.outChange} /> },
+    { label: 'In port now', align: 'right', nowrap: false, minWidth: 100, render: (r) => <Figure value={r.now} /> },
+    { label: 'Time through the port', minWidth: 190, render: (r) => <TimeCell time={r.time} /> },
     { label: 'Revenue, excl. VAT', align: 'right', minWidth: 180, render: (r) => <RevenueCell rev={r.rev} prev={r.revPrev} total={p.rev} /> },
   ];
   return (
@@ -35,8 +34,8 @@ export default function JourneyTable({ port, period, onOpen, fill: fillHeight = 
       sx={fillHeight ? { height: '100%', display: 'flex', flexDirection: 'column' } : undefined}
       contentSx={{ px: 3, pb: 3, ...(fillHeight && { flex: 1, display: 'flex', flexDirection: 'column' }) }}
     >
-      {/* Below about 1,100px the table keeps its columns and scrolls sideways rather than squeezing each note
-          onto three lines (the app's rule for wide tables, product owner 2026-12-01). */}
+      {/* Below about 1,100px the table keeps its columns and scrolls sideways rather than being
+          squeezed (the app's rule for wide tables, product owner 2026-12-01). */}
       {/* The table is not the card's last item (the port totals follow), so it drops the negative bottom margin it
           takes when it closes a card; otherwise the totals strip covers the last row. */}
       <Box sx={{ '& > div': { overflowX: 'auto' }, '& > div:last-child': { mb: 0 }, '& table': { minWidth: 1040 }, ...(fillHeight && { flex: 1, display: 'flex', flexDirection: 'column', '& > div': { overflowX: 'auto', flex: 1 }, '& table': { minWidth: 1040, height: '100%' } }) }}>
@@ -53,30 +52,27 @@ function journeyRows(port, period, t) {
   const rows = [
     {
       id: 'imp', journey: 'imp', label: 'Import', unit: 'trucks',
-      in: p.fIn + p.lIn, inChange: changeText(p.fIn + p.lIn, p.prev.fIn + p.prev.lIn), inNote: fill(t('{f} foreign · {l} local'), { f: formatCount(p.fIn), l: formatCount(p.lIn) }),
-      out: p.fOut + p.lOut, outChange: changeText(p.fOut + p.lOut, p.prev.fOut + p.prev.lOut), outNote: fill(t('{f} foreign · {l} local'), { f: formatCount(p.fOut), l: formatCount(p.lOut) }),
-      now: live.inPortImport, nowNote: fill(t('{n} queued at gate, holding'), { n: live.queuedGateAndHolding }),
-      time: { mins: p.importMinutes, usual: usual.importMinutes, note: 'entry to exit, usual {usual}' },
-      slow: slowestStage(p.importStages, IMPORT_STAGES, usual.importStages),
+      in: p.fIn + p.lIn, inChange: changeText(p.fIn + p.lIn, p.prev.fIn + p.prev.lIn),
+      out: p.fOut + p.lOut, outChange: changeText(p.fOut + p.lOut, p.prev.fOut + p.prev.lOut),
+      now: live.inPortImport,
+      time: { mins: p.importMinutes, usual: usual.importMinutes },
       rev: p.impRev, revPrev: p.prev.impRev,
     },
     {
       id: 'exp', journey: 'exp', label: 'Export', unit: 'trucks',
-      in: p.xIn, inChange: changeText(p.xIn, p.prev.xIn), inNote: t('loaded, at the inland gate'),
-      out: p.xOut, outChange: changeText(p.xOut, p.prev.xOut), outNote: fill(t('across · {n} back empty'), { n: formatCount(p.xDone) }),
-      now: live.inPortExport, nowNote: fill(t('{n} more across the border'), { n: live.exportAcross }),
-      time: { mins: p.exportMinutes, usual: usual.exportMinutes, note: 'gate to across, usual {usual}' },
-      slow: slowestStage(p.exportStages, EXPORT_STAGES, usual.exportStages),
+      in: p.xIn, inChange: changeText(p.xIn, p.prev.xIn),
+      out: p.xOut, outChange: changeText(p.xOut, p.prev.xOut),
+      now: live.inPortExport,
+      time: { mins: p.exportMinutes, usual: usual.exportMinutes },
       rev: p.expRev, revPrev: p.prev.expRev,
     },
   ];
   if (port.hasPax) {
-    const online = Math.round(p.paxOut * (port.paxOnline ?? 0));
     rows.push({
       id: 'pax', journey: 'pax', label: 'Passengers', unit: 'people', Icon: PeopleAltRoundedIcon,
-      in: p.paxIn, inChange: changeText(p.paxIn, p.prev.paxIn), inNote: t('checked at BLPA point'),
-      out: p.paxOut, outChange: changeText(p.paxOut, p.prev.paxOut), outNote: online ? fill(t('{n} bought online'), { n: formatCount(online) }) : t('all paid at the counter'),
-      now: null, nowNote: t('not counted'),
+      in: p.paxIn, inChange: changeText(p.paxIn, p.prev.paxIn),
+      out: p.paxOut, outChange: changeText(p.paxOut, p.prev.paxOut),
+      now: null,
       rev: p.paxRev, revPrev: p.prev.paxRev,
     });
   }
@@ -84,18 +80,18 @@ function journeyRows(port, period, t) {
     const busOut = Math.max(0, p.bus - live.busesInTerminal);
     rows.push({
       id: 'bus', journey: 'pax', label: 'Buses', unit: 'vehicles',
-      in: p.bus, inChange: changeText(p.bus, p.prev.bus), inNote: t('at the bus terminal'),
-      out: busOut, outNote: t('paid and left'),
-      now: live.busesInTerminal, nowNote: fill(t('{n} not yet paid'), { n: live.busesUnpaid }),
+      in: p.bus, inChange: changeText(p.bus, p.prev.bus),
+      out: busOut,
+      now: live.busesInTerminal,
       rev: p.busRev, revPrev: p.prev.busRev,
     });
   }
   if (port.hasRail) {
     rows.push({
       id: 'rail', journey: 'rail', label: 'Rail', unit: 'wagons',
-      in: p.wagons, inChange: changeText(p.wagons, p.prev.wagons), inNote: fill(t(p.wagons > 25 ? '{n} trains' : '{n} train'), { n: Math.max(1, Math.round(p.wagons / 25)) }),
-      out: Math.max(0, p.wagons - live.wagonsInSiding + 2), outNote: t('empty, handed back'),
-      now: live.wagonsInSiding, nowNote: fill(t('{n} vehicles waiting'), { n: live.railVehiclesWaiting }),
+      in: p.wagons, inChange: changeText(p.wagons, p.prev.wagons),
+      out: Math.max(0, p.wagons - live.wagonsInSiding + 2),
+      now: live.wagonsInSiding,
       rev: p.railRev, revPrev: p.prev.railRev,
     });
   }
@@ -122,23 +118,19 @@ function JourneyName({ journey, Icon, label, unit }) {
   );
 }
 
-// A figure with its change against the comparison, and a line under it.
-function Figure({ value, change, note }) {
+// A figure with its change against the comparison.
+function Figure({ value, change }) {
   const t = useT();
   return (
-    <Box>
-      <Stack direction="row" alignItems="baseline" justifyContent="flex-end" gap={0.75} sx={{ whiteSpace: 'nowrap' }}>
-        <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value == null ? '–' : formatCount(value)}</Typography>
-        {change && <Typography variant="caption" color="text.secondary">{t(change)}</Typography>}
-      </Stack>
-      {note && <Typography variant="caption" color="text.secondary" component="p">{note}</Typography>}
-    </Box>
+    <Stack direction="row" alignItems="baseline" justifyContent="flex-end" gap={0.75} sx={{ whiteSpace: 'nowrap' }}>
+      <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value == null ? '–' : formatCount(value)}</Typography>
+      {change && <Typography variant="caption" color="text.secondary">{t(change)}</Typography>}
+    </Stack>
   );
 }
 
-// Time through the port, with a bar against usual (the tick marks the usual time), and the stage running
-// furthest over usual (the wireframe's "Slowest stage").
-function TimeCell({ time, slow }) {
+// Time through the port, with a bar against usual (the tick marks the usual time).
+function TimeCell({ time }) {
   const t = useT();
   const theme = useTheme();
   if (!time) return <Typography variant="body2" color="text.secondary">{t('not timed')}</Typography>;
@@ -155,12 +147,6 @@ function TimeCell({ time, slow }) {
         <Box sx={{ width: `${Math.min(100, (time.mins / scale) * 100)}%`, height: '100%', borderRadius: 3, bgcolor: late ? 'warning.main' : 'primary.main' }} />
         <Box sx={{ position: 'absolute', top: -3, bottom: -3, left: `${(time.usual / scale) * 100}%`, width: 2, bgcolor: theme.palette.text.primary }} />
       </Box>
-      <Typography variant="caption" color="text.secondary" component="p">{fill(t(time.note), { usual: formatMinutes(time.usual) })}</Typography>
-      <Typography variant="caption" color="text.secondary" component="p">
-        {slow
-          ? <>{t('Slowest:')} <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{t(slow.name)}</Box>, {fill(t('{mins} min, +{over} over usual'), { mins: slow.mins, over: slow.over })}</>
-          : t('Every stage about usual')}
-      </Typography>
     </Box>
   );
 }
