@@ -160,7 +160,7 @@ treeline(845, 10, 20, 40, G[2], 3)
 rect(0, 860, W, 220, G[3])
 rect(0, 955, W, 70, G[4])
 tarps = [(G[5], G[2]), (G[3], G[1]), (G[7], G[4]), (G[4], G[1]), ('#DCE3B0', G[3]), (G[5], G[2])]
-for i, x in enumerate([140, 470, 800, 1120, 1440, 1770, 2090]):
+for i, x in enumerate([100, 560, 1020, 1480, 1940]):  # ~90 px of road between trucks
     tarp, rope = tarps[i % len(tarps)]
     big_truck(x, 1.0, tarp, rope)
 rect(0, 1030, W, 50, G[7])
