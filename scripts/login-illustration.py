@@ -1,123 +1,174 @@
-# Draws src/assets/login-port-illustration.svg, a flat illustration of the Benapole cargo yard for the login page.
+# Draws src/assets/login-port-illustration.svg: the green border-gate scene behind the login page.
 # Run: python3 scripts/login-illustration.py src/assets/login-port-illustration.svg (seeded, so the output repeats).
-import random, sys
-random.seed(7)
-W,H=1600,900
-C=dict(sky='#DDE5EA',hill='#A9BDB1',tree1='#7E9C88',tree2='#5F8069',ground='#CDB79B',patch='#C2AA8C',track='#BBA184',
- wall='#B7C5D6',wall2='#9FB0C6',roof='#E8ECF0',door='#7F91A8',shedRoof='#3F72B5',shedEdge='#2F5A96',shedIn='#5E6470',post='#8C949E',
- yel='#F2C12E',yel2='#D9A91F',win='#2E3D52',blue='#2C5BA6',blue2='#4E7EC4',tyre='#2A2C30',hub='#A3A9B0',
- sack='#C98E6B',sack2='#B57A59',tarpG='#5DA16B',tarpR='#D8665C',tarpB='#3E86C9',tarpO='#E58A3A',
- skin='#8A5A44',shirt=['#F4F4F4','#3E6FB0','#D8665C','#4A4A4A','#E2B33C'],build='#9AA3AC',build2='#7C858F',bRoof='#5C646D',white='#FFFFFF')
-out=[]
-P=out.append
-def rect(x,y,w,h,f,rx=0): P(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{f}"/>')
-def poly(pts,f): P('<polygon points="%s" fill="%s"/>'%(' '.join(f'{a:.1f},{b:.1f}' for a,b in pts),f))
-def line(x1,y1,x2,y2,c,w): P(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{c}" stroke-width="{w}" stroke-linecap="round"/>')
-def circ(x,y,r,f): P(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{f}"/>')
+# The scene is 1920x1080 and anchored to the bottom (xMidYMax slice), so the trucks and ground always show.
+import math, random, sys
+random.seed(11)
+W, H = 1920, 1080
+# Depth palette, far (pale, hazy) to near (deep). Kept inside the brand green family.
+G = ['#CFE6D3', '#B4D9BD', '#8CC69D', '#5FAE78', '#3A9A5E', '#25834A', '#1A6B3B', '#11532D']
+SUN, SUN_HALO, FLAG_RED, FLAG_GREEN, LAMP = '#F4D36B', '#F3E3A0', '#E2343F', '#0B6B3A', '#F2D35A'
+out = []
+P = out.append
 
-# sky + haze hills + tree line
-rect(0,0,W,H,C['sky'])
-P(f'<path d="M0 250 Q200 200 420 235 T860 220 T1300 230 T1600 215 V420 H0Z" fill="{C["hill"]}"/>')
-d='M0 330 '
-x=0
-while x<W:
-    r=random.uniform(28,60); d+=f'A{r:.0f} {r*0.8:.0f} 0 0 1 {x+r*1.6:.0f} {330-random.uniform(-10,30):.0f} '; x+=r*1.6
-P(f'<path d="{d} V440 H0Z" fill="{C["tree1"]}"/>')
-d='M0 370 '; x=0
-while x<W:
-    r=random.uniform(22,45); d+=f'A{r:.0f} {r*0.8:.0f} 0 0 1 {x+r*1.5:.0f} {372-random.uniform(-6,22):.0f} '; x+=r*1.5
-P(f'<path d="{d} V460 H0Z" fill="{C["tree2"]}"/>')
-# lattice tower (right) and pole (left)
-for (tx,top,bot,wd) in [(1530,150,560,34),(700,60,330,10)]:
-    line(tx-wd/2,bot,tx-3,top,C['post'],3); line(tx+wd/2,bot,tx+3,top,C['post'],3)
-    y=bot
-    while y>top+20:
-        f=(y-top)/(bot-top); a=wd/2*f+3
-        line(tx-a,y,tx+a,y-30,C['post'],1.6); line(tx+a,y,tx-a,y-30,C['post'],1.6); y-=30
-    rect(tx-14,top-14,28,14,C['post'])
+def rect(x, y, w, h, f, rx=0, extra=''): P(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{rx}" fill="{f}" {extra}/>')
+def poly(pts, f): P('<polygon points="%s" fill="%s"/>' % (' '.join(f'{a:.1f},{b:.1f}' for a, b in pts), f))
+def line(x1, y1, x2, y2, c, w, extra=''): P(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="{c}" stroke-width="{w}" stroke-linecap="round" {extra}/>')
+def circ(x, y, r, f, extra=''): P(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{f}" {extra}/>')
 
-# ground
-rect(0,440,W,H-440,C['ground'])
-for i in range(14):
-    P(f'<ellipse cx="{random.uniform(0,W):.0f}" cy="{random.uniform(520,890):.0f}" rx="{random.uniform(60,180):.0f}" ry="{random.uniform(8,20):.0f}" fill="{C["patch"]}"/>')
+def treeline(y, amp, rmin, rmax, colour, seed):
+    rnd = random.Random(seed)
+    d, x = f'M-20 {y} ', -20
+    while x < W + 40:
+        r = rnd.uniform(rmin, rmax)
+        d += f'A{r:.0f} {r * 0.75:.0f} 0 0 1 {x + r * 1.5:.0f} {y - rnd.uniform(-amp, amp):.0f} '
+        x += r * 1.5
+    P(f'<path d="{d} V{H} H-20Z" fill="{colour}"/>')
 
-# warehouses
-def warehouse(x,y,w,h):
-    rect(x,y,w,h,C['wall'])
-    poly([(x-8,y),(x+w+8,y),(x+w,y-22),(x,y-22)],C['roof'])
-    for i in range(int(w//90)):
-        rect(x+30+i*90,y+h*0.45,44,h*0.55,C['door'])
-    line(x,y+10,x+w,y+10,C['wall2'],3)
-warehouse(-20,330,640,120); warehouse(1000,300,640,140)
+def palm(bx, by, cx, cy, s, colour):
+    # Curved trunk, then fronds radiating like a star; each frond is a rib with spiky leaflets angled forward.
+    mx, my = (bx + cx) / 2 + 30 * s, (by + cy) / 2
+    P(f'<path d="M{bx} {by} Q{mx:.0f} {my:.0f} {cx} {cy}" stroke="{colour}" stroke-width="{9 * s:.1f}" fill="none" stroke-linecap="round"/>')
+    for ang in range(-200, 25, 20):
+        a = math.radians(ang + random.uniform(-7, 7))
+        length = random.uniform(115, 150) * s
+        droop = length * 0.35 * abs(math.cos(a))
+        ex, ey = cx + math.cos(a) * length, cy + math.sin(a) * length * 0.8 + droop
+        qx, qy = cx + math.cos(a) * length * 0.6, cy + math.sin(a) * length * 0.6
+        P(f'<path d="M{cx} {cy} Q{qx:.0f} {qy:.0f} {ex:.0f} {ey:.0f}" stroke="{colour}" stroke-width="{3 * s:.1f}" fill="none" stroke-linecap="round"/>')
+        for i in range(2, 13):
+            t = i / 13
+            px = (1 - t) ** 2 * cx + 2 * (1 - t) * t * qx + t * t * ex
+            py = (1 - t) ** 2 * cy + 2 * (1 - t) * t * qy + t * t * ey
+            dx = 2 * (1 - t) * (qx - cx) + 2 * t * (ex - qx); dy = 2 * (1 - t) * (qy - cy) + 2 * t * (ey - qy)
+            d = math.atan2(dy, dx)
+            leaf = (1 - t * 0.55) * 30 * s
+            for side in (-1, 1):
+                la = d + side * 0.75 + 0.25
+                line(px, py, px + math.cos(la) * leaf, py + math.sin(la) * leaf, colour, 1.8 * s)
 
-def sacks(x,y,w,h,col=None):
-    col=col or C['sack']
-    P(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{h*0.35:.1f}" fill="{col}"/>')
-    for i in range(1,int(w//14)):
-        line(x+i*14,y+3,x+i*14-3,y+h-3,C['sack2'] if col==C['sack'] else C['white'],1.2)
+def lamp(x, top, bottom, colour, s=1):
+    line(x, bottom, x, top, colour, 5 * s)
+    line(x - 26 * s, top + 6 * s, x + 26 * s, top + 6 * s, colour, 5 * s)
+    for k in (-20, -10, 0, 10, 20):
+        rect(x + k * s - 3 * s, top - 4 * s, 6 * s, 10 * s, colour, 1)
 
-def truck(x,y,s,face=1,load=None):
-    # y = ground line under wheels; drawn facing right, mirrored for face=-1
-    g=[]
-    P(f'<g transform="translate({x:.1f} {y:.1f}) scale({s*face:.3f} {s:.3f})">')
-    # cargo body
-    rect(-170,-78,150,56,C['blue'],3)
-    for i in range(1,6): line(-170+i*25,-74,-170+i*25,-26,C['blue2'],2)
-    line(-168,-58,-22,-58,C['blue2'],2)
-    rect(-174,-24,160,8,C['tyre'])
-    if load=='tarp': P(f'<path d="M-170 -78 Q-168 -112 -140 -114 H-48 Q-22 -112 -20 -78Z" fill="{random.choice([C["tarpG"],C["tarpR"],C["tarpB"],C["tarpO"]])}"/>'); line(-150,-104,-150,-80,C['white'],1.4); line(-95,-110,-95,-80,C['white'],1.4)
-    elif load=='sacks':
-        for r in range(2): sacks(-168+r*6,-96-r*16,140-r*12,18)
-    # cab
-    P(f'<path d="M-18 -16 V-84 Q-18 -92 -10 -92 H18 Q30 -92 34 -78 L40 -40 V-16Z" fill="{C["yel"]}"/>')
-    P(f'<path d="M0 -84 H18 Q26 -84 29 -74 L33 -56 H0Z" fill="{C["win"]}"/>')
-    rect(-18,-30,58,6,C['yel2'])
-    rect(36,-36,6,10,C['white'],2)
-    # wheels
-    for wx in (-145,-110,15):
-        circ(wx,-8,13,C['tyre']); circ(wx,-8,5,C['hub'])
-    P('</g>')
+def lattice(x, top, bottom, colour):
+    w = 30
+    line(x - w, bottom, x - 4, top, colour, 3); line(x + w, bottom, x + 4, top, colour, 3)
+    y = bottom
+    while y > top + 24:
+        f = (y - top) / (bottom - top); a = w * f + 4
+        line(x - a, y, x + a, y - 26, colour, 1.6); line(x + a, y, x - a, y - 26, colour, 1.6); y -= 26
+    line(x, top, x, top - 40, colour, 2.5)
+    circ(x - 10, top + 40, 4, colour)
 
-def person(x,y,s=1):
-    sh=random.choice(C['shirt'])
+def small_truck(x, y, s, body, cab, tarp):
     P(f'<g transform="translate({x:.1f} {y:.1f}) scale({s:.2f})">')
-    line(-2,-2,-2,-14,C['win'],3.4); line(2,-2,3,-14,C['win'],3.4)
-    rect(-4.5,-27,9,14,sh,3)
-    circ(0,-31,3.8,C['skin'])
+    P(f'<path d="M-150 -62 Q-150 -98 -120 -96 Q-95 -104 -70 -94 Q-45 -102 -22 -92 V-62Z" fill="{tarp}"/>')
+    rect(-152, -66, 132, 50, body, 3)
+    P(f'<path d="M-16 -16 V-80 H18 Q28 -80 32 -66 L38 -38 V-16Z" fill="{cab}"/>')
+    rect(0, -74, 24, 22, G[0], 2)
+    for wx in (-128, -96, 14):
+        circ(wx, -8, 12, G[7]); circ(wx, -8, 4, G[2])
     P('</g>')
 
-# far trucks by the warehouses
-for i,(tx,f) in enumerate([(130,1),(290,1),(1120,-1),(1260,-1),(1400,-1),(1540,-1),(470,1)]):
-    truck(tx,455+ (i%2)*6,0.55,f,random.choice(['tarp','tarp','sacks',None]))
+def big_truck(x, s, tarp, rope):
+    # Facing right, wheels on the road at y=1010.
+    P(f'<g transform="translate({x:.1f} 1010) scale({s:.2f})">')
+    # Load under a tarp, lumpy on top, roped down.
+    P(f'<path d="M-300 -110 Q-305 -170 -270 -172 Q-245 -192 -210 -176 Q-180 -196 -150 -178 Q-120 -190 -96 -168 Q-80 -150 -84 -110Z" fill="{tarp}"/>')
+    for k in range(6):
+        xx = -290 + k * 40
+        line(xx, -176 + (k % 2) * 8, xx + 10, -40, rope, 1.6)
+    line(-300, -140, -84, -140, rope, 1.4)
+    # Body.
+    rect(-306, -118, 228, 84, G[6], 3)
+    for k in range(1, 8): line(-306 + k * 28, -112, -306 + k * 28, -40, G[5], 2.4)
+    rect(-312, -36, 252, 12, G[7])
+    # Cab.
+    P(f'<path d="M-74 -26 V-150 Q-74 -160 -64 -160 H6 Q22 -160 28 -142 L40 -76 V-26Z" fill="{G[6]}"/>')
+    rect(-80, -162, 92, 10, G[7], 2)
+    P(f'<path d="M-40 -144 H2 Q12 -144 16 -132 L24 -100 H-40Z" fill="{G[0]}"/>')
+    rect(-66, -144, 20, 44, G[0], 2)
+    line(-74, -74, 40, -74, G[7], 2)
+    rect(30, -50, 16, 20, G[7], 2)
+    circ(34, -66, 5.5, LAMP)
+    line(46, -150, 56, -140, G[7], 3); rect(52, -142, 8, 22, G[7], 2)
+    for wx in (-268, -220, -16):
+        circ(wx, -14, 26, G[7]); circ(wx, -14, 10, G[4]); circ(wx, -14, 4, G[7])
+    P('</g>')
 
-# open loading shed (centre)
-poly([(280,470),(1060,470),(1060,560),(280,560)],C['shedIn'])
-for k in range(6): sacks(300+k*120,505,100,22)
-for k in range(5): sacks(330+k*130,485,90,20,C['tarpG'] if k%2 else C['sack'])
-for px in (330,560,800,1030): rect(px-4,470,8,100,C['post'])
-poly([(230,330),(1000,360),(1110,470),(290,455)],C['shedRoof'])
-poly([(290,455),(1110,470),(1110,492),(290,476)],C['shedEdge'])
-for k in range(1,12):
-    t=k/12; line(230+770*t,330+30*t,290+820*t,455+15*t,'#5A8BCB',1.6)
-# trucks at the shed
-truck(520,600,0.8,1,'sacks'); truck(760,608,0.8,1,'tarp'); truck(1000,618,0.85,-1,None)
-# right cluster
-for (tx,ty,s,f) in [(1180,560,0.7,-1),(1340,560,0.7,-1),(1250,640,0.8,-1),(1480,620,0.75,-1)]:
-    truck(tx,ty,s,f,random.choice(['tarp','sacks','tarp']))
-# left cluster
-for (tx,ty,s,f) in [(200,560,0.7,1),(330,610,0.75,1),(150,660,0.8,1)]:
-    truck(tx,ty,s,f,random.choice(['tarp','sacks']))
-# foreground trucks
-truck(250,820,1.25,1,None); truck(420,900,1.4,1,'tarp'); truck(130,760,1.1,1,None)
-# foreground building (bottom right)
-poly([(1180,760),(1600,700),(1600,900),(1180,900)],C['build'])
-poly([(1160,760),(1600,690),(1600,712),(1180,780)],C['bRoof'])
-for k in range(3): rect(1230+k*110,800-k*14,46,60,C['build2'])
-# people
-for _ in range(10):
-    px=random.uniform(150,1450); py=random.uniform(560,800)
-    if 1180<px and py>740: continue
-    person(px,py,random.uniform(0.9,1.3))
-svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration of a land port cargo yard">'+''.join(out)+'</svg>'
-open(sys.argv[1],'w').write(svg)
-print(len(svg))
+P(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Illustration of a land port: a border gate flying the Bangladesh flag, palm trees, a warehouse and loaded trucks">')
+P('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DDEDE6"/><stop offset="0.65" stop-color="#EEF1DD"/></linearGradient>'
+  '<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs>')
+rect(0, 0, W, H, 'url(#sky)')
+# Thin streaks of cloud.
+for (x, y, w) in [(950, 146, 760), (1280, 232, 640), (540, 462, 380), (1000, 518, 220)]:
+    rect(x, y, w, 7, '#FFFFFF', 4, 'opacity="0.7"')
+# Sun with a soft halo.
+circ(860, 650, 470, SUN_HALO, 'opacity="0.6"')
+circ(860, 650, 410, SUN)
+# Far layer: hazy trees, small palms, lamps, the tower.
+treeline(720, 18, 30, 60, G[0], 1)
+for (bx, cx, cy, s) in [(240, 232, 505, 0.45), (275, 268, 520, 0.42), (455, 450, 560, 0.5)]:
+    palm(bx, 760, cx, cy, s, G[1])
+lamp(195, 438, 700, G[2], 0.8)
+lattice(1318, 350, 650, G[2])
+lamp(1245, 350, 780, G[2])
+lamp(370, 410, 760, G[3])
+treeline(790, 14, 26, 50, G[1], 2)
+# Warehouse on the left.
+poly([(-20, 650), (150, 600), (490, 600), (490, 830), (-20, 830)], G[3])
+poly([(-20, 668), (150, 612), (300, 680), (300, 700), (150, 630), (-20, 690)], G[4])
+poly([(150, 612), (380, 606), (490, 680), (300, 680)], G[4])
+rect(250, 690, 240, 140, G[4])
+rect(40, 720, 260, 110, G[4])
+for k in range(5): rect(260 + k * 44, 720 - k * 6, 18, 12, G[2], 1)
+for k in range(4): line(134, 688 + k * 7, 162, 688 + k * 7, G[2], 2)
+rect(100, 770, 120, 60, G[5])
+rect(80, 762, 140, 10, G[2], 2)
+for (x, s) in [(210, 0.55), (350, 0.55), (490, 0.55), (620, 0.5)]:
+    small_truck(x, 860, s, G[2], G[3], G[1])
+# The border gate with the flag.
+gx = 860
+line(gx, 492, gx, 372, G[7], 4); circ(gx, 370, 5, G[7])
+P(f'<path d="M{gx} 378 Q{gx + 46} 366 {gx + 92} 380 L{gx + 92} 432 Q{gx + 46} 420 {gx} 432Z" fill="{FLAG_GREEN}"/>')
+circ(gx + 42, 406, 18, FLAG_RED)
+rect(gx - 86, 490, 172, 8, G[5])
+rect(gx - 80, 497, 160, 18, G[5])
+rect(gx - 140, 514, 280, 18, G[4])
+rect(gx - 250, 532, 500, 18, G[5])
+rect(gx - 200, 550, 400, 85, G[4])
+for k in range(-5, 6): rect(gx + k * 32 - 9, 560, 18, 7, G[2], 2)
+rect(gx - 200, 628, 400, 10, G[5])
+P(f'<path d="M{gx - 140} 638 Q{gx} 568 {gx + 140} 638Z" fill="{G[1]}"/>')
+for px in (gx - 200, gx + 140):
+    rect(px, 635, 60, 225, G[4])
+    rect(px + 18, 652, 24, 180, G[3], 3)
+    rect(px - 6, 830, 72, 30, G[5])
+# Guard booth.
+rect(1090, 790, 70, 70, G[4]); rect(1082, 780, 86, 12, G[5]); rect(1102, 808, 44, 24, G[2])
+# Nearer palms either side of the gate.
+palm(560, 860, 545, 520, 0.85, G[3])
+palm(1185, 870, 1170, 545, 0.85, G[3])
+palm(95, 900, 80, 450, 1.15, G[5])
+palm(1905, 880, 1860, 300, 1.25, G[5])
+palm(1880, 900, 1830, 540, 0.8, G[4])
+palm(1600, 880, 1590, 640, 0.6, G[3])
+# Ground, road and foreground trucks.
+treeline(845, 10, 20, 40, G[2], 3)
+rect(0, 860, W, 220, G[3])
+rect(0, 955, W, 70, G[4])
+tarps = [(G[5], G[2]), (G[3], G[1]), (G[7], G[4]), (G[4], G[1]), ('#DCE3B0', G[3]), (G[5], G[2])]
+for i, x in enumerate([140, 470, 800, 1120, 1440, 1770, 2090]):
+    tarp, rope = tarps[i % len(tarps)]
+    big_truck(x, 1.0, tarp, rope)
+rect(0, 1030, W, 50, G[7])
+rnd = random.Random(5)
+for x in range(0, W, 7):
+    line(x, 1032, x + rnd.uniform(-4, 4), 1032 - rnd.uniform(6, 22), G[6], 2)
+# Paper grain over everything, very light.
+rect(0, 0, W, H, '#FFFFFF', 0, 'filter="url(#grain)" opacity="0.12" style="mix-blend-mode:multiply"')
+P('</svg>')
+open(sys.argv[1], 'w').write(''.join(out))
+print(len(''.join(out)))

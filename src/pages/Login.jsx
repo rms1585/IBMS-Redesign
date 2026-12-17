@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, FormControlLabel, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { alpha } from '@mui/material/styles';
 import logo from '../assets/blpa-logo.png';
 import portView from '../assets/login-port-illustration.svg';
 import { KeyboardArrowDownRoundedIcon, VisibilityOffRoundedIcon, VisibilityRoundedIcon } from '../components/icons';
@@ -62,58 +61,72 @@ export default function Login() {
     <Box
       component="main"
       sx={{
-        position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, py: 10,
-        bgcolor: 'background.default', overflow: 'hidden', isolation: 'isolate',
-        // The illustration sits on its own layer behind the card.
-        '&::before': {
-          content: '""', position: 'absolute', inset: 0, zIndex: -1,
-          // A black overlay calms the photo, so the card and the language button stand out; a little stronger in dark mode.
-          backgroundImage: ({ palette }) => {
-            const overlay = alpha(palette.common.black, palette.mode === 'dark' ? 0.65 : 0.5);
-            return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
-          },
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        },
+        position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        px: { xs: 2, md: 6, lg: 15 }, py: 10,
+        bgcolor: 'background.default',
+        // A light illustration, so no overlay: the dark-green title reads on its sky. Anchored to the bottom so the
+        // trucks and the gate stay in view on tall phone screens.
+        backgroundImage: `url("${portView}")`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center bottom',
       }}
     >
       <LanguageMenu />
-      <Card component="form" noValidate onSubmit={submit} sx={{ width: '100%', maxWidth: 368, p: 3.5 }}>
-        <Stack alignItems="center" sx={{ mb: 3, textAlign: 'center' }}>
-          <Box component="img" src={logo} alt={t('Bangladesh Land Port Authority')} sx={{ width: 60, height: 60, mb: 2 }} />
-          <Typography variant="h6" component="h1">{t('Welcome')}</Typography>
-          <Typography variant="body2" color="text.secondary">{t('Login to your account')}</Typography>
-        </Stack>
-        <Stack spacing={2}>
-          <TextField
-            required fullWidth type="email" autoComplete="username" label={t('Email Address')}
-            value={email} onChange={(e) => setEmail(e.target.value)}
-            error={emailError} helperText={emailError ? t('Enter an email address.') : undefined}
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        alignItems="center"
+        justifyContent="space-between"
+        spacing={{ xs: 4, md: 6 }}
+        sx={{ width: '100%', maxWidth: 1680, mb: { md: '8vh' } }}
+      >
+        <Box sx={{ alignSelf: { md: 'flex-start' }, mt: { md: '-4vh' }, textAlign: { xs: 'center', md: 'left' }, maxWidth: 720 }}>
+          <Typography sx={{ color: 'primary.dark', fontWeight: 500, fontSize: { xs: '1rem', md: '1.375rem' }, mb: { xs: 1, md: 2 } }}>
+            {t('Bangladesh Land Port Authority')}
+          </Typography>
+          <Typography
+            component="h1"
+            sx={{ color: 'primary.darker', fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.01em', fontSize: { xs: '2rem', sm: '2.75rem', md: '3rem', lg: '3.5rem', xl: '4.25rem' } }}
+          >
+            {t('Integrated Border Management System')}
+          </Typography>
+        </Box>
+        <Card component="form" noValidate onSubmit={submit} sx={{ width: '100%', maxWidth: 400, p: 4, flexShrink: 0, boxShadow: 24 }}>
+          <Stack alignItems="center" sx={{ mb: 3, textAlign: 'center' }}>
+            <Box component="img" src={logo} alt={t('Bangladesh Land Port Authority')} sx={{ width: 60, height: 60, mb: 2 }} />
+            <Typography variant="h6" component="h2">{t('Welcome')}</Typography>
+            <Typography variant="body2" color="text.secondary">{t('Login to your account')}</Typography>
+          </Stack>
+          <Stack spacing={2}>
+            <TextField
+              required fullWidth type="email" autoComplete="username" label={t('Email Address')}
+              value={email} onChange={(e) => setEmail(e.target.value)}
+              error={emailError} helperText={emailError ? t('Enter an email address.') : undefined}
+            />
+            <TextField
+              required fullWidth type={showPassword ? 'text' : 'password'} autoComplete="off" label={t('Password')}
+              value={password} onChange={(e) => setPassword(e.target.value)}
+              error={passwordError} helperText={passwordError ? t('Enter a password.') : undefined}
+              slotProps={{
+                input: {
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton edge="end" aria-label={t(showPassword ? 'Hide password' : 'Show password')} onClick={() => setShowPassword((s) => !s)}>
+                        <PasswordIcon fontSize="small" />
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                },
+              }}
+            />
+          </Stack>
+          <FormControlLabel
+            sx={{ mt: 1, mb: 2 }}
+            control={<Checkbox size="small" checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
+            label={<Typography variant="body2">{t('Remember me')}</Typography>}
           />
-          <TextField
-            required fullWidth type={showPassword ? 'text' : 'password'} autoComplete="off" label={t('Password')}
-            value={password} onChange={(e) => setPassword(e.target.value)}
-            error={passwordError} helperText={passwordError ? t('Enter a password.') : undefined}
-            slotProps={{
-              input: {
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton edge="end" aria-label={t(showPassword ? 'Hide password' : 'Show password')} onClick={() => setShowPassword((s) => !s)}>
-                      <PasswordIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-        </Stack>
-        <FormControlLabel
-          sx={{ mt: 1, mb: 2 }}
-          control={<Checkbox size="small" checked={remember} onChange={(e) => setRemember(e.target.checked)} />}
-          label={<Typography variant="body2">{t('Remember me')}</Typography>}
-        />
-        <Button type="submit" variant="contained" size="large" fullWidth>{t('Login')}</Button>
-      </Card>
+          <Button type="submit" variant="contained" size="large" fullWidth>{t('Login')}</Button>
+        </Card>
+      </Stack>
     </Box>
   );
 }

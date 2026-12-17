@@ -1369,6 +1369,7 @@ const bn = {
   'Password': 'পাসওয়ার্ড',
   'Remember me': 'আমাকে মনে রাখুন',
   'Bangladesh Land Port Authority': 'বাংলাদেশ স্থলবন্দর কর্তৃপক্ষ',
+  'Integrated Border Management System': 'সমন্বিত সীমান্ত ব্যবস্থাপনা ব্যবস্থা',
   'Show password': 'পাসওয়ার্ড দেখুন',
   'Hide password': 'পাসওয়ার্ড লুকান',
   'Enter an email address.': 'একটি ইমেইল ঠিকানা লিখুন।',

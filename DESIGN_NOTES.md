@@ -1168,11 +1168,14 @@ reachable in the app today: both were removed by product-owner decision (2026-11
 The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
 email, password, Remember me, Login, and a language menu at the top right.
 
-- **Background (branch `login-illustration`):** `src/assets/login-port-illustration.svg`, a flat illustration of the
-  Benapole cargo yard photo (yellow trucks with blue bodies around an open blue-roofed loading shed, warehouses and trees
-  behind, a few people in the yard). Flat fills only, no gradients or shading, white crease lines for detail; drawn by a script at 1600x900 and
-  sized with `slice`, so it fills any screen. Sharp, no blur (nothing to hide), with the same black overlay (50%, 65% in
-  dark mode). The photo `login-port.webp` stays in the repo for the photo version on dashboard-tv.
+- **Layout and background (branch `login-illustration`, from a reference design by the product owner):** title on the
+  left ("Bangladesh Land Port Authority" in primary.dark, then "Integrated Border Management System" as the page's h1,
+  800 weight, primary.darker, 2 to 4.25 rem by screen), login card on the right (400 wide, "Welcome" is now an h2). On a
+  phone the title stacks centred above the card. Background `src/assets/login-port-illustration.svg`, drawn by
+  `scripts/login-illustration.py`: an all-green land port at sunrise (border gate with the Bangladesh flag in front of a
+  large pale-yellow sun, palms, a warehouse, lamp posts, a lattice tower, a row of loaded trucks), depth by lighter to
+  darker greens, light paper grain. 1920x1080, anchored to the bottom so the trucks always show. No overlay: the
+  illustration is light, so the dark title reads on it. Same in dark mode, where only the card turns dark.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.
