@@ -5,6 +5,10 @@ import math, random, sys
 random.seed(11)
 W, H = 1920, 1080
 # Depth palette, far (pale, hazy) to near (deep). Kept inside the brand green family.
+# The scene is drawn at full size, then scaled about the bottom centre so the title above has open sky.
+# Bands that run edge to edge are drawn wider (XL..XR) so they still reach both edges after scaling.
+SCALE = 0.8
+XL, XR = 960 - 960 / SCALE - 20, 960 + 960 / SCALE + 20
 G = ['#CFE6D3', '#B4D9BD', '#8CC69D', '#5FAE78', '#3A9A5E', '#25834A', '#1A6B3B', '#11532D']
 SUN, SUN_HALO, FLAG_RED, FLAG_GREEN, LAMP = '#F4D36B', '#F3E3A0', '#E2343F', '#0B6B3A', '#F2D35A'
 out = []
@@ -17,12 +21,12 @@ def circ(x, y, r, f, extra=''): P(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}
 
 def treeline(y, amp, rmin, rmax, colour, seed):
     rnd = random.Random(seed)
-    d, x = f'M-20 {y} ', -20
-    while x < W + 40:
+    d, x = f'M{XL:.0f} {y} ', XL
+    while x < XR:
         r = rnd.uniform(rmin, rmax)
         d += f'A{r:.0f} {r * 0.75:.0f} 0 0 1 {x + r * 1.5:.0f} {y - rnd.uniform(-amp, amp):.0f} '
         x += r * 1.5
-    P(f'<path d="{d} V{H} H-20Z" fill="{colour}"/>')
+    P(f'<path d="{d} V{H} H{XL:.0f}Z" fill="{colour}"/>')
 
 def palm(bx, by, cx, cy, s, colour):
     # Curved trunk, then fronds radiating like a star; each frond is a rib with spiky leaflets angled forward.
@@ -105,6 +109,7 @@ rect(0, 0, W, H, 'url(#sky)')
 # Thin streaks of cloud.
 for (x, y, w) in [(950, 146, 760), (1280, 232, 640), (540, 462, 380), (1000, 518, 220)]:
     rect(x, y, w, 7, '#FFFFFF', 4, 'opacity="0.7"')
+P(f'<g transform="translate(960 1080) scale({SCALE}) translate(-960 -1080)">')
 # Sun with a soft halo.
 circ(860, 650, 470, SUN_HALO, 'opacity="0.6"')
 circ(860, 650, 410, SUN)
@@ -157,21 +162,24 @@ rect(1090, 790, 70, 70, G[4]); rect(1082, 780, 86, 12, G[5]); rect(1102, 808, 44
 palm(560, 860, 545, 520, 0.85, G[3])
 palm(1185, 870, 1170, 545, 0.85, G[3])
 palm(95, 900, 80, 450, 1.15, G[5])
+palm(-150, 900, -175, 420, 1.1, G[5])
+palm(2100, 900, 2060, 470, 1.0, G[4])
 palm(1905, 880, 1860, 300, 1.25, G[5])
 palm(1880, 900, 1830, 540, 0.8, G[4])
 palm(1600, 880, 1590, 640, 0.6, G[3])
 # Ground, road and foreground trucks.
 treeline(845, 10, 20, 40, G[2], 3)
-rect(0, 860, W, 220, G[3])
-rect(0, 955, W, 70, G[4])
+rect(XL, 860, XR - XL, 220, G[3])
+rect(XL, 955, XR - XL, 70, G[4])
 tarps = [(G[5], G[2]), (G[3], G[1]), (G[7], G[4]), (G[4], G[1]), ('#DCE3B0', G[3]), (G[5], G[2])]
-for i, x in enumerate([100, 560, 1020, 1480, 1940]):  # ~90 px of road between trucks
+for i, x in enumerate([-360, 100, 560, 1020, 1480, 1940, 2400]):  # ~90 px of road between trucks
     tarp, rope = tarps[i % len(tarps)]
     big_truck(x, 1.0, tarp, rope)
-rect(0, 1030, W, 50, G[7])
+rect(XL, 1030, XR - XL, 50, G[7])
 rnd = random.Random(5)
-for x in range(0, W, 7):
+for x in range(int(XL), int(XR), 7):
     line(x, 1032, x + rnd.uniform(-4, 4), 1032 - rnd.uniform(6, 22), G[6], 2)
+P('</g>')
 # Paper grain over everything, very light.
 rect(0, 0, W, H, '#FFFFFF', 0, 'filter="url(#grain)" opacity="0.12" style="mix-blend-mode:multiply"')
 P('</svg>')

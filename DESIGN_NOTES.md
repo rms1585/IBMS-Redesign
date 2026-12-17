@@ -1174,7 +1174,8 @@ email, password, Remember me, Login, and a language menu at the top right.
   phone the title stacks centred above the card. Background `src/assets/login-port-illustration.svg`, drawn by
   `scripts/login-illustration.py`: an all-green land port at sunrise (border gate with the Bangladesh flag in front of a
   large pale-yellow sun, palms, a long gable-roofed warehouse seen from its corner (narrow gable end, long side running back), lamp posts, a lattice tower, a spaced row of loaded trucks), depth by lighter to
-  darker greens, light paper grain. 1920x1080, anchored to the bottom so the trucks always show. No overlay: the
+  darker greens, light paper grain. 1920x1080, anchored to the bottom so the trucks always show. The scene is drawn at 80%
+  of the frame (sky stays full), so the title has open sky to breathe; ground and trucks are drawn wider to reach both edges. No overlay: the
   illustration is light, so the dark title reads on it. Same in dark mode, where only the card turns dark.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
