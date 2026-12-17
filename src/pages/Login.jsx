@@ -63,15 +63,21 @@ export default function Login() {
       component="main"
       sx={{
         position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, py: 10,
-        bgcolor: 'background.default',
-        // A black overlay calms the photo, so the card and the language button stand out; a little stronger in dark mode.
-        backgroundImage: ({ palette }) => {
-          const overlay = alpha(palette.common.black, palette.mode === 'dark' ? 0.65 : 0.5);
-          return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
+        bgcolor: 'background.default', overflow: 'hidden', isolation: 'isolate',
+        // The photo sits on its own layer so it can be blurred without blurring the card.
+        '&::before': {
+          content: '""', position: 'absolute', inset: 0, zIndex: -1,
+          // A black overlay calms the photo, so the card and the language button stand out; a little stronger in dark mode.
+          backgroundImage: ({ palette }) => {
+            const overlay = alpha(palette.common.black, palette.mode === 'dark' ? 0.65 : 0.5);
+            return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
+          },
+          backgroundSize: 'cover',
+          // The top of the photo is sky; anchor low so the trucks and sheds stay in view on wide screens.
+          backgroundPosition: 'center 75%',
+          // A light blur softens truck names; the slight zoom hides the soft, see-through edges a blur leaves.
+          filter: 'blur(3px)', transform: 'scale(1.03)',
         },
-        backgroundSize: 'cover',
-        // The top of the photo is sky; anchor low so the trucks and sheds stay in view on wide screens.
-        backgroundPosition: 'center 75%',
       }}
     >
       <LanguageMenu />
