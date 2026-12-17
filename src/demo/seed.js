@@ -11,21 +11,115 @@ export function taggedBoes(manifests, boes) {
   const has = (lineId) => boes.some((b) => b.lines.includes(lineId)) || out.some((b) => b.lines.includes(lineId));
   manifests.forEach((m) => {
     [...new Set(m.lines.map((l) => l.importer))].forEach((bin) => {
-      const ain = m.tags?.[bin];
-      const open = m.lines.filter((l) => l.importer === bin && !has(l.id));
-      if (!ain || !open.length) return;
-      const n = boes.length + out.length + 1;
-      const at = m.receivedAt ?? today();
-      out.push({
-        id: `BOE-T${n}`, type: 'C', office: '601', reg: `C-${49100 + n * 7}`,
-        date: new Date(new Date(at).getTime() + 6 * 3600000).toISOString().slice(0, 10),
-        manifest: m.id, importer: bin, agency: ain, lines: open.map((l) => l.id),
-        recordedAt: at, source: 'BNSW', release: null, deliveredKg: 0, closed: false,
+      // An importer may give each Bill of Entry its own agency (product owner, 2026-12-14): one Bill of Entry per agency.
+      const open = m.lines.filter((l) => l.importer === bin && !has(l.id) && lineAgency(m, l));
+      [...new Set(open.map((l) => lineAgency(m, l)))].forEach((ain) => {
+        const n = boes.length + out.length + 1;
+        const at = m.receivedAt ?? today();
+        out.push({
+          id: `BOE-T${n}`, type: 'C', office: '601', reg: `C-${49100 + n * 7}`,
+          date: new Date(new Date(at).getTime() + 6 * 3600000).toISOString().slice(0, 10),
+          manifest: m.id, importer: bin, agency: ain, lines: open.filter((l) => lineAgency(m, l) === ain).map((l) => l.id),
+          recordedAt: at, source: 'BNSW', release: null, deliveredKg: 0, closed: false,
+        });
       });
     });
   });
   return out;
 }
+
+// The C&F agency acting on a line: the importer's choice for that Bill of Entry, else the one it tagged to all its
+// lines (product owner, 2026-12-14). null means the importer removed the agency.
+export function lineAgency(m, l) {
+  if (m?.lineTags && l.id in m.lineTags) return m.lineTags[l.id];
+  return m?.tags?.[l.importer] ?? null;
+}
+
+// When an agency was given its lines on a manifest: the latest time the importer assigned it one.
+export function assignedAtFor(m, ain) {
+  const times = m.lines.filter((l) => lineAgency(m, l) === ain)
+    .map((l) => m.lineTaggedAt?.[l.id] ?? m.taggedAt?.[l.importer]).filter(Boolean).sort();
+  return times.pop() ?? m.receivedAt;
+}
+
+// Delta Foods' own manifests for the importer app (product owner, 2026-12-14): three that BNSW has just sent with no
+// C&F agency yet, one shared with another importer, and two finished ones for the history.
+export function importerDemo() {
+  const D = '000234567-0202';
+  const done = (id, h, exporter, ain, goods) => ({
+    manifest: {
+      id, alias: `LC 0417-26-00${id.slice(-2)}`, source: 'BNSW', receivedAt: ago(h), exporter, closedAt: ago(h - 60),
+      lines: goods.map(([g, pk, kg], i) => line(id, i + 1, D, g, pk, kg)), tags: { [D]: ain },
+    },
+    boe: {
+      id: `BOE-H${id.slice(-3)}`, type: 'C', office: '601', reg: `C-4${id.slice(-4)}`, date: ago(h - 6).slice(0, 10),
+      manifest: id, importer: D, agency: ain, lines: goods.map((_, i) => `${id}-${i + 1}`), recordedAt: ago(h - 6), source: 'BNSW',
+      release: { at: ago(h - 40), source: 'BNSW', ref: `RO 601/2026/1${id.slice(-4)}`, kg: goods.reduce((s, x) => s + x[2], 0), exitNotes: {} },
+      deliveredKg: goods.reduce((s, x) => s + x[2], 0), closed: true,
+    },
+  });
+  const history = [
+    done('2026/601/08702', 220, 'Bharat Agro', '301112', [['Onions, red', 540, 13500]]),
+    done('2026/601/08715', 330, 'Patel Agro Exports', '301045', [['Rice, parboiled', 420, 10500], ['Lentils, red, split', 300, 6000]]),
+  ];
+  const manifests = [
+    {
+      id: '2026/601/08912', alias: 'LC 0417-26-0141', source: 'BNSW', receivedAt: ago(5), exporter: 'Bharat Agro',
+      lines: [line('2026/601/08912', 1, D, 'Onions, red', 1040, 26000, 'perishable'), line('2026/601/08912', 2, D, 'Garlic, dried', 600, 15000), line('2026/601/08912', 3, D, 'Ginger, fresh', 360, 9000, 'perishable')],
+      tags: {},
+    },
+    {
+      id: '2026/601/08915', alias: 'LC 0417-26-0144', source: 'BNSW', receivedAt: ago(3), exporter: 'Patel Agro Exports',
+      lines: [line('2026/601/08915', 1, D, 'Rice, parboiled', 800, 20000), line('2026/601/08915', 2, D, 'Mung beans', 320, 8000), line('2026/601/08915', 3, '000123456-0101', 'Cotton yarn, 30s combed', 200, 6000)],
+      tags: { '000123456-0101': '301045' },
+      // Rice already has Padma; Mung beans still waits for an agent (product owner, 2026-12-17).
+      lineTags: { '2026/601/08915-1': '301045' }, lineTaggedAt: { '2026/601/08915-1': ago(2.8) },
+    },
+    {
+      id: '2026/601/08918', alias: 'LC 0417-26-0147', source: 'BNSW', receivedAt: ago(1.5), exporter: 'Ganga Exports, Kolkata',
+      lines: [line('2026/601/08918', 1, D, 'Chickpeas', 480, 12000)],
+      tags: {},
+    },
+    ...history.map((x) => x.manifest),
+  ];
+  return { manifests, boes: history.map((x) => x.boe), visits: IMPORTER_VISITS(), bills: IMPORTER_BILLS() };
+}
+
+// 2026/601/08915 with its trucks and bills filled in, so the importer's detail page shows each section with data
+// while one Bill of Entry still waits for an agent (product owner, 2026-12-17). A demo exception: the border gate
+// would hold these trucks until every line has an agent.
+const IMPORTER_VISITS = () => [
+  {
+    id: 'V-26-I8915A', plate: 'WB 19 F 4402', kind: 'foreign', vehicleClass: '10-wheel truck', axles: 3,
+    driver: { name: 'Sujit Pal', nid: 'Car Pass driver ID 5402' }, carPass: 'CP-BEN-26-77702',
+    manifests: ['2026/601/08915'], enteredBy: '301045', enteredAt: ago(2.6), stage: 'Weighed',
+    gateIn: { at: ago(1.6), gate: 'Border gate 1', lane: 'Lane 1', by: 'Abdul Karim' },
+    weigh: { kg: 14320, at: ago(1.2), scale: 'Scale 1', source: 'Device', declaredKg: 14000, overTolerance: false, toleranceVersion: PORT.toleranceVersion },
+    events: {},
+  },
+  {
+    id: 'V-26-I8915B', plate: 'WB 23 K 7718', kind: 'foreign', vehicleClass: '10-wheel truck', axles: 3,
+    driver: { name: 'Gopal Das', nid: 'Car Pass driver ID 5419' }, carPass: 'CP-BEN-26-77719',
+    manifests: ['2026/601/08915'], enteredBy: '301045', enteredAt: ago(2.5), stage: 'Admitted',
+    gateIn: { at: ago(0.4), gate: 'Border gate 2', lane: 'Lane 3', by: 'Abdul Karim' },
+    events: {},
+  },
+];
+
+const IMPORTER_BILLS = () => {
+  const r = TARIFF.rates;
+  const bill = (no, h, lines, paid) => ({
+    id: `BILL-M${no}`, paymentId: `PAY-601-26-${no}`, party: '301045', for: { kind: 'manifest', id: '2026/601/08915' }, raisedAt: ago(h),
+    lines: lines.map(([k, qty, note]) => ({ what: r[k].what, qty, unit: r[k].unit, rate: r[k].rate, ...(note && { note }) })),
+    status: paid ? 'Paid' : 'Payment due', paidAt: paid ? ago(h - 0.5) : null, provider: paid ? 'Online payment gateway, provider confirmation received' : null,
+    ...(paid && { method: paid }), ...(paid && { paidBy: 'Padma C&F Agency' }),
+  });
+  return [
+    bill(951, 1.1, [['handling', 14, 'Rice, parboiled']]),
+    bill(952, 0.8, [['overnight', 1, 'WB 19 F 4402']]),
+    bill(953, 1.5, [['entrance', 1, '1 inland truck']], 'Mobile banking'),
+  ];
+};
 
 export const TARIFF = {
   version: 'Tariff order 2026/03',
@@ -530,18 +624,19 @@ export function createSeed() {
   const posting = postingDemo();
   const warehouse = warehouseDemo();
   const transship = transshipDemo();
+  const importer = importerDemo();
   return {
     seededAt: today(),
     bnswDown: false,
     exitCheckDown: false,
-    manifests: [...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests],
+    manifests: [...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests, ...importer.manifests],
     pendingManifests,
-    visits: [...visits, ...posting.visits, ...warehouse.visits, ...transship.visits],
-    boes: [...boes, ...taggedBoes([...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests], boes)],
+    visits: [...visits, ...posting.visits, ...warehouse.visits, ...transship.visits, ...importer.visits],
+    boes: [...boes, ...importer.boes, ...taggedBoes([...manifests, ...posting.manifests, ...warehouse.manifests, ...transship.manifests, ...importer.manifests], [...boes, ...importer.boes])],
     holds,
     deliveryRequests: [...deliveryRequests, ...inlandDemo()],
     passes,
-    bills: [...bills, ...billsDemo(), ...manifestBillsDemo(), ...truckBills([...visits, ...posting.visits, ...warehouse.visits, ...transship.visits], [...bills, ...billsDemo()])],
+    bills: [...bills, ...billsDemo(), ...manifestBillsDemo(), ...importer.bills, ...truckBills([...visits, ...posting.visits, ...warehouse.visits, ...transship.visits, ...importer.visits], [...bills, ...billsDemo()])],
     events,
     corrections,
     truckChanges: [],

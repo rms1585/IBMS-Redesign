@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Box, Card, Stack, Typography } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PageHeader, SearchField } from '../components/common';
-import { agencyName, importerName, usePort } from '../demo/PortStore';
+import { agencyName, importerName, lineAgency, usePort } from '../demo/PortStore';
 import { formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
 import { Fact, Facts, HoldRow, Id, Plate, ResponsiveTable, SectionTitle, SourceMarker, StatusPill } from '../demo/ui';
 import { tr, useT } from '../i18n/LanguageContext';
@@ -97,7 +97,7 @@ function ManifestRecord({ id }) {
               { label: 'Line', render: (l) => l.no },
               { label: 'Goods', render: (l) => l.goods },
               { label: 'Importer', render: (l) => importerName(l.importer) },
-              { label: 'C&F agency', priority: 'low', render: (l) => (m.tags[l.importer] ? agencyName(m.tags[l.importer]) : <StatusPill word="Open" />) },
+              { label: 'C&F agency', priority: 'low', render: (l) => (lineAgency(m, l) ? agencyName(lineAgency(m, l)) : <StatusPill word="Open" />) },
               { label: 'Declared weight', align: 'right', render: (l) => formatKg(l.declaredKg) },
               { label: 'Receipt weight', align: 'right', priority: 'low', render: (l) => { const v = visits.find((x) => x.receipt?.lines?.[l.id]); return v ? formatKg(v.receipt.lines[l.id].receiptKg) : '–'; } },
               { label: 'Bill of Entry', render: (l) => { const b = p.boeOfLine(l.id); return b ? <Stack spacing={0.5}><Id>{formatBoe(b)}</Id><SourceMarker source={b.source} /></Stack> : '–'; } },

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Box, Button, Card, Stack, Typography } from '@mui/material';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '../components/common';
-import { billTotals, importerName, usePort } from '../demo/PortStore';
+import { assignedAtFor, billTotals, importerName, lineAgency, usePort } from '../demo/PortStore';
 import { formatBDT, formatBoe, formatDate, formatDateTime, formatKg } from '../demo/format';
 import { Confirmation, Fact, Facts, HoldRow, Id, ResponsiveTable, SourceMarker, StatusPill } from '../demo/ui';
 import { LicenceBanner, useAgency } from './CfPortal';
@@ -68,7 +68,7 @@ export default function CfManifest() {
   const { ain } = useAgency();
   const [msg, setMsg] = useState('');
   const m = p.manifest(decodeURIComponent(manifestId));
-  if (!m || !Object.values(m.tags).includes(ain)) {
+  if (!m || !m.lines.some((l) => lineAgency(m, l) === ain)) {
     return (
       <>
         <PageHeader title={tr("Consignment")} links={[{ name: 'C&F portal', href: '/cf-portal' }, { name: 'Not found' }]} />
@@ -76,13 +76,13 @@ export default function CfManifest() {
       </>
     );
   }
-  const lines = m.lines.filter((l) => m.tags[l.importer] === ain);
+  const lines = m.lines.filter((l) => lineAgency(m, l) === ain);
   const visits = p.state.visits.filter((v) => v.manifests.includes(m.id));
   const boes = p.state.boes.filter((b) => b.manifest === m.id && b.agency === ain);
   const events = p.state.events.filter((e) => e.record === m.id).slice(0, 12);
   const visitOfLine = visits.find((v) => v.posting) ?? visits[0];
   const routes = [...new Set(lines.map((l) => routeOf(l, visitOfLine)))].sort().reverse();
-  const assigned = Object.entries(m.taggedAt ?? {}).filter(([bin]) => m.tags[bin] === ain).map(([, at]) => at).sort().pop() ?? m.receivedAt;
+  const assigned = assignedAtFor(m, ain);
   return (
     <>
       <PageHeader

@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
 import CfMobileApp, { MobileHome, MobileManifest, MobileManifests, MobileApprovals, MobileTrucks, MobileBills, MobileAlerts, MobileSoon, MobileProfile } from './mobile/CfMobile';
+import ImporterMobileApp, { ImporterAlerts, ImporterBills, ImporterHome, ImporterManifest, ImporterManifests, ImporterProfile, MobileLogin, MobileLoginApp } from './mobile/ImporterMobile';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import Dashboard from './pages/Dashboard';
@@ -50,6 +51,18 @@ export default function App() {
         <Route path="bills" element={<MobileBills />} />
         <Route path="alerts" element={<MobileAlerts />} />
         <Route path="profile" element={<MobileProfile />} />
+      </Route>
+      {/* One sign-in screen for both phone apps, then the importer app (product owner, 2026-12-14). */}
+      <Route path="mobile" element={<MobileLoginApp />}>
+        <Route index element={<MobileLogin />} />
+      </Route>
+      <Route path="importer-mobile" element={<ImporterMobileApp />}>
+        <Route index element={<ImporterHome />} />
+        <Route path="manifests" element={<ImporterManifests />} />
+        <Route path="manifests/:manifestId" element={<ImporterManifest />} />
+        <Route path="bills" element={<ImporterBills />} />
+        <Route path="alerts" element={<ImporterAlerts />} />
+        <Route path="profile" element={<ImporterProfile />} />
       </Route>
       <Route element={<DashboardLayout />}>
         <Route index element={<Home />} />

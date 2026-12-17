@@ -88,6 +88,10 @@ const hAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
 export const SEED_DOCS = [
   { id: 'DOC-S1', mid: '2026/601/08934', name: 'Invoice_BharatAgro_0309.pdf', type: 'Commercial invoice', at: hAgo(5), size: '412 KB', differences: [] },
   { id: 'DOC-S2', mid: '2026/601/08934', name: 'Packing_list_08934.jpg', type: 'Packing list', at: hAgo(3.5), size: '1.2 MB', differences: ['Gross weight'] },
+  // and three on 2026/601/08915, for the importer app's detail page (product owner, 2026-12-17).
+  { id: 'DOC-S3', mid: '2026/601/08915', name: 'BoE_copy_08915_rice.pdf', type: 'Bill of Entry copy', at: hAgo(2.2), size: '286 KB', differences: [] },
+  { id: 'DOC-S4', mid: '2026/601/08915', name: 'Invoice_PatelAgro_0144.pdf', type: 'Commercial invoice', at: hAgo(2.6), size: '390 KB', differences: [] },
+  { id: 'DOC-S5', mid: '2026/601/08915', name: 'Packing_list_08915.jpg', type: 'Packing list', at: hAgo(2.4), size: '980 KB', differences: ['Packages'] },
 ];
 export const withSeedDocs = (docs) => [...SEED_DOCS.filter((s) => !docs.some((d) => d.id === s.id)), ...docs];
 

@@ -3,7 +3,7 @@ import { Alert, Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, Typogr
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
-import { agencyOf, importerName, usePort, useStoredState, billTotals } from '../demo/PortStore';
+import { agencyOf, assignedAtFor, importerName, lineAgency, usePort, useStoredState, billTotals } from '../demo/PortStore';
 import { formatBDT, formatBoe, formatDate } from '../demo/format';
 import Label from '../components/Label';
 import { Confirmation, Id, ResponsiveTable } from '../demo/ui';
@@ -47,9 +47,9 @@ export function useCfManifests() {
   const { ain } = useAgency();
   const agency = agencyOf(ain);
   // The agency sees only consignments with a line an importer has tagged it to (Annex 7.1).
-  const mine = p.state.manifests.filter((m) => Object.values(m.tags).includes(ain));
+  const mine = p.state.manifests.filter((m) => m.lines.some((l) => lineAgency(m, l) === ain));
   const rows = mine.map((m) => {
-    const lines = m.lines.filter((l) => m.tags[l.importer] === ain);
+    const lines = m.lines.filter((l) => lineAgency(m, l) === ain);
     const v = p.visitOfManifest(m.id);
     const owed = p.state.bills.filter((b) => b.party === ain && b.status === 'Payment due' && p.boe(p.dr(b.for.id)?.boe)?.manifest === m.id).reduce((s, b) => s + billTotals(b).total, 0);
     const waiting = p.openReasons(m.id)[0];
@@ -64,10 +64,10 @@ export function useCfManifests() {
     party: [...new Set(r.lines.map((l) => importerName(l.importer)))].join(', '),
     // A Bill of Entry belongs to one importer: the approval card names the client of the Bill of Entry it shows (product owner, 2026-12-10).
     client: importerName((r.lines.find((l) => p.boeOfLine(l.id)) ?? r.lines[0])?.importer),
-    assigned: Object.entries(r.m.taggedAt ?? {}).filter(([bin]) => r.m.tags[bin] === ain).map(([, at]) => at).sort().pop() ?? r.m.receivedAt,
+    assigned: assignedAtFor(r.m, ain),
     owed: r.owed, open: Boolean(r.waiting),
     boes: [...new Set(r.lines.map((l) => p.boeOfLine(l.id)).filter(Boolean).map((b) => formatBoe(b)))],
-    pending: !approvals[r.m.id] && (PENDING_SEED.includes(r.m.id) || Object.keys(r.m.taggedAt ?? {}).some((bin) => r.m.tags[bin] === ain)),
+    pending: !approvals[r.m.id] && (PENDING_SEED.includes(r.m.id) || r.lines.some((l) => r.m.lineTaggedAt?.[l.id] || r.m.taggedAt?.[l.importer])),
     // Each line goes to transshipment or to a shed: the posting decides, and until then the rule Posting applies
     // (perishable goods are transshipped). A consignment has one route, never both: any line to a shed makes it
     // Warehousing (product owner, 2026-12-10).

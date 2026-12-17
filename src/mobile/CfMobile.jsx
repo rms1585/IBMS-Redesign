@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar, Badge, Box, Button, ButtonBase, Chip, ClickAwayListener, Drawer, IconButton, InputBase, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   AddRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloseRoundedIcon, SearchRoundedIcon, TuneRoundedIcon, CreditCardRoundedIcon, DescriptionRoundedIcon, HomeRoundedIcon,
   NotificationsNoneRoundedIcon, RvHookupRoundedIcon, WarningAmberRoundedIcon, NorthEastRoundedIcon, CheckRoundedIcon, KeyboardArrowDownRoundedIcon, AccessTimeRoundedIcon, SignpostRoundedIcon, ScaleRoundedIcon,
@@ -11,10 +11,11 @@ import {
 import { DOC_TYPES, withSeedDocs } from '../pages/CfExtras';
 import Label from '../components/Label';
 import PayDialog from '../components/PayDialog';
-import { agencyOf, billTotals, importerName, usePort, useStoredState } from '../demo/PortStore';
+import { agencyOf, assignedAtFor, billTotals, importerName, lineAgency, usePort, useStoredState } from '../demo/PortStore';
 import { formatBDT, formatBoe, formatDate, formatDateTime, formatDuration, formatKg, tons } from '../demo/format';
 import { StatusPill } from '../demo/ui';
 import { tr, useLanguage, useT } from '../i18n/LanguageContext';
+import { setMobileSession, useMobileSession } from './session';
 import { useCfManifests } from '../pages/CfPortal';
 import { billForOf, manifestBills } from '../pages/CfManifest';
 import { BD_CLASSES, INDIAN_CLASSES, INITIAL_BD, LiveStatus, bdSteps, indianSteps, routeOf } from '../pages/CfTrucks';
@@ -34,7 +35,7 @@ const TABS = [
 ];
 
 const Shell = createContext({ frame: null, toast: () => {} });
-const useShell = () => useContext(Shell);
+export const useShell = () => useContext(Shell);
 
 function useIsPhone() {
   const query = '(max-width: 600px)';
@@ -48,24 +49,24 @@ function useIsPhone() {
   return phone;
 }
 
-function BottomNav() {
+function BottomNav({ base, tabs, badges = {} }) {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const current = pathname.replace(BASE, '').split('/')[1] ?? '';
+  const current = pathname.replace(base, '').split('/')[1] ?? '';
   return (
     <Box component="nav" aria-label={t('Main')} sx={{ display: 'flex', borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper', px: 0.5, pt: 1, pb: 'calc(8px + env(safe-area-inset-bottom))' }}>
-      {TABS.map(({ path, label, Icon }) => {
+      {tabs.map(({ path, label, Icon }) => {
         const on = current === path;
         return (
           <ButtonBase
             key={label}
-            onClick={() => navigate(path ? `${BASE}/${path}` : BASE)}
+            onClick={() => navigate(path ? `${base}/${path}` : base)}
             aria-current={on ? 'page' : undefined}
             sx={{ flex: 1, flexDirection: 'column', gap: 0.5, py: 0.5, borderRadius: 2, color: on ? 'primary.main' : 'text.secondary' }}
           >
             <Box sx={{ px: 2, py: 0.5, borderRadius: 99, bgcolor: on ? (th) => alpha(th.palette.primary.main, 0.1) : 'transparent', display: 'flex', transition: 'background-color .2s' }}>
-              <Icon fontSize="small" />
+              <Badge badgeContent={badges[path] ?? 0} color="error" max={99}><Icon fontSize="small" /></Badge>
             </Box>
             <Typography variant="caption" sx={{ fontWeight: on ? 700 : 600, lineHeight: 1 }}>{t(label)}</Typography>
           </ButtonBase>
@@ -75,7 +76,7 @@ function BottomNav() {
   );
 }
 
-function AppBar({ title, subtitle, back, right }) {
+export function AppBar({ title, subtitle, back, right }) {
   const navigate = useNavigate();
   return (
     <Stack direction="row" alignItems="center" spacing={1} sx={{ px: back ? 1 : 2.5, pt: 'calc(12px + env(safe-area-inset-top))', pb: 1.5, bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', minHeight: 64 }}>
@@ -104,13 +105,21 @@ function Toast({ text, onClose }) {
 }
 
 // The layout route: frame, page area and (on top-level tabs) the bottom navigation.
+// Only a signed-in C&F agent gets in; anyone else starts at the sign-in screen (product owner, 2026-12-17).
 export default function CfMobileApp() {
+  const session = useMobileSession();
+  if (session?.role !== 'cf') return <Navigate to="/mobile" replace />;
+  return <MobileShell base={BASE} tabs={TABS} />;
+}
+
+// The phone frame both apps share (product owner, 2026-12-14): the C&F app and the importer app look the same.
+export function MobileShell({ base, tabs, badges, bare = false }) {
   const phone = useIsPhone();
   const { pathname } = useLocation();
   const frame = useRef(null);
   const [frameEl, setFrameEl] = useState(null);
   const [msg, setMsg] = useState('');
-  const nested = pathname.replace(BASE, '').split('/').filter(Boolean).length > 1;
+  const nested = bare || pathname.replace(base, '').split('/').filter(Boolean).length > 1;
   useEffect(() => setFrameEl(frame.current), []);
   const app = (
     <Box ref={frame} sx={{ position: 'relative', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden', bgcolor: 'background.neutral', transform: 'translateZ(0)' }}>
@@ -118,7 +127,7 @@ export default function CfMobileApp() {
         <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
           <Outlet />
         </Box>
-        {!nested && <BottomNav />}
+        {!nested && <BottomNav base={base} tabs={tabs} badges={badges} />}
         <Toast text={msg} onClose={() => setMsg('')} />
       </Shell.Provider>
     </Box>
@@ -135,11 +144,11 @@ export default function CfMobileApp() {
 
 // ----- Shared pieces -----
 
-function Page({ children }) {
+export function Page({ children }) {
   return <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', px: 2, py: 2 }}>{children}</Box>;
 }
 
-function MCard({ children, onClick, sx }) {
+export function MCard({ children, onClick, sx }) {
   const content = <Box sx={{ p: 2, width: '100%', textAlign: 'left' }}>{children}</Box>;
   return (
     <Box sx={{ bgcolor: 'background.paper', borderRadius: '16px', border: 1, borderColor: 'divider', overflow: 'hidden', ...sx }}>
@@ -148,7 +157,7 @@ function MCard({ children, onClick, sx }) {
   );
 }
 
-function Section({ title, extra, children }) {
+export function Section({ title, extra, children }) {
   return (
     <Box sx={{ mb: 3 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.25, px: 0.5, minHeight: 32 }}>
@@ -160,7 +169,7 @@ function Section({ title, extra, children }) {
   );
 }
 
-function Row({ label, children }) {
+export function Row({ label, children }) {
   return (
     <Stack direction="row" justifyContent="space-between" spacing={2} sx={{ py: 0.5 }}>
       <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>{tr(label)}</Typography>
@@ -171,7 +180,7 @@ function Row({ label, children }) {
 
 const RouteTags = ({ routes }) => routes.map((x) => <Label key={x} color={x === 'Transshipment' ? 'success' : 'default'}>{tr(x)}</Label>);
 
-function Empty({ children }) {
+export function Empty({ children }) {
   return <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 6, px: 3 }}>{children}</Typography>;
 }
 
@@ -188,7 +197,7 @@ function useDashboard() {
   const [bdAll] = useStoredState('cfBangladeshiTrucks', INITIAL_BD);
   const mine = listed.filter((r) => r.kind === 'Import' && r.open).map((r) => ({ r, m: p.manifest(r.id) })).filter((x) => x.m);
   const ids = new Set(mine.map((x) => x.m.id));
-  const myLines = (m) => m.lines.filter((l) => m.tags[l.importer] === ain);
+  const myLines = (m) => m.lines.filter((l) => lineAgency(m, l) === ain);
 
   // Alerts: anything that stops work outright.
   const alerts = [];
@@ -231,7 +240,7 @@ function useDashboard() {
 
 // Staggered tiles (product owner, 2026-12-09): a tall and a short tile per column, title top left, a round arrow top
 // right, the figure and its note bottom left. The first tile is the brand green, the rest white with a green arrow.
-function Tile({ label, value, unit, note, tall, brand, arrow, onClick }) {
+export function Tile({ label, value, unit, note, tall, brand, arrow, onClick }) {
   return (
     <ButtonBase onClick={onClick} sx={{
       position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'stretch',
@@ -500,7 +509,7 @@ export function MobileManifests() {
 const EMPTY_FOREIGN_M = { plate: '', cls: '10-wheel truck', driverName: '', driverId: '', carPass: '' };
 const EMPTY_INLAND_M = { plate: '', cls: '6-wheel truck', capacity: '', driver: '', mobile: '', boe: '', day: '' };
 
-function Sheet({ open, onClose, title, subtitle, why, action, onSave, children }) {
+export function Sheet({ open, onClose, title, subtitle, why, action, onSave, children }) {
   const t = useT();
   const { frame } = useShell();
   return (
@@ -582,7 +591,7 @@ function AddInlandSheet({ open, onClose, boes, onSave }) {
   );
 }
 
-function AddButton({ label, onClick, disabled, icon: Icon = AddRoundedIcon }) {
+export function AddButton({ label, onClick, disabled, icon: Icon = AddRoundedIcon }) {
   const t = useT();
   return (
     <Button
@@ -678,16 +687,16 @@ export function MobileManifest() {
   const [uploading, setUploading] = useState(false);
   const [paying, setPaying] = useState(null);
   const m = p.manifest(decodeURIComponent(manifestId));
-  if (!m || !Object.values(m.tags).includes(ain)) {
+  if (!m || !m.lines.some((l) => lineAgency(m, l) === ain)) {
     return (<><AppBar title={t('Consignment')} back={`${BASE}/manifests`} /><Page><Empty>{t('This consignment is not tagged to your agency.')}</Empty></Page></>);
   }
-  const lines = m.lines.filter((l) => m.tags[l.importer] === ain);
+  const lines = m.lines.filter((l) => lineAgency(m, l) === ain);
   const visits = p.state.visits.filter((v) => v.manifests.includes(m.id));
   const foreign = visits.filter((v) => v.kind !== 'inland');
   const visitOfLine = visits.find((v) => v.posting) ?? visits[0];
   // One route per consignment, never both: any line to a shed makes it Warehousing (product owner, 2026-12-10).
   const routes = [...new Set(lines.map((l) => routeOf(l, visitOfLine)))].sort().reverse().slice(0, 1);
-  const assigned = Object.entries(m.taggedAt ?? {}).filter(([bin]) => m.tags[bin] === ain).map(([, at]) => at).sort().pop() ?? m.receivedAt;
+  const assigned = assignedAtFor(m, ain);
   const inland = bdAll[m.id] ?? [];
   const bills = manifestBills(p, m, ain).sort((x, y) => (x.line && y.line ? (x.line < y.line ? -1 : 1) : x.line ? -1 : y.line ? 1 : 0));
   const owed = bills.filter((b) => b.status === 'Payment due').reduce((s, b) => s + billTotals(b).total, 0);
@@ -968,7 +977,7 @@ function useTrucks() {
   [...needApproval, ...listed].filter((r) => r.kind === 'Import').forEach((r) => {
     const m = p.manifest(r.id);
     if (!m) return;
-    const mine = m.lines.filter((l) => m.tags[l.importer] === ain);
+    const mine = m.lines.filter((l) => lineAgency(m, l) === ain);
     const boes = [...new Set(mine.map((l) => p.boeOfLine(l.id)).filter(Boolean).map((b) => formatBoe(b).replace(/\s\d{4}-\d{2}-\d{2}$/, '')))];
     p.state.visits.filter((v) => v.manifests.includes(m.id) && v.kind !== 'inland').forEach((v) => {
       const steps = indianSteps(v);
@@ -1086,8 +1095,8 @@ export function MobileTrucks() {
 // ----- Bills: every bill raised to the agency, grouped by manifest (product owner, 2026-12-09) -----
 // Amount, status and Pay lead each card; what the bill is for comes second; payment ID and time last.
 
-const stripDate = (txt) => txt.replace(/\s\d{4}-\d{2}-\d{2}$/, '');
-function billSubject(p, b) {
+export const stripDate = (txt) => txt.replace(/\s\d{4}-\d{2}-\d{2}$/, '');
+export function billSubject(p, b) {
   const whats = b.lines.map((l) => tr(l.what)).join(', ');
   if (b.line && p.boeOfLine(b.line)) return { k: 'Bill of Entry', v: stripDate(formatBoe(p.boeOfLine(b.line))), sub: [b.lines[0].note, whats].filter(Boolean).join(' · ') };
   if (b.for.kind === 'visit' || p.state.visits.some((v) => v.id === b.for.id)) {
@@ -1103,12 +1112,12 @@ function billSubject(p, b) {
   if (boes.length === 1) return { k: 'Bill of Entry', v: stripDate(formatBoe(boes[0])), sub: [notes, whats].filter(Boolean).join(' · ') };
   return { k: 'Charges', v: whats, sub: notes };
 }
-function billManifest(p, b) {
+export function billManifest(p, b) {
   if (b.for.kind === 'manifest') return b.for.id;
   if (b.for.kind === 'dr') return p.boe(p.dr(b.for.id)?.boe)?.manifest ?? null;
   return p.state.visits.find((v) => v.id === b.for.id)?.manifests?.[0] ?? null;
 }
-const daysDue = (b) => Math.floor((Date.now() - new Date(b.raisedAt).getTime()) / 86400000);
+export const daysDue = (b) => Math.floor((Date.now() - new Date(b.raisedAt).getTime()) / 86400000);
 
 function BillCard({ p, b, onPay }) {
   const t = useT();
@@ -1220,20 +1229,20 @@ export function MobileBills() {
 
 // ----- Alerts: what happened on the agency's manifests, the ones that need the officer first (product owner, 2026-12-09) -----
 
-const TONES = {
+export const TONES = {
   green: { bg: (th) => alpha(th.palette.primary.main, 0.1), fg: 'primary.main' },
   yellow: { bg: 'warning.lighter', fg: 'warning.dark' },
   red: { bg: 'error.lighter', fg: 'error.dark' },
   blue: { bg: 'info.lighter', fg: 'info.dark' },
 };
 const ALERT_FILTERS = [['all', 'All'], ['action', 'Action needed'], ['trucks', 'Trucks'], ['bills', 'Bills'], ['customs', 'Customs']];
-function ago(at) {
+export function ago(at) {
   const min = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   if (min < 60) return `${min} ${tr('min ago')}`;
   if (min < 24 * 60) return `${Math.floor(min / 60)} ${tr('h ago')}`;
   return formatDateTime(at);
 }
-const dayGroup = (at) => {
+export const dayGroup = (at) => {
   const d = new Date(at); const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
   return d.toDateString() === today.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : 'Earlier';
 };
@@ -1399,7 +1408,7 @@ export function MobileAlerts() {
 const NO_READ = {};
 
 // The signer's photo, kept on this device (product owner, 2026-12-10). Without one, the initials show.
-const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+export const initials = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 function ProfileAvatar({ agency, size }) {
   const [photo] = useStoredState('cfProfilePhoto', null);
@@ -1509,7 +1518,7 @@ export function MobileProfile() {
             </Stack>
           </MCard>
         </Section>
-        <Button fullWidth size="large" variant="outlined" color="error" startIcon={<LogoutRoundedIcon />} onClick={() => navigate('/')} sx={{ borderColor: 'error.main', mb: 2 }}>
+        <Button fullWidth size="large" variant="outlined" color="error" startIcon={<LogoutRoundedIcon />} onClick={() => { setMobileSession(null); navigate('/mobile', { replace: true }); }} sx={{ borderColor: 'error.main', mb: 2 }}>
           {t('Sign out')}
         </Button>
       </Page>

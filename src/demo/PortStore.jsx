@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRole } from '../RoleContext';
-import { billsDemo, createSeed, inlandDemo, PARTIES, PORT, postingDemo, taggedBoes, TARIFF, transshipDemo, truckBills, manifestBillsDemo, warehouseDemo } from './seed';
+import { assignedAtFor, billsDemo, createSeed, importerDemo, inlandDemo, lineAgency, PARTIES, PORT, postingDemo, taggedBoes, TARIFF, transshipDemo, truckBills, manifestBillsDemo, warehouseDemo } from './seed';
+
+export { assignedAtFor, lineAgency };
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
 // One operating record per manifest and per truck visit, built from entries each checkpoint adds (M2 4.9).
@@ -36,6 +38,23 @@ const loadLocal = () => {
       // and their unpaid bills (2026-12-02).
       const hasBill = new Set((saved.bills ?? []).map((b) => b.id));
       if (saved.bills) saved.bills = [...saved.bills, ...[...billsDemo(), ...manifestBillsDemo()].filter((b) => !hasBill.has(b.id))];
+      // Delta Foods' manifests for the importer app, with the Bills of Entry of the finished ones (2026-12-14).
+      const imp = importerDemo();
+      const hasMan = new Set((saved.manifests ?? []).map((m) => m.id));
+      if (saved.manifests && !imp.manifests.every((m) => hasMan.has(m.id))) {
+        saved.manifests = [...saved.manifests, ...imp.manifests.filter((m) => !hasMan.has(m.id))];
+        const hasBoe = new Set((saved.boes ?? []).map((b) => b.id));
+        saved.boes = [...(saved.boes ?? []), ...imp.boes.filter((b) => !hasBoe.has(b.id))];
+      }
+      // 2026/601/08915 got its rice line's agent, two trucks and three bills (2026-12-17).
+      const rice = '2026/601/08915-1';
+      saved.manifests = (saved.manifests ?? []).map((m) => (m.id === '2026/601/08915' && !(m.lineTags && rice in m.lineTags)
+        ? { ...m, lineTags: { ...m.lineTags, [rice]: '301045' }, lineTaggedAt: { ...m.lineTaggedAt, [rice]: imp.manifests.find((x) => x.id === m.id).lineTaggedAt[rice] } }
+        : m));
+      const hasVisit = new Set((saved.visits ?? []).map((v) => v.id));
+      if (saved.visits) saved.visits = [...saved.visits, ...imp.visits.filter((v) => !hasVisit.has(v.id))];
+      const hasImpBill = new Set((saved.bills ?? []).map((b) => b.id));
+      if (saved.bills) saved.bills = [...saved.bills, ...imp.bills.filter((b) => !hasImpBill.has(b.id))];
       // and a Bill of Entry on every tagged line, since the officer tags it with the manifest (2026-12-09).
       if (saved.bills && saved.visits) saved.bills = [...saved.bills, ...truckBills(saved.visits, saved.bills)];
       if (saved.boes && saved.manifests) saved.boes = [...saved.boes, ...taggedBoes(saved.manifests, saved.boes)];
@@ -208,12 +227,12 @@ export function PortProvider({ children }) {
         ];
       }
       const lines = linesOfVisit(v);
-      const untagged = lines.filter((l) => !manifest(l.manifest).tags[l.importer]);
+      const untagged = lines.filter((l) => !lineAgency(manifest(l.manifest), l));
       const checks = [
         { label: 'Manifest from BNSW', state: 'pass', text: v.manifests.join(', ') },
         untagged.length
           ? { label: 'Importer has tagged a C&F agency', state: 'fail', text: `${importerName(untagged[0].importer)} has not tagged a C&F agency to line ${untagged[0].no}. The importer tags one in its portal.` }
-          : { label: 'Importer has tagged a C&F agency', state: 'pass', text: lines.map((l) => agencyName(manifest(l.manifest).tags[l.importer])).filter((x, i, a) => a.indexOf(x) === i).join(', ') },
+          : { label: 'Importer has tagged a C&F agency', state: 'pass', text: lines.map((l) => agencyName(lineAgency(manifest(l.manifest), l))).filter((x, i, a) => a.indexOf(x) === i).join(', ') },
         v.enteredBy
           ? { label: 'Truck entered by the tagged agency', state: 'pass', text: `${agencyName(v.enteredBy)}` }
           : { label: 'Truck entered by the tagged agency', state: 'fail', text: 'No tagged agency has entered this truck. It waits outside until the agency enters it.' },
@@ -265,10 +284,7 @@ export function PortProvider({ children }) {
       const v = visitOfManifest(mid);
       if (!v) reasons.push('No truck visit yet.');
       else if (v.stage !== 'Exited') reasons.push(`Foreign truck ${v.plate} has not exited.`);
-      const importers = [...new Set(m.lines.map((l) => l.importer))];
-      importers.forEach((bin) => {
-        if (!m.tags[bin]) reasons.push(`${importerName(bin)} has not tagged a C&F agency.`);
-      });
+      m.lines.filter((l) => !lineAgency(m, l)).forEach((l) => reasons.push(`${importerName(l.importer)} has not tagged a C&F agency to line ${l.no}.`));
       m.lines.forEach((l) => {
         const b = boeOfLine(l.id);
         if (!b) reasons.push(`Line ${l.no}: no Bill of Entry recorded.`);
@@ -339,10 +355,55 @@ export function PortProvider({ children }) {
           const m = n.manifests.find((x) => x.id === mid);
           const prev = m.tags[bin];
           m.tags[bin] = ain;
+          // Tagging from the web portal covers every line of the importer: any per-line choice gives way.
+          if (m.lineTags) m.lineTags = Object.fromEntries(Object.entries(m.lineTags).filter(([lid]) => m.lines.find((l) => l.id === lid)?.importer !== bin));
+          n.boes.filter((b) => b.manifest === mid && b.importer === bin && !b.release).forEach((b) => { b.agency = ain; });
           m.taggedAt = { ...m.taggedAt, [bin]: new Date().toISOString() };
           // The Bill of Entry is tagged together with the manifest; lines that had one keep it.
           n.boes.push(...taggedBoes([{ ...m, tags: { [bin]: ain } }], n.boes));
           log(prev ? `${importerName(bin)} re-tagged its lines on ${mid} from ${agencyName(prev)} to ${agencyName(ain)}; ${agencyName(prev)} lost access` : `${importerName(bin)} tagged ${agencyName(ain)} to its lines on ${mid}`, mid);
+        }),
+
+      // Importer mobile app (product owner, 2026-12-14): a C&F agency for each Bill of Entry. lineIds are the lines of
+      // the Bills of Entry chosen; a line without one yet gets its own Bill of Entry for the agency.
+      assignLines: (mid, lineIds, ain) =>
+        change((n, { log }) => {
+          const m = n.manifests.find((x) => x.id === mid);
+          const at = new Date().toISOString();
+          m.lineTags = { ...m.lineTags };
+          m.lineTaggedAt = { ...m.lineTaggedAt };
+          const moved = [];
+          lineIds.forEach((lid) => {
+            const l = m.lines.find((x) => x.id === lid);
+            const prev = lineAgency(m, l);
+            if (prev === ain) return;
+            m.lineTags[lid] = ain;
+            m.lineTaggedAt[lid] = at;
+            moved.push({ l, prev });
+            const b = n.boes.find((x) => x.lines.includes(lid));
+            if (b) b.agency = ain;
+            else {
+              const k = n.boes.length + 1;
+              n.boes.push({ id: `BOE-I${k}-${Date.now() % 100000}`, type: 'C', office: '601', reg: `C-${49100 + k * 7}`, date: at.slice(0, 10), manifest: mid, importer: l.importer, agency: ain, lines: [lid], recordedAt: at, source: 'BNSW', release: null, deliveredKg: 0, closed: false });
+            }
+          });
+          moved.forEach(({ l, prev }) => log(prev
+            ? `${importerName(l.importer)} changed the C&F agency of line ${l.no} on ${mid} from ${agencyName(prev)} to ${agencyName(ain)}; ${agencyName(prev)} lost access`
+            : `${importerName(l.importer)} assigned ${agencyName(ain)} to line ${l.no} on ${mid}`, mid));
+        }),
+      unassignLines: (mid, lineIds) =>
+        change((n, { log }) => {
+          const m = n.manifests.find((x) => x.id === mid);
+          m.lineTags = { ...m.lineTags };
+          lineIds.forEach((lid) => {
+            const l = m.lines.find((x) => x.id === lid);
+            const prev = lineAgency(m, l);
+            if (!prev) return;
+            m.lineTags[lid] = null;
+            // A Bill of Entry Customs has not released goes with the agency that filed it.
+            n.boes = n.boes.filter((b) => !(b.lines.includes(lid) && !b.release));
+            log(`${importerName(l.importer)} removed ${agencyName(prev)} from line ${l.no} on ${mid}`, mid);
+          });
         }),
 
       // C&F portal (M-01)
@@ -446,11 +507,12 @@ export function PortProvider({ children }) {
           bl.provider = `Marked received by ${actor.name}`;
           log(`Payment marked received by hand for ${bl.paymentId}`, bl.for.id, 'Typed by hand');
         }),
-      payBill: (billId, method) =>
+      payBill: (billId, method, paidBy) =>
         change((n, { log }) => {
           const bl = n.bills.find((x) => x.id === billId);
           bl.status = 'Paid';
           bl.paidAt = new Date().toISOString();
+          if (paidBy) bl.paidBy = paidBy;
           bl.provider = 'Online payment gateway, provider confirmation received';
           if (method) bl.method = method === 'card' ? 'Card' : 'Mobile banking';
           log(`Payment confirmed by the provider for ${bl.paymentId}${bl.method ? ` (${bl.method})` : ''}`, bl.for.id, 'Payment provider', { name: 'Payment provider', role: 'Payment service' });
@@ -502,7 +564,7 @@ export function PortProvider({ children }) {
           // BG-3: the arrival goes to BNSW (request 2) and the tagged C&F agency is alerted.
           const record = v.manifests[0] ?? v.carPassManifest;
           const m = n.manifests.find((x) => x.id === record);
-          const agencies = [...new Set(Object.values(m?.tags ?? {}))];
+          const agencies = [...new Set((m?.lines ?? []).map((l) => lineAgency(m, l)).filter(Boolean))];
           log(n.bnswDown ? `Arrival of ${v.plate} queued for BNSW (request 2); sent when BNSW returns` : `Arrival of ${v.plate} sent to BNSW (request 2)`, record, 'IBMS', { name: 'IBMS', role: 'System' });
           if (agencies.length) log(`Alert to ${agencies.map((ain) => agencyName(ain)).join(', ')}: truck ${v.plate} admitted at Border gate 1`, record, 'IBMS', { name: 'IBMS', role: 'System' });
         }),
