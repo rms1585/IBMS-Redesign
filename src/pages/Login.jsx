@@ -73,8 +73,7 @@ export default function Login() {
             return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
           },
           backgroundSize: 'cover',
-          // The top of the photo is sky; anchor low so the trucks and sheds stay in view on wide screens.
-          backgroundPosition: 'center 75%',
+          backgroundPosition: 'center',
           // A light blur softens truck names; the slight zoom hides the soft, see-through edges a blur leaves.
           filter: 'blur(3px)', transform: 'scale(1.03)',
         },
