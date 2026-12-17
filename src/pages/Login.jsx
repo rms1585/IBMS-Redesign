@@ -70,7 +70,8 @@ export default function Login() {
           return `linear-gradient(${overlay}, ${overlay}), url("${portView}")`;
         },
         backgroundSize: 'cover',
-        backgroundPosition: 'center',
+        // The top of the photo is sky; anchor low so the trucks and sheds stay in view on wide screens.
+        backgroundPosition: 'center 75%',
       }}
     >
       <LanguageMenu />

@@ -1168,9 +1168,10 @@ reachable in the app today: both were removed by product-owner decision (2026-11
 The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
 email, password, Remember me, Login, and a language menu at the top right.
 
-- **Background:** `src/assets/login-port.webp`, an aerial photo of a container yard supplied by the product owner
-  (usage rights to be confirmed). Slightly blurred, so no shipping company name can be read, in its own colours, with a
-  black overlay on top (50%, 65% in dark mode). Centred behind the card. It replaced four earlier photos the same day.
+- **Background:** `src/assets/login-port.webp`, a high view of the Benapole cargo yard (trucks under tarpaulins in
+  front of the sheds) supplied by the product owner on 2026-12-17 (usage rights to be confirmed). Not blurred, in its own
+  colours, with a black overlay on top (50%, 65% in dark mode). Its top half is sky, so it is anchored at 75% down
+  rather than centred, keeping the trucks in view on wide screens. It replaced five earlier photos.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.
