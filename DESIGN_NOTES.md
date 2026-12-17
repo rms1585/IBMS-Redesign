@@ -1195,5 +1195,5 @@ so the stage names line up across a row. Applies to every journey page and the T
 
 Each truck card under Posting → Assign posting reads "Weighed today at 05:03 · 2 lines" (or "Weighed on 2026-12-02
 at 14:05" for an earlier day), then "Waiting for 6 h 12 min" on the line below. The waiting time counts from the
-weigh, in Bangladesh time, and sits in a soft warning chip with a clock (the shared `Label`, regular weight) because it decides who goes next.
+weigh, in Bangladesh time, and sits in a filled orange (Warning) chip with a clock (the shared `Label`, regular weight) because it decides who goes next.
 Holding area cards are unchanged.
