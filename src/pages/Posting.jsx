@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Box, Button, Dialog, IconButton, ListItemIcon, ListSubheader, Menu, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
-import { AssignPostingIcon, CheckCircleRoundedIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { AccessTimeRoundedIcon, AssignPostingIcon, CheckCircleRoundedIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon, WarningAmberRoundedIcon } from '../components/icons';
 import Label from '../components/Label';
 import VehicleTerminal from './VehicleTerminal';
 import { PageHeader, SearchField } from '../components/common';
@@ -56,7 +56,9 @@ function WaitingSince({ weighedAt, lines }) {
     <Typography variant="caption" color="text.secondary" component="div">
       <Box component="span" sx={{ display: 'block' }}>{weighedWhen(weighedAt)} · {lines} {lines === 1 ? tr('line') : tr('lines')}</Box>
       {' '}
-      <Box component="span" sx={{ display: 'block', mt: 0.25, color: 'text.primary', fontWeight: 600 }}>{fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}</Box>
+      <Label color="warning" startIcon={<AccessTimeRoundedIcon sx={{ fontSize: 16 }} />} sx={{ mt: 0.75, height: 22 }}>
+        {fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}
+      </Label>
     </Typography>
   );
 }
