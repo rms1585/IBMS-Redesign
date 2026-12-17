@@ -56,7 +56,7 @@ function WaitingSince({ weighedAt, lines }) {
     <Typography variant="caption" color="text.secondary" component="div">
       <Box component="span" sx={{ display: 'block' }}>{weighedWhen(weighedAt)} · {lines} {lines === 1 ? tr('line') : tr('lines')}</Box>
       {' '}
-      <Label color="warning" startIcon={<AccessTimeRoundedIcon sx={{ fontSize: 16 }} />} sx={{ mt: 0.75, height: 22 }}>
+      <Label color="warning" startIcon={<AccessTimeRoundedIcon sx={{ fontSize: 16 }} />} sx={{ mt: 0.75, height: 22, fontWeight: 400 }}>
         {fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}
       </Label>
     </Typography>
