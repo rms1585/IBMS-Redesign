@@ -54,9 +54,9 @@ function weighedWhen(iso) {
 function WaitingSince({ weighedAt, lines }) {
   return (
     <Typography variant="caption" color="text.secondary" component="div">
-      {weighedWhen(weighedAt)} · {lines} {lines === 1 ? tr('line') : tr('lines')}
-      <br />
-      {fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}
+      <Box component="span" sx={{ display: 'block' }}>{weighedWhen(weighedAt)} · {lines} {lines === 1 ? tr('line') : tr('lines')}</Box>
+      {' '}
+      <Box component="span" sx={{ display: 'block' }}>{fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}</Box>
     </Typography>
   );
 }
