@@ -1190,3 +1190,9 @@ stage is read there. This replaces the "slowest stage under it" part of "Everyth
 In the journey stage cards (`StageCard`), "usual N" sits at the right of the minutes line and drops to its own line
 when the card is narrow; a status tag drops under the stage name the same way. Content starts at the top of the card,
 so the stage names line up across a row. Applies to every journey page and the TV display.
+
+## Posting queue cards: weighed time, then waiting time (2026-12-17)
+
+Each truck card under Posting → Assign posting reads "Weighed today at 05:03 · 2 lines" (or "Weighed on 2026-12-02
+at 14:05" for an earlier day), then "Waiting for 6 h 12 min" on the line below. The waiting time counts from the
+weigh, in Bangladesh time. Holding area cards are unchanged.

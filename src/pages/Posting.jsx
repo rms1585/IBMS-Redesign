@@ -9,7 +9,7 @@ import { PageHeader, SearchField } from '../components/common';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { usePortRules } from '../demo/portRules';
 import { storageRules as SEED_RULES } from '../data/mock';
-import { billableTonnes, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
+import { billableTonnes, dayKey, formatDate, formatDateTime, formatDuration, formatKg, searchKey } from '../demo/format';
 import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, infoSurface, StickyQueueHead, HoldRow, Plate, QueueList, useKeyAction } from '../demo/ui';
 
 const NO_MAP = {};
@@ -25,6 +25,7 @@ const ruleCategoryOf = (line) => {
   return null;
 };
 import { useT, tr } from '../i18n/LanguageContext';
+import { fill } from './operations/journeys';
 
 // M-05: route each line, check free space, propose a shed; the holding area is only for trucks with nowhere to go.
 
@@ -40,6 +41,25 @@ function useFreeSpace() {
 
 // The three queues of the page.
 const isWaiting = (v) => v.stage === 'Weighed' && !v.posting && !v.holding;
+
+// "Weighed today at 05:03", or "Weighed on 2026-12-02 at 14:05" for an earlier day (Bangladesh time).
+function weighedWhen(iso) {
+  const time = formatDateTime(iso).slice(-5);
+  return formatDate(iso) === dayKey()
+    ? fill(tr('Weighed today at {time}'), { time })
+    : fill(tr('Weighed on {date} at {time}'), { date: formatDate(iso), time });
+}
+
+// A waiting truck's card: when it was weighed, then how long it has waited since, which is what decides who goes first.
+function WaitingSince({ weighedAt, lines }) {
+  return (
+    <Typography variant="caption" color="text.secondary" component="div">
+      {weighedWhen(weighedAt)} · {lines} {lines === 1 ? tr('line') : tr('lines')}
+      <br />
+      {fill(tr('Waiting for {time}'), { time: formatDuration(weighedAt) })}
+    </Typography>
+  );
+}
 const isHeld = (v) => (v.holding || v.stage === MANIFEST_WAIT) && !v.posting && v.stage !== 'Exited';
 // Proposed to the sheds: the shed has not answered yet, or it rejected the posting and the truck needs a new one.
 const isProposed = (v) => v.posting && v.posting.accepted !== true && v.stage !== 'Exited';
@@ -307,11 +327,13 @@ function PostingBench({ tab, view, onDone }) {
             render={(x) => (
               <>
                 <Plate>{x.plate}</Plate>
-                <Typography variant="caption" color="text.secondary" component="div">
-                  {holdingTab
-                    ? `${x.stage === MANIFEST_WAIT ? tr(MANIFEST_WAIT) : x.holding.reason} · ${formatDuration(x.holding?.since ?? x.weigh?.at ?? x.gateIn?.at)}`
-                    : `Weighed ${formatDuration(x.weigh.at)} ago · ${p.linesOfVisit(x).length} ${p.linesOfVisit(x).length === 1 ? tr('line') : tr('lines')}`}
-                </Typography>
+                {holdingTab ? (
+                  <Typography variant="caption" color="text.secondary" component="div">
+                    {`${x.stage === MANIFEST_WAIT ? tr(MANIFEST_WAIT) : x.holding.reason} · ${formatDuration(x.holding?.since ?? x.weigh?.at ?? x.gateIn?.at)}`}
+                  </Typography>
+                ) : (
+                  <WaitingSince weighedAt={x.weigh.at} lines={p.linesOfVisit(x).length} />
+                )}
               </>
             )}
           />
