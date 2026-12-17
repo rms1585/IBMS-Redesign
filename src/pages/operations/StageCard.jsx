@@ -18,18 +18,21 @@ export default function StageCard({ number, name, status, now, nowText, mins, us
   return (
     <Box
       sx={(th) => ({
-        height: '100%', p: 1.25, borderRadius: 1.5, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 0.5,
+        height: '100%', minWidth: 0, p: 1.25, borderRadius: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5,
         bgcolor: kind === 'stage' ? 'background.paper' : 'background.neutral',
         border: `1px ${kind === 'outside' ? 'dashed' : 'solid'} ${th.palette.divider}`,
         borderTop: `3px solid ${slow ? th.palette.warning.main : kind === 'stage' ? th.palette.primary.main : th.palette.divider}`,
       })}
     >
-      <Stack direction="row" alignItems="center" gap={0.75} sx={{ minHeight: 24 }}>
-        {number && (
-          <Box sx={{ width: 20, height: 20, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'background.neutral', typography: 'caption', fontWeight: 700, flexShrink: 0 }}>{number}</Box>
-        )}
-        <Typography variant="subtitle2" sx={{ lineHeight: 1.3 }}>{t(name)}</Typography>
-        {status && <StatusPill word={status} sx={{ ml: 'auto' }} />}
+      {/* In a narrow card the status drops under the name, and a long name breaks, so nothing leaves the card. */}
+      <Stack direction="row" flexWrap="wrap" alignItems="center" justifyContent="space-between" gap={0.75} sx={{ minHeight: 24 }}>
+        <Stack direction="row" alignItems="center" gap={0.75} sx={{ minWidth: 0, maxWidth: '100%' }}>
+          {number && (
+            <Box sx={{ width: 20, height: 20, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: 'background.neutral', typography: 'caption', fontWeight: 700, flexShrink: 0 }}>{number}</Box>
+          )}
+          <Typography variant="subtitle2" sx={{ minWidth: 0, lineHeight: 1.3, overflowWrap: 'anywhere', hyphens: 'auto' }}>{t(name)}</Typography>
+        </Stack>
+        {status && <StatusPill word={status} />}
       </Stack>
       {now != null && (
         <Stack direction="row" alignItems="baseline" gap={0.75}>
@@ -40,11 +43,14 @@ export default function StageCard({ number, name, status, now, nowText, mins, us
       {mins != null && (
         <Box>
           <UsualBar mins={mins} usual={usual} slowAt={SLOW_AT} />
-          <Typography variant="caption" color="text.secondary" component="div" sx={{ whiteSpace: 'nowrap' }}>
-            <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{fill(t('{n} min'), { n: mins })}</Box>
-            {' '}<Box component="span" sx={{ color: slow ? 'warning.text' : 'text.secondary', fontWeight: slow ? 600 : 400 }}>{over === 0 ? '±0' : `${over > 0 ? '+' : '−'}${Math.abs(over)}`}</Box>
-            {' · '}{fill(t('usual {n}'), { n: usual })}
-          </Typography>
+          {/* "usual" drops to a line of its own in a narrow card, so the text never runs past the card's edge. */}
+          <Stack direction="row" flexWrap="wrap" justifyContent="space-between" columnGap={1} sx={{ typography: 'caption', color: 'text.secondary', '& > span': { whiteSpace: 'nowrap' } }}>
+            <span>
+              <Box component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{fill(t('{n} min'), { n: mins })}</Box>
+              {' '}<Box component="span" sx={{ color: slow ? 'warning.text' : 'text.secondary', fontWeight: slow ? 600 : 400 }}>{over === 0 ? '±0' : `${over > 0 ? '+' : '−'}${Math.abs(over)}`}</Box>
+            </span>
+            <span>{fill(t('usual {n}'), { n: usual })}</span>
+          </Stack>
         </Box>
       )}
       {done && <Typography variant="caption" color="text.secondary" component="div">{done}</Typography>}

@@ -1184,3 +1184,9 @@ now, and no "usual" or "Slowest" lines under Time through the port. The % change
 usual tick and the share of port revenue stay. In, Out and In port now are left aligned, header and
 figures; Revenue stays right aligned. Cards on the journey pages keep their support texts, so the slowest
 stage is read there. This replaces the "slowest stage under it" part of "Everything in the wireframe stays" above.
+
+## Dashboard stage cards: nothing leaves the card (2026-12-17)
+
+In the journey stage cards (`StageCard`), "usual N" sits at the right of the minutes line and drops to its own line
+when the card is narrow; a status tag drops under the stage name the same way. Content starts at the top of the card,
+so the stage names line up across a row. Applies to every journey page and the TV display.
