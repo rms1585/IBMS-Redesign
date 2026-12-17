@@ -20,9 +20,9 @@ export default function JourneyTable({ port, period, onOpen, fill: fillHeight = 
   const p = port.periods[period];
   const columns = [
     { label: 'Journey', minWidth: 120, render: (r) => <JourneyName journey={r.journey} Icon={r.Icon} label={r.label} unit={r.unit} /> },
-    { label: 'In', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.in} change={r.inChange} /> },
-    { label: 'Out', align: 'right', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.out} change={r.outChange} /> },
-    { label: 'In port now', align: 'right', nowrap: false, minWidth: 100, render: (r) => <Figure value={r.now} /> },
+    { label: 'In', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.in} change={r.inChange} /> },
+    { label: 'Out', nowrap: false, minWidth: 110, render: (r) => <Figure value={r.out} change={r.outChange} /> },
+    { label: 'In port now', nowrap: false, minWidth: 100, render: (r) => <Figure value={r.now} /> },
     { label: 'Time through the port', minWidth: 190, render: (r) => <TimeCell time={r.time} /> },
     { label: 'Revenue, excl. VAT', align: 'right', minWidth: 180, render: (r) => <RevenueCell rev={r.rev} prev={r.revPrev} total={p.rev} /> },
   ];
@@ -122,7 +122,7 @@ function JourneyName({ journey, Icon, label, unit }) {
 function Figure({ value, change }) {
   const t = useT();
   return (
-    <Stack direction="row" alignItems="baseline" justifyContent="flex-end" gap={0.75} sx={{ whiteSpace: 'nowrap' }}>
+    <Stack direction="row" alignItems="baseline" gap={0.75} sx={{ whiteSpace: 'nowrap' }}>
       <Typography variant="subtitle1" component="span" sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value == null ? '–' : formatCount(value)}</Typography>
       {change && <Typography variant="caption" color="text.secondary">{t(change)}</Typography>}
     </Stack>

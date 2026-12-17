@@ -1181,5 +1181,6 @@ email, password, Remember me, Login, and a language menu at the top right.
 
 The Every journey table, on the Dashboard and the TV display, shows only the figures: no note under In, Out or In port
 now, and no "usual" or "Slowest" lines under Time through the port. The % change, the "+15 min" label, the bar with its
-usual tick and the share of port revenue stay. Cards on the journey pages keep their support texts, so the slowest
+usual tick and the share of port revenue stay. In, Out and In port now are left aligned, header and
+figures; Revenue stays right aligned. Cards on the journey pages keep their support texts, so the slowest
 stage is read there. This replaces the "slowest stage under it" part of "Everything in the wireframe stays" above.
