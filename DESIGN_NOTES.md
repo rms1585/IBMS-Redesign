@@ -1168,10 +1168,11 @@ reachable in the app today: both were removed by product-owner decision (2026-11
 The app opens on a login page (`src/pages/Login.jsx`) that follows the current IBMS login: BLPA logo, "Welcome",
 email, password, Remember me, Login, and a language menu at the top right.
 
-- **Background:** `src/assets/login-port.webp`, a high view of a Benapole cargo yard (yellow trucks around an open
-  loading shed, warehouses behind) supplied by the product owner on 2026-12-17 (usage rights to be confirmed). 1400 px
-  wide. Lightly blurred in CSS (3px, on a layer behind the card, zoomed 3% to hide the blurred edges), in its own
-  colours, with a black overlay on top (50%, 65% in dark mode). Centred behind the card. It replaced six earlier photos.
+- **Background (branch `login-illustration`):** `src/assets/login-port-illustration.svg`, a flat illustration of the
+  Benapole cargo yard photo (yellow trucks with blue bodies around an open blue-roofed loading shed, warehouses and trees
+  behind). Flat fills only, no gradients or shading, white crease lines for detail; drawn by a script at 1600x900 and
+  sized with `slice`, so it fills any screen. Sharp, no blur (nothing to hide), with the same black overlay (50%, 65% in
+  dark mode). The photo `login-port.webp` stays in the repo for the photo version on dashboard-tv.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, FormControlLabel, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import logo from '../assets/blpa-logo.png';
-import portView from '../assets/login-port.webp';
+import portView from '../assets/login-port-illustration.svg';
 import { KeyboardArrowDownRoundedIcon, VisibilityOffRoundedIcon, VisibilityRoundedIcon } from '../components/icons';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useSession } from '../SessionContext';
@@ -64,7 +64,7 @@ export default function Login() {
       sx={{
         position: 'relative', minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, py: 10,
         bgcolor: 'background.default', overflow: 'hidden', isolation: 'isolate',
-        // The photo sits on its own layer so it can be blurred without blurring the card.
+        // The illustration sits on its own layer behind the card.
         '&::before': {
           content: '""', position: 'absolute', inset: 0, zIndex: -1,
           // A black overlay calms the photo, so the card and the language button stand out; a little stronger in dark mode.
@@ -74,8 +74,6 @@ export default function Login() {
           },
           backgroundSize: 'cover',
           backgroundPosition: 'center',
-          // A light blur softens truck names; the slight zoom hides the soft, see-through edges a blur leaves.
-          filter: 'blur(3px)', transform: 'scale(1.03)',
         },
       }}
     >
