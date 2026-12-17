@@ -1173,7 +1173,7 @@ email, password, Remember me, Login, and a language menu at the top right.
   800 weight, primary.darker, 2 to 4.25 rem by screen), login card on the right (400 wide, "Welcome" is now an h2). On a
   phone the title stacks centred above the card. Background `src/assets/login-port-illustration.svg`, drawn by
   `scripts/login-illustration.py`: an all-green land port at sunrise (border gate with the Bangladesh flag in front of a
-  large pale-yellow sun, palms, a warehouse, lamp posts, a lattice tower, a spaced row of loaded trucks), depth by lighter to
+  large pale-yellow sun, palms, a gable-roofed warehouse seen from its corner, lamp posts, a lattice tower, a spaced row of loaded trucks), depth by lighter to
   darker greens, light paper grain. 1920x1080, anchored to the bottom so the trucks always show. No overlay: the
   illustration is light, so the dark title reads on it. Same in dark mode, where only the card turns dark.
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
