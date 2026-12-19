@@ -1,17 +1,18 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, Box, Button, ButtonBase, Card, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import Auction from './Auction';
+import WarehouseView, { CargoMoveRequest, slotText } from './WarehouseView';
+import { PAST_MOVES, PLACE_BLOCKS, cargoLots, usedSlots } from '../demo/cargo';
 import { initialEquipment } from './Equipment';
-import { usePortRules } from '../demo/portRules';
 import Label from '../components/Label';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
 import { billableTonnes, daysSince, formatBoe, formatDateTime, formatKg, searchKey } from '../demo/format';
-import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, QueueViewCaption, QueueViewMenu, ReasonField, ResponsiveTable, SectionTitle, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
+import { ActionFoot, ApprovalRow, Bench, Checklist, ChoiceBlocks, ClockAdornment, Confirmation, DecisionSection, EquipmentField, Fact, Facts, HoldRow, Id, InfoReveal, Plate, QueueList, QueueViewCaption, QueueViewMenu, ReasonField, ResponsiveTable, SectionTitle, SegmentedTabs, StatusPill, StickyQueueHead, infoSurface } from '../demo/ui';
 import { useT, tr } from '../i18n/LanguageContext';
 import { fill } from './operations/journeys';
 
@@ -19,15 +20,6 @@ import { fill } from './operations/journeys';
 
 const NO_MAP = {};
 const NO_LIST = [];
-
-// Places inside the port a lot can be shifted to, with the storage rule each follows. A blocked bay takes no cargo.
-const PLACES = [
-  { id: 'Shed 12 · Bay A', takes: 'general' },
-  { id: 'Shed 12 · Bay C', takes: 'general', blocked: 'Roof repair until 2026-12-05' },
-  { id: 'Shed 7 · Bay B', takes: 'general' },
-  { id: 'Shed 31 · Bay 2', takes: 'chemicals' },
-  { id: 'Open yard B · Row 4', takes: 'heavy' },
-];
 
 const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port Labour Association No. 2', 'Benapole Port Labour Association No. 3'];
 
@@ -69,9 +61,6 @@ export function Tile({ label, value }) {
     </Box>
   );
 }
-
-// Blocks inside every shed or yard where a truck unloads (product owner, 2026-12-01).
-const PLACE_BLOCKS = [{ code: 'A', rows: 3, cols: 8 }, { code: 'B', rows: 3, cols: 8 }];
 
 // What Posting decided for the truck: the facts it was posted on and where each line goes. With `slots`, each line card
 // opens on its place's blocks so a slot is chosen inside the card (Waiting for unloading).
@@ -128,6 +117,7 @@ function PostedTruck({ v, slots, fold = false }) {
                       key={b.code}
                       block={{ ...b, use: place }}
                       vehicle={{ use: place }}
+                      pattern={false}
                       assigned={slots.takenFor(l, place)}
                       selected={chosen}
                       onSelect={(code) => { slots.onPick(l.id, code); slots.setOpen(null); }}
@@ -182,6 +172,7 @@ const EMPTY = { approve: 'No truck waiting for approval.', unload: 'No truck wai
 
 function WarehouseBench({ onDone }) {
   const p = usePort();
+  const lots = useMemo(() => cargoLots(p.state), [p.state]);
   const [machines] = useStoredState('equipmentCategories', initialEquipment);
   const [requisitions, setRequisitions] = useStoredState('equipmentRequisitions', NO_MAP);
   // Two kinds of truck in each list (product owner, 2026-12-01): foreign trucks posted here to unload, and inland trucks
@@ -199,6 +190,8 @@ function WarehouseBench({ onDone }) {
     for (const part of parts) byPlate.set(part.sl.plate, [...(byPlate.get(part.sl.plate) ?? []), part]);
     return [...byPlate].map(([plate, ps]) => ({ id: `inland:${plate}`, kind: 'inland', plate, parts: ps }));
   };
+  // Cargo moves into a place at the fill limit (product owner, 2026-12-19).
+  const cargoMoves = lots.filter((l) => l.waiting).map((l) => ({ id: l.waiting.id, kind: 'move', plate: l.id, lot: l, m: l.waiting }));
   // Three tabs at the top of the left card (product owner, 2026-12-15): Approval needed holds both kinds of truck;
   // To unload the approved foreign trucks; To load the approved inland trucks.
   const [tab, setTab] = useState('approve');
@@ -206,10 +199,10 @@ function WarehouseBench({ onDone }) {
   const [q, setQ] = useState('');
   const k = searchKey(q);
   const match = (list) => (k ? list.filter((x) => searchKey(x.plate).includes(k)) : list);
-  const lists = { approve: [match(foreign(false)), match(inland(false))], unload: [match(foreign(true)), []], load: [[], match(inland(true))] };
-  const views = Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value][0].length + lists[value][1].length }));
+  const lists = { approve: [match(foreign(false)), match(inland(false)), match(cargoMoves)], unload: [match(foreign(true)), [], []], load: [[], match(inland(true)), []] };
+  const views = Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].flat().length }));
   const groups = lists[tab];
-  const items = [...groups[0], ...groups[1]];
+  const items = groups.flat();
   const [selBy, setSelBy] = useState({});
   const item = items.find((x) => x.id === selBy[tab]) ?? items[0];
   // Scan number plate (product owner, 2026-12-03): the demo reads the plate of another truck proposed to this shed and
@@ -235,7 +228,7 @@ function WarehouseBench({ onDone }) {
   const vLines = v ? p.linesOfVisit(v) : NO_LIST;
   // Slots in a place already used by another truck being unloaded, or by this truck's other line.
   const takenFor = (line, place) => {
-    const out = {};
+    const out = usedSlots(lots, place);
     for (const x of p.state.visits) {
       if (x.id === v.id || x.receipt?.locked) continue;
       for (const s of Object.values(x.receipt?.lineSlots ?? {})) if (s.place === place) out[s.slot] = `Occupied by ${x.plate}`;
@@ -285,7 +278,7 @@ function WarehouseBench({ onDone }) {
               trucks scroll under both. */}
           <StickyQueueHead>
             <Stack direction="row" spacing={1} alignItems="center">
-              <SearchField value={q} onChange={setQ} placeholder="Search plate" sx={{ minWidth: 0, flex: 1 }} />
+              <SearchField value={q} onChange={setQ} placeholder="Search plate or lot" sx={{ minWidth: 0, flex: 1 }} />
               <Tooltip title={tr('Scan number plate')}>
                 <IconButton aria-label={tr('Scan number plate')} onClick={scan} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, width: 40, height: 40, color: 'text.secondary' }}>
                   <ScanRoundedIcon fontSize="small" />
@@ -295,13 +288,13 @@ function WarehouseBench({ onDone }) {
             </Stack>
             <QueueViewCaption label={TAB_LABELS[tab]} count={views.find((o) => o.value === tab).count} />
           </StickyQueueHead>
-          {items.length === 0 && <Typography variant="body2" color="text.secondary">{k ? tr('No truck matches the search.') : tr(EMPTY[tab])}</Typography>}
-          {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]]].map(([title, list]) => list.length > 0 && (
+          {items.length === 0 && <Typography variant="body2" color="text.secondary">{k ? tr('Nothing matches the search.') : tr(EMPTY[tab])}</Typography>}
+          {[['Foreign trucks', groups[0]], ['Inland trucks', groups[1]], ['Cargo moves', groups[2]]].map(([title, list]) => list.length > 0 && (
             <Box key={title}>
               {/* Only the tag; no explanatory text beside it (product owner, 2026-12-01). Shown where both kinds share a tab. */}
               {tab === 'approve' && (
                 <Box sx={{ mb: 0.75, mt: 0.5 }}>
-                  <Label color={title === 'Foreign trucks' ? 'success' : 'warning'}>{tr(title)}</Label>
+                  <Label color={{ 'Foreign trucks': 'success', 'Inland trucks': 'warning', 'Cargo moves': 'info' }[title]}>{tr(title)}</Label>
                 </Box>
               )}
               <QueueList
@@ -310,7 +303,9 @@ function WarehouseBench({ onDone }) {
                 items={list}
                 selected={item?.id}
                 onSelect={(id) => setSelBy((m) => ({ ...m, [tab]: id }))}
-                render={(x) => (x.kind === 'foreign'
+                render={(x) => (x.kind === 'move'
+                  ? <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.lot.goods} · {slotText(x.m.from)} → {slotText(x.m.to)}</Typography></>
+                  : x.kind === 'foreign'
                   ? <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{p.linesOfVisit(x.v).length} {p.linesOfVisit(x.v).length === 1 ? tr('line') : tr('lines')} · {tab === 'approve' ? fullnessText(x.v.posting) : `${x.v.posting.shed} · ${tr(x.v.posting.direct ? 'Posted, to unload' : 'Approved, to unload')}`}</Typography></>
                   : <><Plate>{x.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{x.parts.length} {x.parts.length === 1 ? tr('manifest') : tr('manifests')} · {agencyName(x.parts[0].d.agency)} · {tab === 'approve' ? tr('Approval to decide') : tr('Approved, to load')}</Typography></>)}
               />
@@ -365,7 +360,7 @@ function WarehouseBench({ onDone }) {
             </>
           )}
         </Stack>
-      ) : inl ? <InlandTruck key={inl.id} item={inl} tab={tab} onDone={onDone} /> : <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
+      ) : item?.kind === 'move' ? <CargoMoveRequest key={item.id} item={item} onDone={onDone} /> : inl ? <InlandTruck key={inl.id} item={inl} tab={tab} onDone={onDone} /> : <Typography variant="body2" color="text.secondary">{tr(EMPTY[tab])}</Typography>}
     />
   );
 }
@@ -400,7 +395,7 @@ function InlandTruck({ item, tab, onDone }) {
   const chosen = requisitions[item.id] ?? NO_LIST;
   // Bays in a place already used by a truck being unloaded or loaded now, or by this truck's other manifest.
   const takenFor = (part) => {
-    const out = {};
+    const out = usedSlots(cargoLots(p.state), part.place);
     for (const x of p.state.visits) if (!x.receipt?.locked) for (const s2 of Object.values(x.receipt?.lineSlots ?? {})) if (s2.place === part.place) out[s2.slot] = `Occupied by ${x.plate}`;
     for (const dr of p.state.deliveryRequests) (dr.slots ?? []).forEach((s2, j) => { if (s2.wh?.slot && !s2.load && s2.wh.place === part.place && s2.plate !== item.plate) out[s2.wh.slot] = `Occupied by ${s2.plate}`; });
     for (const o of parts) if (o.key !== part.key && o.place === part.place && slots[o.key]) out[slots[o.key]] = `Taken by manifest ${o.m?.id ?? ''}`;
@@ -491,7 +486,7 @@ function InlandTruck({ item, tab, onDone }) {
                 </Box>
                 {isOpen && (
                   <Stack spacing={2.5} divider={<Box sx={{ borderTop: '1px dashed', borderColor: 'divider' }} />} sx={{ px: 1.5, pt: 1.5, pb: 2, borderTop: '1px dashed', borderColor: 'divider' }}>
-                    {PLACE_BLOCKS.map((b) => <BlockView key={b.code} block={{ ...b, use: x.place }} vehicle={{ use: x.place }} assigned={takenFor(x)} selected={slot} onSelect={(code) => { setSlots((all) => ({ ...all, [x.key]: code })); setOpen(null); }} />)}
+                    {PLACE_BLOCKS.map((b) => <BlockView key={b.code} block={{ ...b, use: x.place }} vehicle={{ use: x.place }} pattern={false} assigned={takenFor(x)} selected={slot} onSelect={(code) => { setSlots((all) => ({ ...all, [x.key]: code })); setOpen(null); }} />)}
                   </Stack>
                 )}
               </Box>
@@ -559,7 +554,52 @@ const HISTORY_DEMO = [
 const shortLabour = (a) => (a ? a.replace('Benapole Port ', '') : '–');
 const dayOf = (iso) => formatDateTime(iso).split(' ')[0];
 
+const MOVE_STATUS = { done: ['Moved', 'success'], waiting: ['Waiting for approval', 'warning'], denied: ['Denied', 'error'], cancelled: ['Cancelled', 'default'] };
+
+// Every cargo move, with who asked, why and how it ended (product owner, 2026-12-19).
+function CargoMoveHistory() {
+  const p = usePort();
+  const [q, setQ] = useState('');
+  const k = searchKey(q);
+  const rows = [...PAST_MOVES, ...(p.state.cargoMoves ?? [])]
+    .filter((m) => !k || searchKey(`${m.lot} ${m.goods} ${slotText(m.from)} ${slotText(m.to)} ${m.by}`).includes(k))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <Card sx={{ p: 3 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ mb: 2 }}>
+        <Typography variant="h6">{tr('Cargo moves')}</Typography>
+        <SearchField value={q} onChange={setQ} placeholder="Lot, goods, place or name" sx={{ minWidth: 280 }} />
+      </Stack>
+      <ResponsiveTable
+        rowKey={(m) => m.id}
+        rows={rows}
+        empty={tr('No cargo move matches.')}
+        columns={[
+          { label: 'Lot', render: (m) => <><Id>{m.lot}</Id><Typography variant="caption" color="text.secondary" component="div">{m.goods} · {formatKg(m.kg)}</Typography></> },
+          { label: 'From', render: (m) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{slotText(m.from)}</Box> },
+          { label: 'To', render: (m) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{slotText(m.to)}</Box> },
+          { label: 'Reason', render: (m) => <>{m.reason}{m.denyReason && <Typography variant="caption" color="error.text" component="div">{tr('Denied')}: {m.denyReason}</Typography>}</> },
+          { label: 'Status', render: (m) => <Label color={MOVE_STATUS[m.status][1]}>{tr(MOVE_STATUS[m.status][0])}</Label> },
+          { label: 'Moved by', render: (m) => <>{m.by}{m.decidedBy && m.status !== 'cancelled' && <Typography variant="caption" color="text.secondary" component="div">{tr('Answered by')} {m.decidedBy}</Typography>}</> },
+          { label: 'When', render: (m) => formatDateTime(m.at) },
+        ]}
+      />
+    </Card>
+  );
+}
+
+const HISTORY_VIEWS = [{ value: 'trucks', label: 'Trucks' }, { value: 'moves', label: 'Cargo moves' }];
 function WarehouseHistory() {
+  const [shown, setShown] = useState('trucks');
+  return (
+    <Stack spacing={2}>
+      <SegmentedTabs label="Warehouse history" value={shown} onChange={setShown} options={HISTORY_VIEWS} />
+      {shown === 'trucks' ? <TruckHistory /> : <CargoMoveHistory />}
+    </Stack>
+  );
+}
+
+function TruckHistory() {
   const p = usePort();
   const [q, setQ] = useState('');
   const [kind, setKind] = useState('all');
@@ -640,34 +680,26 @@ function WarehouseHistory() {
   );
 }
 
+const PAGES = [['manage', 'Warehouse management'], ['map', 'Warehouse view'], ['aging', 'Aging and auction'], ['history', 'Warehouse history']];
+
 export default function Warehousing() {
   const t = useT();
-  // Warehouse management and Warehouse history (product owner, 2026-12-01). The older views still open from their links
-  // (?view=load, custody, aging), so the Home tile and the Auction link keep working.
   const [params, setParams] = useSearchParams();
   const view = params.get('view');
   const [msg, setMsg] = useState('');
-  const page = view === 'history' ? 'history' : 'manage';
+  const page = PAGES.some(([v]) => v === view) ? view : 'manage';
   return (
     <>
       <PageHeader
         title={t('Warehousing')}
       />
-      {['load', 'custody', 'aging'].includes(view) ? (
-        <>
-          {view === 'load' && <LoadingBench onDone={setMsg} />}
-          {view === 'custody' && <Custody onDone={setMsg} />}
-          {view === 'aging' && <Auction />}
-        </>
-      ) : (
-        <>
-          <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-            <Tab value="manage" label={t('Warehouse management')} />
-            <Tab value="history" label={t('Warehouse history')} />
-          </Tabs>
-          {page === 'manage' ? <WarehouseBench onDone={setMsg} /> : <WarehouseHistory />}
-        </>
-      )}
+      <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+        {PAGES.map(([value, label]) => <Tab key={value} value={value} label={t(label)} />)}
+      </Tabs>
+      {page === 'manage' && <WarehouseBench onDone={setMsg} />}
+      {page === 'map' && <WarehouseView onDone={setMsg} />}
+      {page === 'aging' && <Auction onDone={setMsg} />}
+      {page === 'history' && <WarehouseHistory />}
       <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );

@@ -1225,3 +1225,29 @@ that shed, which can approve it or deny it with a reason.
 - **Setting:** Port setup → Rules and limits → Shed approval, "Ask the shed when it is this full (%)".
 - **Demo data:** proposals saved before this change wait on every stop; reset the demo data to see the new seed
   (WB 26 G 2215 to Shed 31 is posted directly).
+
+## Warehouse view, cargo moves, aging and auction tags (2026-12-19, branch `warehouse-view`)
+
+**Request (product owner).** Tag old goods for auction, and give the warehouse manager a view of the warehouse where
+cargo can be shifted to another slot or to another warehouse. Warehousing now has four tabs: Warehouse management,
+**Warehouse view**, **Aging and auction** and Warehouse history.
+
+- **One cargo list** (`src/demo/cargo.js`): one lot per slot, 48 slots in each shed or yard. The map, the aging lists, the
+  unloading and loading slots and the "% full" figures on Posting and the Dashboard all read it. Goods unloaded in
+  Warehouse management appear on the map in the slot chosen there. A move never resets a lot's days in store.
+- **Warehouse view:** warehouses (with % full and tag counts) above the slot map, a lot search beside the name, the
+  chosen lot on the right. The map keeps eight slots a row, as in the shed, until a slot would be under 44px wide. Each used slot shows its days in store, so colour is never the only sign.
+- **Moving cargo:** Move cargo → warehouse → free slot on the map → reason. Blocked, used and reserved slots, places that
+  do not take the goods and places without room cannot be chosen, and the reason shows.
+  - Inside one warehouse: final at once.
+  - To another warehouse: final when it is under the port's fill limit (60 %, Port setup, same rule as Posting).
+    Otherwise **Propose move**: the slot is reserved and the lot stays put until that shed answers under Warehouse
+    management → Approval needed → Cargo moves. Denying needs a reason. The asker can cancel.
+  - The warehouse manager cannot approve their own request; the shed in-charge sees the map but cannot move cargo.
+  - Every move is in Warehouse history → Cargo moves, on the lot, and in the audit log.
+- **Aging and auction:** tag **Aging** from 30 days and **Auction due** from 60 (Port setup → Aging limits). Then Send
+  notice → Mark for auction (reason) → tag **For auction**, which can be undone. A tagged lot can still be moved. Destruction works as before. Bidding and
+  sale are not part of this.
+- **Demo data:** Shed 9 (general goods, 30 % full) joins the port's sheds, as Port setup already listed it. Without it no
+  other warehouse could take general goods directly. It also shows on Posting and the Dashboard.
+- The old `?view=load` and `?view=custody` links, whose screens were removed earlier, open Warehouse management.

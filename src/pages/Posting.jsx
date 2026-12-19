@@ -26,20 +26,11 @@ const ruleCategoryOf = (line) => {
 };
 import { useT, tr } from '../i18n/LanguageContext';
 import { fill } from './operations/journeys';
+import { useFreeSpace } from '../demo/space';
 
 // M-05: route each line, check free space, propose a shed; the holding area is only for trucks with nowhere to go.
 
 const ROUTE = { perishable: 'Transshipment', heavy: 'Open yard B', chemicals: 'Shed 31', general: 'Shed 12' };
-
-function useFreeSpace() {
-  const p = usePort();
-  return p.port.sheds.map((s) => {
-    const pending = p.state.visits.filter((v) => v.posting?.shed === s.id && v.posting.accepted !== false && !v.receipt?.locked).reduce((sum, v) => sum + billableTonnes(v.weigh?.kg ?? 0), 0);
-    const freeT = Math.max(0, s.capacityT - s.usedT - pending);
-    // How full the place is before this truck: stored goods plus trucks already posted to it (product owner, 2026-12-17).
-    return { ...s, freeT, fillPct: Math.round(((s.capacityT - freeT) / s.capacityT) * 100) };
-  });
-}
 
 // The three queues of the page.
 const isWaiting = (v) => v.stage === 'Weighed' && !v.posting && !v.holding;

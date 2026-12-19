@@ -34,6 +34,7 @@ export const PORT = {
   otherManifestEntry: true,
   sheds: [
     { id: 'Shed 7', capacityT: 400, usedT: 388, takes: 'general' },
+    { id: 'Shed 9', capacityT: 500, usedT: 150, takes: 'general' },
     { id: 'Shed 12', capacityT: 600, usedT: 410, takes: 'general' },
     { id: 'Shed 31', capacityT: 300, usedT: 120, takes: 'chemicals' },
     { id: 'Open yard B', capacityT: 900, usedT: 655, takes: 'heavy' },

@@ -46,12 +46,13 @@ export function PageHeader({ title, links = [], action, sx }) {
   );
 }
 
-export function SearchField({ placeholder: hint = 'Search…', value, onChange, sx }) {
+export function SearchField({ placeholder: hint = 'Search…', value, onChange, disabled, sx }) {
   const placeholder = tr(hint);
   return (
     <TextField
       size="small"
       placeholder={placeholder}
+      disabled={disabled}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       sx={{ minWidth: { xs: 0, sm: 260 }, ...sx }}

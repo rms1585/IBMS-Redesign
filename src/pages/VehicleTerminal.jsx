@@ -5,6 +5,7 @@ import { EmptyState, AssumptionNote, DetailRow } from '../components/common';
 import { Workbench, QueueCard } from '../components/Workbench';
 import Label from '../components/Label';
 import { useStoredState } from '../demo/PortStore';
+import { slotCode } from '../demo/cargo';
 import { tr } from '../i18n/LanguageContext';
 
 export const blocks = [
@@ -17,7 +18,6 @@ const initialVehicles = [
   { plate: 'WB-41-B-1207', kind: 'Foreign', use: 'Foreign trucks', manifest: '2026/601/08871', waiting: '7m' },
   { plate: 'JESSORE-TA-11-2101', kind: 'Local', use: 'Local trucks', manifest: '2026/601/08841', waiting: '4m' },
 ];
-export const slotCode = (block, r, c) => `${block.code}-${r + 1}${String.fromCharCode(65 + c)}`;
 // Spacing follows the width of the centre column (the Workbench's `record` container), not the screen:
 // the side columns take more or less room depending on the screen and whether the navigation is open.
 const COMPACT = '@container record (max-width: 520px)';
@@ -53,12 +53,12 @@ function Slot({ code, state, onClick, onInspect, label }) {
   );
 }
 
-// Also used by Warehousing to choose the unloading slot.
-export function BlockView({ block, vehicle, assigned, selected, onSelect }) {
+// Also used by Warehousing to choose the unloading slot; there `assigned` names every used slot, so no demo pattern.
+export function BlockView({ block, vehicle, assigned, selected, onSelect, pattern = true }) {
   const rows = Array.from({ length: block.rows }, (_, r) => r);
   const cols = Array.from({ length: block.cols }, (_, c) => c);
   const fits = !vehicle || vehicle.use === block.use;
-  const occupied = (r, c) => seededOccupied(block, r, c) || Boolean(assigned[slotCode(block, r, c)]);
+  const occupied = (r, c) => (pattern && seededOccupied(block, r, c)) || Boolean(assigned[slotCode(block, r, c)]);
   const free = rows.flatMap((r) => cols.filter((c) => !occupied(r, c))).length;
   const [inspected, setInspected] = useState(null);
   return (

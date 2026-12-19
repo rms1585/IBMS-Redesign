@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useRole } from '../RoleContext';
 import { withReferenceManifests } from './referenceManifests';
 import { billsDemo, createSeed, inlandDemo, PARTIES, PORT, postingDemo, TARIFF, warehouseDemo } from './seed';
+import { shedsNow } from './cargo';
 import { billableTonnes, dayKey, daysSince, formatBoe, searchKey } from './format';
 
 // One operating record per manifest and per truck visit, built from entries each checkpoint adds (M2 4.9).
@@ -80,6 +81,7 @@ export function effectivePort(s) {
   const tolerance = Number(s?.portTolerance?.[PORT.code]);
   return {
     ...PORT,
+    ...(s && { sheds: shedsNow(s) }),
     tolerancePct: Number.isFinite(tolerance) && tolerance > 0 ? tolerance : PORT.tolerancePct,
     modules: { ...PORT.modules, ...(s?.portModules?.[PORT.code] ?? {}) },
   };
@@ -671,6 +673,30 @@ export function PortProvider({ children }) {
           v.receipt = { ...(v.receipt ?? {}), lines: out, locked: true, by: actor.name, at: new Date().toISOString(), truckDiffKg: diffKg };
           v.stage = 'Unloaded';
           log(`Receipt of ${v.plate} recorded and locked${diffKg ? `; truck-level difference of ${diffKg.toLocaleString('en-US')} kg flagged, not spread over the lines` : ''}`, v.manifests[0]);
+        }),
+      // Cargo moves (product owner, 2026-12-19). Inside one place a move is final; into another place it follows the
+      // posting rule: final under the port's fill limit, otherwise that place approves or denies it.
+      moveCargo: (lot, to, reason, { needsApproval, fillAt, limitPct } = {}) =>
+        change((n, { log, id }) => {
+          const status = needsApproval ? 'waiting' : 'done';
+          n.cargoMoves = [...(n.cargoMoves ?? []), { id: id('MV'), lot: lot.id, goods: lot.goods, kg: lot.kg, manifest: lot.manifest, from: lot.at, to, reason, by: actor.name, at: new Date().toISOString(), status, ...(needsApproval && { fillAt, limitPct }) }];
+          const where = `${lot.at.place} · ${lot.at.slot} to ${to.place} · ${to.slot}`;
+          log(needsApproval ? `Move of ${lot.id} proposed from ${where}: ${reason}. ${to.place} may deny it` : `${lot.id} moved from ${where}: ${reason}`, lot.manifest);
+        }),
+      // `outcome`: 'done' (approved), 'denied' (with a reason) or 'cancelled' by the one who asked.
+      settleCargoMove: (moveId, outcome, denyReason) =>
+        change((n, { log }) => {
+          const m = n.cargoMoves.find((x) => x.id === moveId);
+          if (m?.status !== 'waiting') return;
+          Object.assign(m, { status: outcome, decidedBy: actor.name, decidedAt: new Date().toISOString(), ...(denyReason && { denyReason }) });
+          const text = { done: `${m.to.place} approved the move; ${m.lot} is now at ${m.to.slot}`, denied: `${m.to.place} denied the move of ${m.lot}: ${denyReason}`, cancelled: `Move of ${m.lot} to ${m.to.place} cancelled` };
+          log(text[outcome], m.manifest);
+        }),
+      // Aging and auction tags on a lot; `text` is the audit entry.
+      tagCargo: (lot, tags, text) =>
+        change((n, { log }) => {
+          n.cargoTags = { ...n.cargoTags, [lot.id]: { ...n.cargoTags?.[lot.id], ...tags } };
+          log(text, lot.manifest);
         }),
       // Warehouse approval of an inland truck on a delivery request: labour association and equipment (2026-12-01).
       approveLoadingTruck: (drId, slotIdx, association) =>
