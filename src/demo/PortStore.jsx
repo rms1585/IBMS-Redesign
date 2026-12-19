@@ -435,13 +435,23 @@ export function PortProvider({ children }) {
 
       // Product-owner exception to M2 Report 7.11 (2026-12-02): a port user records a payment by hand. The audit
       // trail keeps who did it, marked "Typed by hand", so it can be checked against the bank's statement.
-      markBillPaid: (billId) =>
+      // Cashless only (2026-12-19): the method is kept on the bill and in the audit trail.
+      markBillPaid: (billId, method) =>
         change((n, { log }) => {
           const bl = n.bills.find((x) => x.id === billId);
           bl.status = 'Paid';
           bl.paidAt = new Date().toISOString();
-          bl.provider = `Marked received by ${actor.name}`;
-          log(`Payment marked received by hand for ${bl.paymentId}`, bl.for.id, 'Typed by hand');
+          bl.provider = `${method}, accepted by ${actor.name}`;
+          log(`Payment accepted for ${bl.paymentId}: ${method}`, bl.for.id, 'Typed by hand');
+        }),
+      // The bank counter is the only place that takes cash.
+      payBillAtBank: (billId) =>
+        change((n, { log }) => {
+          const bl = n.bills.find((x) => x.id === billId);
+          bl.status = 'Paid';
+          bl.paidAt = new Date().toISOString();
+          bl.provider = `Bank counter, ${actor.name}`;
+          log(`Payment taken at the bank counter for ${bl.paymentId}`, bl.for.id, 'Payment provider');
         }),
       payBill: (billId) =>
         change((n, { log }) => {

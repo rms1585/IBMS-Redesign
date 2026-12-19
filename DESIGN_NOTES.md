@@ -1275,3 +1275,16 @@ cargo can be shifted to another slot or to another warehouse. Warehousing now ha
   the reasons. A typed plate that is expected fills the record at once, and the reason goes to the audit log.
 - In the demo a capture reads a truck that can be admitted first (Khulna-TA 12-4410), then the others in turn, blocked
   until their bill is paid in Billing and payment.
+
+## Billing: search, accept payment, cashless (2026-12-19, branch `billing-search`)
+
+- **Request (product owner).** The main job in Billing is to find a bill by its manifest or delivery request number and
+  accept the payment. The delivery request is raised when the C&F agency sets how many local trucks are coming. Bills now
+  has a search field above the table (manifest, delivery request, payment ID also works). A row opens the same drawer,
+  which also shows the number of local trucks.
+- **Cashless.** "Payment received" is now **Accept payment**, off until a payment method is chosen: Card, Mobile banking
+  or Bank transfer. The method is kept on the bill and in the audit log. Only the bank counter role takes cash; its
+  screen now finds bills by manifest too.
+- The Passenger terminal's "Cash at counter" option is gone too, for the same rule.
+- **Removed:** the Lines not priced and Truck bills tabs (added 2026-12-15). Nothing else depended on them. The first bill
+  of a Bill of Entry still carries the foreign truck's charges as a line.

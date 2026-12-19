@@ -4,19 +4,14 @@ import Label from '../components/Label';
 import { ReasonDialog } from '../components/common';
 import { usePort, useStoredState } from '../demo/PortStore';
 import { useRole } from '../RoleContext';
-import { formatBDT, formatDateTime } from '../demo/format';
-import { Id, Plate, ResponsiveTable } from '../demo/ui';
+import { formatDateTime } from '../demo/format';
+import { Id, ResponsiveTable } from '../demo/ui';
 import { tr } from '../i18n/LanguageContext';
 
-// The four Billing tabs beside Bills (product owner, 2026-12-15): lines the tariff could not price, payment cases,
-// Customs decisions keyed by reference, and the per-visit truck bill. Demo data, kept in the port record.
+// The two Billing tabs beside Bills: payment cases and Customs decisions keyed by reference. Lines not priced and Truck
+// bills were removed (product owner, 2026-12-19). Demo data, kept in the port record.
 
 const at = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
-const VAT = 0.15;
-
-function Intro({ children }) {
-  return <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{children}</Typography>;
-}
 
 function TwoLines({ main, sub, subColor = 'text.secondary' }) {
   return (
@@ -24,47 +19,6 @@ function TwoLines({ main, sub, subColor = 'text.secondary' }) {
       <Typography variant="body2" component="div">{main}</Typography>
       {sub && <Typography variant="caption" color={subColor} component="div">{sub}</Typography>}
     </>
-  );
-}
-
-// --- Lines not priced ---------------------------------------------------------------------------------------------
-
-const UNPRICED = [
-  { id: 'UP-1', paymentId: 'PAY-601-26-0315', line: 'Reefer plug-in, LOT-3395', detail: '2 days: no rate in TO-2026-03 v2 · Shed storage and handling', why: 'Tariff order 2026/03 v2 has no rate for this line.' },
-];
-
-export function LinesNotPriced({ onDone }) {
-  const [lines, setLines] = useStoredState('unpricedLines', UNPRICED);
-  const [prices, setPrices] = useState({});
-  const valid = (id) => Number(prices[id]) > 0;
-  const price = (l) => {
-    setLines((all) => all.filter((x) => x.id !== l.id));
-    onDone(`${l.line} priced at ${formatBDT(Number(prices[l.id]))} net. The bill can be paid.`);
-  };
-  return (
-    <Card sx={{ p: 3 }}>
-      <Intro>{tr('No pass is issued while a line on the bill is not priced. Price it from the tariff, then the bill can be paid.')}</Intro>
-      <ResponsiveTable
-        rowKey={(l) => l.id}
-        rows={lines}
-        empty={tr('Every line is priced.')}
-        columns={[
-          { label: 'Payment ID', render: (l) => <Id>{l.paymentId}</Id> },
-          { label: 'Line', render: (l) => <TwoLines main={l.line} sub={l.detail} /> },
-          { label: 'Why it is not priced', render: (l) => l.why },
-          {
-            label: 'Price, BDT net',
-            sortable: false,
-            render: (l) => (
-              <Stack direction="row" spacing={1} alignItems="center">
-                <TextField size="small" type="number" value={prices[l.id] ?? ''} onChange={(e) => setPrices((all) => ({ ...all, [l.id]: e.target.value }))} slotProps={{ htmlInput: { min: 0, 'aria-label': `${tr('Price, BDT net')}: ${l.line}` } }} sx={{ width: 140 }} />
-                <Button variant="outlined" disabled={!valid(l.id)} onClick={() => price(l)} sx={{ whiteSpace: 'nowrap' }}>{tr('Price it')}</Button>
-              </Stack>
-            ),
-          },
-        ]}
-      />
-    </Card>
   );
 }
 
@@ -172,65 +126,6 @@ export function CustomsReferences({ onDone }) {
           { label: 'Decision', sortValue: (r) => r.decision, render: (r) => <Stack spacing={0.5} alignItems="flex-start"><Label color={DECISION_COLOR[r.decision]}>{tr(r.decision)}</Label>{r.note && <Typography variant="caption" color="text.secondary">{r.note}</Typography>}</Stack> },
           { label: "Customs' reference", render: (r) => <Id>{r.ref}</Id> },
           { label: 'Recorded by', sortValue: (r) => r.at, render: (r) => <TwoLines main={r.by} sub={formatDateTime(r.at)} /> },
-        ]}
-      />
-    </Card>
-  );
-}
-
-// --- Truck bills --------------------------------------------------------------------------------------------------
-
-// Demo rate: one night at the port and one weighing come to BDT 1,000 net, BDT 1,150 with VAT.
-const NIGHT_RATE = 700;
-const WEIGH_RATE = 300;
-const truckTotal = (b) => (b.nights * NIGHT_RATE + b.weighings * WEIGH_RATE) * (1 + VAT);
-
-const TRUCK_BILLS = [
-  ['TB-601-26-0058', 'WB 22 E 9147', 'Amal Ghosh', 7, 2, 1, null],
-  ['TB-601-26-0059', 'WB 18 C 6604', 'Pradip Saha', 3, 1, 1, null],
-  ['TB-601-26-0052', 'WB 51 B 3968', 'Bishu Sarkar', 33, 1, 1, 'online'],
-  ['TB-601-26-0053', 'WB 33 K 7833', 'Krishna Pal', 33, 1, 1, 'online'],
-  ['TB-601-26-0054', 'WB 46 D 7314', 'Ranjit Barui', 14, 1, 1, 'online'],
-  ['TB-601-26-0055', 'WB 56 N 2809', 'Rabin Mahato', 32, 1, 1, 'cash'],
-  ['TB-601-26-0056', 'WB 29 D 2001', 'Bhola Nath Dey', 30, 1, 1, 'online'],
-  ['TB-601-26-0057', 'WB 59 F 6336', 'Subrata Pal', 26, 1, 1, 'online'],
-  ['TB-601-26-0044', 'WB 31 C 2018', 'Sujit Biswas', 26, 1, 1, 'online'],
-].map(([id, plate, driver, hours, nights, weighings, paid]) => ({ id, plate, driver, admitted: at(hours), nights, weighings, paid }));
-
-const PAID_LABEL = { online: 'Paid online', cash: 'Paid in cash' };
-
-export function TruckBills({ onDone }) {
-  const [bills, setBills] = useStoredState('truckBills', TRUCK_BILLS);
-  const pay = (b, how) => {
-    setBills((all) => all.map((x) => (x.id === b.id ? { ...x, paid: how } : x)));
-    onDone(`${b.id} ${how === 'cash' ? 'paid in cash' : 'paid online'}. ${b.plate} may leave.`);
-  };
-  return (
-    <Card sx={{ p: 3 }}>
-      <Intro>{tr('One charge for each foreign truck visit, by nights at the port and weighings. It is paid at the border gate, in cash or online, before the truck leaves.')}</Intro>
-      <ResponsiveTable
-        rowKey={(b) => b.id}
-        rows={bills}
-        empty={tr('No truck bill yet.')}
-        columns={[
-          { label: 'Truck bill', render: (b) => <Id>{b.id}</Id> },
-          { label: 'Truck · driver', sortValue: (b) => b.plate, render: (b) => <TwoLines main={<Plate>{b.plate}</Plate>} sub={b.driver} /> },
-          { label: 'Admitted', sortValue: (b) => b.admitted, render: (b) => formatDateTime(b.admitted) },
-          { label: 'Nights · weighings', sortValue: (b) => b.nights * 100 + b.weighings, render: (b) => `${b.nights} · ${b.weighings}` },
-          { label: 'Total with VAT', align: 'right', sortValue: truckTotal, render: (b) => formatBDT(truckTotal(b)) },
-          {
-            label: 'Payment',
-            align: 'right',
-            sortValue: (b) => (b.paid ? PAID_LABEL[b.paid] : 'Due'),
-            render: (b) => (b.paid
-              ? <Label color="success">{tr(PAID_LABEL[b.paid])}</Label>
-              : (
-                <Stack direction="row" spacing={1} justifyContent="flex-end">
-                  <Button size="small" variant="outlined" color="inherit" onClick={() => pay(b, 'cash')} sx={{ whiteSpace: 'nowrap' }}>{tr('Cash received')}</Button>
-                  <Button size="small" variant="outlined" color="inherit" onClick={() => pay(b, 'online')} sx={{ whiteSpace: 'nowrap' }}>{tr('Paid online')}</Button>
-                </Stack>
-              )),
-          },
         ]}
       />
     </Card>

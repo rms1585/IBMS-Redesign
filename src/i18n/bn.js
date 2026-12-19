@@ -2172,6 +2172,18 @@ const bn = {
   'Trucks entered': 'প্রবেশ করা ট্রাক',
   'Not admitted': 'প্রবেশ নয়',
   'This plate is not on a paid Delivery Request. The C&F agency adds it in its portal first.': 'এই প্লেট কোনো পরিশোধিত ডেলিভারি রিকোয়েস্টে নেই। আগে সিঅ্যান্ডএফ এজেন্সি তাদের পোর্টালে এটি যোগ করবে।',
+  'Manifest or delivery request': 'ম্যানিফেস্ট বা ডেলিভারি রিকোয়েস্ট খুঁজুন',
+  'No bill matches. Check the manifest or delivery request number.': 'কোনো বিল মেলেনি। ম্যানিফেস্ট বা ডেলিভারি রিকোয়েস্ট নম্বর যাচাই করুন।',
+  'Payment method': 'পেমেন্ট পদ্ধতি',
+  'Mobile banking': 'মোবাইল ব্যাংকিং',
+  'Bank transfer': 'ব্যাংক ট্রান্সফার',
+  'Cashless only. Cash is paid at the bank counter.': 'শুধু ক্যাশলেস। নগদ টাকা ব্যাংক কাউন্টারে দিতে হবে।',
+  'Accept payment': 'পেমেন্ট গ্রহণ করুন',
+  'Payment accepted': 'পেমেন্ট গৃহীত',
+  'Local trucks': 'স্থানীয় ট্রাক',
+  'Find a bill by manifest, delivery request or payment ID. The bank counter takes cash; the receipt prints once the bank confirms.': 'ম্যানিফেস্ট, ডেলিভারি রিকোয়েস্ট বা পেমেন্ট আইডি দিয়ে বিল খুঁজুন। ব্যাংক কাউন্টার নগদ টাকা নেয়; ব্যাংক নিশ্চিত করলে রসিদ ছাপা হয়।',
+  'Manifest, delivery request or payment ID': 'ম্যানিফেস্ট, ডেলিভারি রিকোয়েস্ট বা পেমেন্ট আইডি',
+  "Nothing matches. Check the number on the C&F agent's bill.": "কিছু মেলেনি। সিঅ্যান্ডএফ এজেন্টের বিলে নম্বরটি যাচাই করুন।",
 };
 
 export default bn;

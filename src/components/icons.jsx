@@ -3,13 +3,13 @@ import { Box } from '@mui/material';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
-  ArrowLeft01Icon, ArrowRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
+  ArrowLeft01Icon, ArrowRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, CheckListIcon,
   CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon, JusticeScale01Icon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
-  ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, Tag01Icon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
+  ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -83,7 +83,6 @@ export const MoreHorizRoundedIcon = createIcon(MoreHorizontalIcon, 'MoreHorizRou
 export const MoreVertRoundedIcon = createIcon(MoreVerticalIcon, 'MoreVertRoundedIcon');
 export const NotificationsActiveRoundedIcon = createIcon(Notification03Icon, 'NotificationsActiveRoundedIcon');
 export const NotificationsNoneRoundedIcon = createIcon(Notification01Icon, 'NotificationsNoneRoundedIcon');
-export const CashRoundedIcon = createIcon(Cash01Icon, 'CashRoundedIcon');
 export const PaymentsRoundedIcon = createIcon(CreditCardIcon, 'PaymentsRoundedIcon');
 export const PeopleAltRoundedIcon = createIcon(UserGroupIcon, 'PeopleAltRoundedIcon');
 export const PrecisionManufacturingRoundedIcon = createIcon(ForkliftIcon, 'PrecisionManufacturingRoundedIcon');
@@ -131,10 +130,8 @@ export const Sort91Icon = createIcon(SortingNineOneIcon, 'Sort91Icon');
 
 // Billing and payment tabs (product owner, 2026-12-15).
 export const BillsTabIcon = createIcon(ReceiptDollarIcon, 'BillsTabIcon');
-export const UnpricedTabIcon = createIcon(Tag01Icon, 'UnpricedTabIcon');
 export const PaymentCasesTabIcon = createIcon(FolderOpenIcon, 'PaymentCasesTabIcon');
 export const CustomsRefTabIcon = createIcon(File01Icon, 'CustomsRefTabIcon');
-export const TruckBillsTabIcon = createIcon(DeliveryTruck01Icon, 'TruckBillsTabIcon');
 
 // Show or hide a typed password.
 export const VisibilityRoundedIcon = createIcon(ViewIcon, 'VisibilityRoundedIcon');

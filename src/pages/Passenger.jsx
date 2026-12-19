@@ -6,7 +6,7 @@ import {
 import { PageHeader, KpiCard, AssumptionNote, formatBDT } from '../components/common';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
-import { AddRoundedIcon, CashRoundedIcon } from '../components/icons';
+import { AddRoundedIcon } from '../components/icons';
 import bkashLogo from '../assets/payment/bkash.png';
 import nagadLogo from '../assets/payment/nagad.png';
 import upayLogo from '../assets/payment/upay.png';
@@ -39,9 +39,8 @@ const countries = [
   'JPN-Japan', 'KOR-Korea, Republic of', 'LKA-Sri Lanka', 'MMR-Myanmar', 'MYS-Malaysia', 'PAK-Pakistan', 'SAU-Saudi Arabia',
   'SGP-Singapore', 'THA-Thailand', 'USA-United States',
 ];
-// Logos as shown on BLPA's passenger site; cash at the counter is IBMS's own option.
+// Logos as shown on BLPA's passenger site. Cashless only (product owner, 2026-12-19).
 const paymentMethods = [
-  { name: 'Cash at counter' },
   { name: 'bKash', logo: bkashLogo },
   { name: 'Nagad', logo: nagadLogo },
   { name: 'Upay', logo: upayLogo },
@@ -61,9 +60,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 // Stored with the record, so it has to stay true later: the clock time, not "Just now".
 const nowLabel = () => `Today, ${new Date().toTimeString().slice(0, 5)}`;
 export const initialReceipts = [
-  { id: 'PF-BEN-55104', name: 'Anirban Ghosh', phone: '', passport: 'Z4827713', country: 'IND-India', port: ports[0], date: today(), category: 'Standard', method: 'Cash at counter', at: 'Today, 10:48', by: 'Counter 2' },
+  { id: 'PF-BEN-55104', name: 'Anirban Ghosh', phone: '', passport: 'Z4827713', country: 'IND-India', port: ports[0], date: today(), category: 'Standard', method: 'Rocket', at: 'Today, 10:48', by: 'Counter 2' },
   { id: 'PF-BEN-55103', name: 'Rafiqul Islam', phone: '+880 1711234567', passport: 'A09451820', country: 'BGD-Bangladesh', port: ports[0], date: today(), category: 'Standard', method: 'bKash', at: 'Today, 10:42', by: 'Counter 2' },
-  { id: 'PF-BEN-55102', name: 'Mita Rani Das', phone: '', passport: 'T6631954', country: 'IND-India', port: ports[0], date: today(), category: 'Disabled', method: 'Cash at counter', at: 'Today, 10:36', by: 'Counter 1' },
+  { id: 'PF-BEN-55102', name: 'Mita Rani Das', phone: '', passport: 'T6631954', country: 'IND-India', port: ports[0], date: today(), category: 'Disabled', method: 'bKash', at: 'Today, 10:36', by: 'Counter 1' },
   { id: 'PF-BEN-55101', name: 'Sabina Yasmin', phone: '+880 1819876543', passport: 'B01277364', country: 'BGD-Bangladesh', port: ports[0], date: today(), category: 'Standard', method: 'Nagad', at: 'Today, 10:21', by: 'Counter 2' },
 ];
 const initialBuses = [
@@ -136,9 +135,7 @@ function PaymentMethodPicker({ value, onChange }) {
               key={m.name} value={m.name} control={<Radio sx={hiddenRadio} />}
               label={(
                 <Box sx={{ ...LOGO_BOX, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75 }}>
-                  {m.logo
-                    ? <Box component="img" src={m.logo} alt={m.name} sx={{ display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
-                    : <><CashRoundedIcon fontSize="small" /><Typography variant="body2">Cash</Typography></>}
+                  <Box component="img" src={m.logo} alt={m.name} sx={{ display: 'block', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }} />
                 </Box>
               )}
               sx={{
