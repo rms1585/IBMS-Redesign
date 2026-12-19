@@ -2166,6 +2166,12 @@ const bn = {
   'Transshipment time': 'ট্রান্সশিপমেন্টের সময়',
   '{plate} approved. It moved to Waiting for transshipment': '{plate} অনুমোদিত হয়েছে। এটি ট্রান্সশিপমেন্টের অপেক্ষায় গেছে',
   'Transshipment of {plate} completed. It is now in Transshipment history': '{plate}-এর ট্রান্সশিপমেন্ট সম্পন্ন হয়েছে। এটি এখন ট্রান্সশিপমেন্ট ইতিহাসে আছে',
+  'Plate read. No expected truck has that plate': 'প্লেট পড়া হয়েছে। প্রত্যাশিত কোনো ট্রাকের এই প্লেট নেই',
+  'Admitted {plate}. Entry Pass issued': '{plate} প্রবেশ করেছে। এন্ট্রি পাস দেওয়া হয়েছে',
+  'Quantity': 'পরিমাণ',
+  'Trucks entered': 'প্রবেশ করা ট্রাক',
+  'Not admitted': 'প্রবেশ নয়',
+  'This plate is not on a paid Delivery Request. The C&F agency adds it in its portal first.': 'এই প্লেট কোনো পরিশোধিত ডেলিভারি রিকোয়েস্টে নেই। আগে সিঅ্যান্ডএফ এজেন্সি তাদের পোর্টালে এটি যোগ করবে।',
 };
 
 export default bn;

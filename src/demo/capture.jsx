@@ -5,7 +5,8 @@ import DeckCamera from './DeckCamera';
 import { BENCH_PHONE } from './ui';
 import { tr } from '../i18n/LanguageContext';
 
-// The camera-first pattern shared by the Border gate and the Weighbridge (product owner, 2026-11-30): no queue and no
+// The camera-first pattern shared by the Border gate, the Weighbridge (product owner, 2026-11-30) and the
+// Inland gate (2026-12-19): no queue and no
 // checks list. The record starts empty; "Capture vehicle plate" reads the truck at the camera and fills it; "Add
 // manually" is for an outage, a truck not in the system or a plate that cannot be read, and leaves the record empty.
 

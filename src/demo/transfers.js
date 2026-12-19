@@ -31,10 +31,10 @@ export function useTransferRequests() {
     };
   });
   // Admits a receiving truck at the inland gate against its request's slot.
-  const admit = (id, plate) => {
+  const admit = (id, plate, { typedReason } = {}) => {
     const entryPass = `EP-26-${String(56000 + Math.floor(Math.random() * 900)).padStart(5, '0')}`;
     setRaised((l) => l.map((r) => (r.id === id ? { ...r, status: 'Trucks arriving', admitted: { ...r.admitted, [plate]: { entryPass, at: new Date().toISOString() } } } : r)));
-    p.logEvent(`Receiving truck ${plate} admitted on Entry Pass ${entryPass} against transfer request ${id}`, id, 'Device');
+    p.logEvent(`Receiving truck ${plate} admitted on Entry Pass ${entryPass} against transfer request ${id}${typedReason ? `; plate typed by hand: ${typedReason}` : ''}`, id, typedReason ? undefined : 'Device');
     return entryPass;
   };
   return { requests: [DEMO_REQUEST, ...fromPortal], fromPortal, admit };

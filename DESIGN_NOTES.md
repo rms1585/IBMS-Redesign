@@ -1261,3 +1261,17 @@ cargo can be shifted to another slot or to another warehouse. Warehousing now ha
 - **One pair of times for the whole foreign truck,** however many Bangladeshi trucks it fills. The Bangladeshi truck
   cards are read only on both views, and Transshipment history shows their plates and one total time. This replaces the
   per-truck timers of the earlier notes.
+
+## Inland gate: scan the plate, like the Border gate (2026-12-19, branch `inland-gate-scan`)
+
+- **Request (product owner).** The truck number must be scannable; the page had no button for it. The Inland gate now
+  uses the Border gate's flow and the same parts (`src/demo/capture.jsx`): an empty record, the lane camera, **Capture
+  vehicle plate** and **Add manually**, then Admit truck.
+- The list of expected trucks, the "Plate at the lane" field, the strip on top and the checks list are gone. What the
+  checks said is in the record: payment, delivery day and the BRTA fitness tag. A check that fails still blocks Admit
+  and says why.
+- **Different from the Border gate on purpose:** a typed plate that is on no Delivery Request or transfer request is
+  refused, because this gate only admits trucks on a paid request. "Vehicle is not in the system" is therefore not among
+  the reasons. A typed plate that is expected fills the record at once, and the reason goes to the audit log.
+- In the demo a capture reads a truck that can be admitted first (Khulna-TA 12-4410), then the others in turn, blocked
+  until their bill is paid in Billing and payment.

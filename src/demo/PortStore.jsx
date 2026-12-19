@@ -511,14 +511,14 @@ export function PortProvider({ children }) {
           log(`Foreign truck ${v.plate} left empty through the border gate; visit closed`, v.manifests[0], 'Device');
         }),
 
-      admitLocal: (plate) =>
+      admitLocal: (plate, { typedReason } = {}) =>
         change((n, { log }) => {
           const d = n.deliveryRequests.find((x) => x.slots.some((sl) => sl.plate === plate && !sl.enteredAt));
           const sl = d.slots.find((x) => x.plate === plate && !x.enteredAt);
           n.seq += 1;
           sl.entryPass = `EP-26-${55000 + n.seq}`;
           sl.enteredAt = new Date().toISOString();
-          log(`Local truck ${plate} admitted on Entry Pass ${sl.entryPass} against ${d.id}`, d.id, 'Device');
+          log(`Local truck ${plate} admitted on Entry Pass ${sl.entryPass} against ${d.id}${typedReason ? `; plate typed by hand: ${typedReason}` : ''}`, d.id, typedReason ? undefined : 'Device');
         }),
 
       exitInland: (passId) =>
