@@ -1251,3 +1251,13 @@ cargo can be shifted to another slot or to another warehouse. Warehousing now ha
 - **Demo data:** Shed 9 (general goods, 30 % full) joins the port's sheds, as Port setup already listed it. Without it no
   other warehouse could take general goods directly. It also shows on Posting and the Dashboard.
 - The old `?view=load` and `?view=custody` links, whose screens were removed earlier, open Warehouse management.
+
+## Transshipment: typed times, and "transshipment" instead of "unloading" (2026-12-19, branch `transshipment-times`)
+
+- **Wording (product owner).** The goods go straight from truck to truck, so this module says transshipment: "Waiting for
+  transshipment", "Transshipment completed", "Transshipment time". Warehousing keeps "unloading".
+- **No live timer.** The clock with Start now and Stop now on each Bangladeshi truck is gone. The officer types
+  Transshipment started and Transshipment ended as hh:mm, with the same fields and checks as Warehousing.
+- **One pair of times for the whole foreign truck,** however many Bangladeshi trucks it fills. The Bangladeshi truck
+  cards are read only on both views, and Transshipment history shows their plates and one total time. This replaces the
+  per-truck timers of the earlier notes.

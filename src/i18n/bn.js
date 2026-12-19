@@ -1546,7 +1546,6 @@ const bn = {
   'more than the foreign truck': 'বিদেশি ট্রাকের চেয়ে বেশি',
   'transshipment': 'ট্রান্সশিপমেন্ট',
   'perishable': 'পচনশীল',
-  'No truck waiting for unloading.': 'আনলোডের অপেক্ষায় কোনো ট্রাক নেই।',
   'Nothing matches. Try the plate without spaces.': 'কিছু মেলেনি। স্পেস ছাড়া প্লেট লিখে দেখুন।',
   'trucks': 'ট্রাক',
   'crates': 'ক্রেট',
@@ -1555,13 +1554,7 @@ const bn = {
   'Capacity': 'ধারণক্ষমতা',
   'ton': 'টন',
   'tons': 'টন',
-  'Start now': 'এখন শুরু করুন',
-  'Stop now': 'এখন থামান',
-  'Stopped': 'থেমেছে',
-  'Finish loading every Bangladeshi truck.': 'সব বাংলাদেশি ট্রাকের লোডিং শেষ করুন।',
-  'Bangladeshi trucks and loading time': 'বাংলাদেশি ট্রাক ও লোডিংয়ের সময়',
   'Labour and equipment': 'শ্রমিক ও সরঞ্জাম',
-  'Unloading time': 'আনলোডিংয়ের সময়',
   'No equipment': 'কোনো সরঞ্জাম নেই',
   'Manifest': 'ম্যানিফেস্ট',
   // Port operations dashboard (2026-12-10)
@@ -2165,6 +2158,14 @@ const bn = {
   'free slot': 'টি খালি স্লট',
   'free slots': 'টি খালি স্লট',
   'now at': 'এখন আছে',
+  'Waiting for transshipment': 'ট্রান্সশিপমেন্টের অপেক্ষায়',
+  'No truck waiting for transshipment.': 'ট্রান্সশিপমেন্টের অপেক্ষায় কোনো ট্রাক নেই।',
+  'Transshipment started': 'ট্রান্সশিপমেন্ট শুরু',
+  'Transshipment ended': 'ট্রান্সশিপমেন্ট শেষ',
+  'Transshipment completed': 'ট্রান্সশিপমেন্ট সম্পন্ন',
+  'Transshipment time': 'ট্রান্সশিপমেন্টের সময়',
+  '{plate} approved. It moved to Waiting for transshipment': '{plate} অনুমোদিত হয়েছে। এটি ট্রান্সশিপমেন্টের অপেক্ষায় গেছে',
+  'Transshipment of {plate} completed. It is now in Transshipment history': '{plate}-এর ট্রান্সশিপমেন্ট সম্পন্ন হয়েছে। এটি এখন ট্রান্সশিপমেন্ট ইতিহাসে আছে',
 };
 
 export default bn;

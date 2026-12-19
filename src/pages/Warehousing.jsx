@@ -29,13 +29,13 @@ const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port L
 // Waiting for unloading: the officer picks the bay, types the start and end times and completes the unloading, which
 // locks the receipt and moves the truck to Warehouse history.
 const TODAY = () => new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-const atToday = (hhmm) => new Date(`${TODAY()}T${hhmm}:00+06:00`).toISOString();
-const hhmmOf = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(11, 16) : '–');
-const validTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-const minutes = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
+export const atToday = (hhmm) => new Date(`${TODAY()}T${hhmm}:00+06:00`).toISOString();
+export const hhmmOf = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(11, 16) : '–');
+export const validTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+export const minutes = (v) => Number(v.slice(0, 2)) * 60 + Number(v.slice(3));
 
-// Time typed as four digits: 0930 becomes 09:30; the arrow keys step by five minutes.
-function TimeField({ label, value, onChange, error }) {
+// Also used by Transshipment. Time typed as four digits: 0930 becomes 09:30; the arrow keys step by five minutes.
+export function TimeField({ label, value, onChange, error }) {
   const step = (d) => { const m = validTime(value) ? minutes(value) : 0; const t = (((m + d) % 1440) + 1440) % 1440; onChange(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`); };
   return (
     <TextField

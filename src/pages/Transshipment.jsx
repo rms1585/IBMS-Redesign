@@ -1,28 +1,27 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Box, Button, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
+import { useCallback, useState } from 'react';
+import { Box, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
 import { LocalShippingRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
-import { billableTonnes, formatKg, searchKey, tons } from '../demo/format';
+import { billableTonnes, formatKg, formatMinutes, searchKey, tons } from '../demo/format';
 import { ActionFoot, Bench, ChoiceBlocks, Confirmation, DecisionSection, EquipmentField, InfoReveal, infoSurface, Plate, QueueList, QueueViewCaption, QueueViewMenu, ResponsiveTable, StickyQueueHead } from '../demo/ui';
 import { initialEquipment } from './Equipment';
-import { Tile } from './Warehousing';
+import { Tile, TimeField, atToday, hhmmOf, minutes, validTime } from './Warehousing';
+import { fill } from './operations/journeys';
 import TransferRequests from './TransferRequests';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // Transshipment management and history (product owner, 2026-12-03). Posting sends a foreign truck to a transshipment
 // shed; its C&F agency assigns the Bangladeshi trucks that take the goods straight from it. The list has two tabs.
 // Approval needed: the officer checks the truck, its lines and the Bangladeshi trucks, tags the labour association,
-// picks any equipment and approves. Waiting for unloading: the officer types the start and end times and completes the
-// transfer, which moves the truck to Transshipment history. The older transfer-request screen still opens at ?view=transfer.
+// picks any equipment and approves. Waiting for transshipment: the officer types the start and end times, as in
+// Warehousing, and completes the transfer, which moves the truck to Transshipment history. The older transfer-request screen still opens at ?view=transfer.
 
 const ASSOCIATIONS = ['Benapole Port Labour Association No. 1', 'Benapole Port Labour Association No. 2', 'Benapole Port Labour Association No. 3'];
 const NO_STATE = { approved: {}, done: {} };
-const NO_TIMERS = {};
 const ago = (h) => new Date(Date.now() - h * 3600000).toISOString();
-const hhmmOf = (iso) => (iso ? new Date(new Date(iso).getTime() + 6 * 3600000).toISOString().slice(11, 16) : '–');
 const shortLabour = (a) => (a ? a.replace('Benapole Port ', '') : '–');
 
 const bd = (plate, type, kg, driver, gate) => ({ plate, type, kg, driver, gate });
@@ -116,46 +115,8 @@ function ForeignTruck({ t }) {
   );
 }
 
-const clock = (ms) => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const p = (n) => String(n).padStart(2, '0');
-  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
-};
-
-// Waiting for unloading only: how long this Bangladeshi truck has been loading. A foreign truck fills one Bangladeshi
-// truck at a time, so Start now is off on the others while one runs.
-function LoadingTimer({ timer, blocked, onStart, onStop }) {
-  const running = Boolean(timer?.start && !timer.end);
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!running) return undefined;
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [running]);
-  const elapsed = timer?.start ? (timer.end ? new Date(timer.end) : now) - new Date(timer.start) : 0;
-  return (
-    <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mt: 1, pt: 1.25, borderTop: '1px dashed', borderColor: 'divider' }}>
-      <Stack direction="row" alignItems="center" spacing={0.75} sx={running ? { px: 1, py: 0.25, borderRadius: 1, bgcolor: 'success.lighter', color: 'success.dark' } : { color: timer?.end ? 'text.primary' : 'text.secondary' }}>
-        {running && <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: 'success.main', '@keyframes tsPulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.25 } }, animation: 'tsPulse 1.2s ease-in-out infinite' }} />}
-        <Typography variant="subtitle2" component="span" role="timer" aria-live="off" sx={{ fontVariantNumeric: 'tabular-nums' }}>{clock(elapsed)}</Typography>
-      </Stack>
-      {timer?.end ? (
-        <Typography variant="body2" color="text.secondary">{tr('Stopped')}</Typography>
-      ) : running ? (
-        <Button size="small" variant="contained" color="error" disableElevation onClick={onStop}>{tr('Stop now')}</Button>
-      ) : (
-        <Button size="small" variant="contained" color="success" disableElevation disabled={blocked} onClick={onStart}>{tr('Start now')}</Button>
-      )}
-    </Stack>
-  );
-}
-
 // The Bangladeshi trucks the C&F agency assigned to take this foreign truck's goods.
-function ReceivingTrucks({ t, timers, setTimers }) {
-  const keyOf = (b) => `${t.id}|${b.plate}`;
-  const busy = timers ? t.bd.some((b) => timers[keyOf(b)]?.start && !timers[keyOf(b)].end) : false;
-  const stamp = (b, field) => setTimers((all) => ({ ...all, [keyOf(b)]: { ...all[keyOf(b)], [field]: new Date().toISOString() } }));
+function ReceivingTrucks({ t }) {
   const row = (k, v) => (
     <Stack direction="row" justifyContent="space-between" spacing={1}>
       <Typography variant="body2" color="text.secondary">{tr(k)}</Typography>
@@ -170,7 +131,7 @@ function ReceivingTrucks({ t, timers, setTimers }) {
       </Stack>
       <Box sx={{ mt: 1, display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', '@container (max-width: 520px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
         {t.bd.map((b) => (
-          <Box key={b.plate} sx={timers ? { px: 1.5, py: 1.25, border: 1, borderColor: timers[keyOf(b)]?.start && !timers[keyOf(b)].end ? 'success.main' : 'divider', borderRadius: 1.5 } : { ...infoSurface, px: 1.5, py: 1.25 }}>
+          <Box key={b.plate} sx={{ ...infoSurface, px: 1.5, py: 1.25 }}>
             <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 0.75 }}>
               <Box sx={{ width: 36, height: 36, flexShrink: 0, borderRadius: '50%', bgcolor: 'warning.lighter', color: 'warning.dark', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <LocalShippingRoundedIcon sx={{ fontSize: 20 }} />
@@ -184,14 +145,6 @@ function ReceivingTrucks({ t, timers, setTimers }) {
               {row('Capacity', b.type.includes(' · ') ? tons(parseFloat(b.type.split(' · ')[1])) : '–')}
               {row('Driver', b.driver)}
             </Stack>
-            {timers && (
-              <LoadingTimer
-                timer={timers[keyOf(b)]}
-                blocked={busy}
-                onStart={() => stamp(b, 'start')}
-                onStop={() => stamp(b, 'end')}
-              />
-            )}
           </Box>
         ))}
       </Box>
@@ -199,20 +152,19 @@ function ReceivingTrucks({ t, timers, setTimers }) {
   );
 }
 
-const TAB_LABELS = { approve: 'Approval needed', unload: 'Waiting for unloading' };
+const TAB_LABELS = { approve: 'Approval needed', transfer: 'Waiting for transshipment' };
 
 function TransshipBench({ onDone }) {
   const { role } = useRole();
   const [work, setWork] = useStoredState('transshipmentBench', NO_STATE);
   const [machines] = useStoredState('equipmentCategories', initialEquipment);
-  const [timers, setTimers] = useStoredState('transshipmentTimers', NO_TIMERS);
   const [tab, setTab] = useState('approve');
   const [q, setQ] = useState('');
   const [selBy, setSelBy] = useState({});
   const [forms, setForms] = useState({});
   const approvalOf = (t) => work.approved[t.id] ?? t.approved;
   const k = searchKey(q);
-  const onTab = (x) => (approvalOf(x) ? 'unload' : 'approve');
+  const onTab = (x) => (approvalOf(x) ? 'transfer' : 'approve');
   const pending = TRUCKS.filter((x) => !work.done[x.id]);
   const matches = (x) => !k || searchKey(`${x.plate} ${x.manifest} ${x.agency} ${x.lines.map((l) => l.goods).join(' ')} ${x.bd.map((b) => b.plate).join(' ')}`).includes(k);
   // Both tabs are counted so the pills show how many match the search on each (same as Warehousing, 2026-12-15).
@@ -220,26 +172,24 @@ function TransshipBench({ onDone }) {
   const views = Object.entries(TAB_LABELS).map(([value, label]) => ({ value, label, count: lists[value].length }));
   const list = lists[tab];
   const t = list.find((x) => x.id === selBy[tab]) ?? list[0];
-  const f = t ? forms[t.id] ?? { association: '', equipment: [] } : null;
+  const f = t ? forms[t.id] ?? { association: '', equipment: [], start: '', end: '' } : null;
   const setF = (patch) => setForms((all) => ({ ...all, [t.id]: { ...f, ...patch } }));
   const approval = t ? approvalOf(t) : null;
 
   const approve = useCallback(() => {
     if (!t || !f.association) return;
     setWork((w) => ({ ...w, approved: { ...w.approved, [t.id]: { association: f.association, equipment: f.equipment.map((c) => machines.find((m) => m.code === c)?.name ?? c), by: role.person, at: new Date().toISOString() } } }));
-    onDone(`${t.plate} approved. It moved to Waiting for unloading`);
+    onDone(fill(tr('{plate} approved. It moved to Waiting for transshipment'), { plate: t.plate }));
   }, [t, f, machines, role.person, setWork, onDone]);
 
-  // Unloading completed opens only once every Bangladeshi truck has a start and an end on its timer.
-  const runs = t ? t.bd.map((b) => timers[`${t.id}|${b.plate}`]) : [];
-  const blocker = !t ? null : runs.every((r) => r?.start && r?.end) ? null : 'Finish loading every Bangladeshi truck.';
+  // One start and one end for the whole foreign truck, however many Bangladeshi trucks it fills (product owner, 2026-12-19).
+  const timeError = f && validTime(f.start) && validTime(f.end) && minutes(f.end) <= minutes(f.start) ? 'The end time must be after the start time.' : '';
+  const blocker = !f ? null : !validTime(f.start) || !validTime(f.end) ? 'Enter the start and end times as hh:mm.' : timeError || null;
   const complete = useCallback(() => {
     if (!t || blocker) return;
-    const starts = runs.map((r) => r.start).sort();
-    const ends = runs.map((r) => r.end).sort();
-    setWork((w) => ({ ...w, done: { ...w.done, [t.id]: { start: starts[0], end: ends[ends.length - 1], loads: t.bd.map((b, i) => ({ plate: b.plate, start: runs[i].start, end: runs[i].end })), by: role.person, at: new Date().toISOString() } } }));
-    onDone(`${t.plate} unloaded. It is now in Transshipment history`);
-  }, [t, runs, blocker, role.person, setWork, onDone]);
+    setWork((w) => ({ ...w, done: { ...w.done, [t.id]: { start: atToday(f.start), end: atToday(f.end), by: role.person, at: new Date().toISOString() } } }));
+    onDone(fill(tr('Transshipment of {plate} completed. It is now in Transshipment history'), { plate: t.plate }));
+  }, [t, f, blocker, role.person, setWork, onDone]);
 
   // Scan number plate: the demo reads the plate of another truck sent for transshipment and opens it on whichever tab
   // it waits in. A scan clears the search, so an earlier search cannot hide the truck it opens.
@@ -277,7 +227,7 @@ function TransshipBench({ onDone }) {
             items={list}
             selected={t?.id}
             onSelect={(id) => setSelBy((m) => ({ ...m, [tab]: id }))}
-            empty={k ? tr('Nothing matches. Try the plate without spaces.') : tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for unloading.')}
+            empty={k ? tr('Nothing matches. Try the plate without spaces.') : tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for transshipment.')}
             render={(x) => (
               <>
                 <Plate>{x.plate}</Plate>
@@ -292,13 +242,13 @@ function TransshipBench({ onDone }) {
           {tab === 'approve' ? (
             <InfoReveal key={t.id} head={<TruckHead t={t} />}>
               <ForeignTruck t={t} />
-              <ReceivingTrucks t={t} timers={null} setTimers={setTimers} />
+              <ReceivingTrucks t={t} />
             </InfoReveal>
           ) : (
             <>
               <TruckHead t={t} />
               <ForeignTruck t={t} />
-              <ReceivingTrucks t={t} timers={timers} setTimers={setTimers} />
+              <ReceivingTrucks t={t} />
             </>
           )}
           {tab === 'approve' ? (
@@ -323,54 +273,32 @@ function TransshipBench({ onDone }) {
                   </Stack>
                 ))}
               </Box>
-              <ActionFoot label={tr('Unloading completed')} onClick={complete} disabled={Boolean(blocker)} extraBlocker={blocker ? { label: tr('Not yet'), text: tr(blocker) } : undefined} />
+              {/* Stacked on a phone, where half the width would cut both labels to "Transshipment…". */}
+              <Box sx={{ display: 'grid', columnGap: 2, rowGap: 1, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', '@container (max-width: 520px)': { gridTemplateColumns: 'minmax(0, 1fr)' } }}>
+                <TimeField label={tr('Transshipment started')} value={f.start} onChange={(start) => setF({ start })} />
+                <TimeField label={tr('Transshipment ended')} value={f.end} onChange={(end) => setF({ end })} error={tr(timeError)} />
+              </Box>
+              <ActionFoot label={tr('Transshipment completed')} onClick={complete} disabled={Boolean(blocker)} extraBlocker={blocker ? { label: tr('Not yet'), text: tr(blocker) } : undefined} />
             </>
           )}
         </Stack>
-      ) : <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for unloading.')}</Typography>}
+      ) : <Typography variant="body2" color="text.secondary">{tab === 'approve' ? tr('No truck waiting for approval.') : tr('No truck waiting for transshipment.')}</Typography>}
     />
   );
 }
 
-// Demo history: the Bangladeshi trucks loaded one after another inside the unloading window, with a few minutes
-// between them for the next truck to back in.
-const secOf = (hhmm) => Number(hhmm.slice(0, 2)) * 3600 + Number(hhmm.slice(3)) * 60;
-const hhmmSec = (sec) => `${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}`;
-function demoLoads(trucks, time) {
-  const [from, to] = time.split('–').map(secOf);
-  const gap = 180;
-  const weights = [1.15, 0.85, 1.05, 0.95, 1].slice(0, trucks.length);
-  const sum = weights.reduce((n, w) => n + w, 0);
-  const work = to - from - gap * (trucks.length - 1);
-  let at = from;
-  return trucks.map((plate, i) => {
-    const took = i === trucks.length - 1 ? to - at : Math.round((work * weights[i]) / sum) - ((i * 17 + 13) % 50);
-    const start = at;
-    at = start + took + gap;
-    return { plate, range: `${hhmmSec(start)}–${hhmmSec(start + took)}`, took: took * 1000 };
-  });
-}
-
 function TransshipHistory() {
   const [work] = useStoredState('transshipmentBench', NO_STATE);
-  const [timers] = useStoredState('transshipmentTimers', NO_TIMERS);
   const [q, setQ] = useState('');
   const done = TRUCKS.filter((t) => work.done[t.id]).sort((a, b) => (work.done[a.id].at < work.done[b.id].at ? 1 : -1)).map((t) => {
     const d = work.done[t.id];
     const a = work.approved[t.id] ?? t.approved;
-    const timed = t.bd.map((b) => {
-      const r = d.loads?.find((x) => x.plate === b.plate) ?? timers[`${t.id}|${b.plate}`];
-      return { plate: b.plate, range: r?.start && r?.end ? `${hhmmOf(r.start)}–${hhmmOf(r.end)}` : '–', took: r?.start && r?.end ? new Date(r.end) - new Date(r.start) : null };
-    });
-    // A record finished before the per-truck timers existed is spread over its unloading window like the demo rows.
-    const loads = timed.some((l) => l.took != null) ? timed : demoLoads(t.bd.map((b) => b.plate), `${hhmmOf(d.start)}–${hhmmOf(d.end)}`);
     return {
       plate: t.plate,
       vehicle: t.vehicleClass,
       manifest: t.manifest,
       equipment: a?.equipment ?? [],
-      loads,
-      total: new Date(d.end) - new Date(d.start),
+      totalMin: Math.round((new Date(d.end) - new Date(d.start)) / 60000),
       goods: t.lines.map((l) => l.goods).join(' · '),
       weight: `${formatKg(totalKg(t))} · ${t.lines.reduce((n, l) => n + l.packages, 0).toLocaleString('en-US')} ${new Set(t.lines.map((l) => l.unit)).size === 1 ? tr(t.lines[0].unit) : tr('packages')}`,
       party: `${[...new Set(t.lines.map((l) => l.importer))].join(', ')} · ${t.agency}`,
@@ -383,8 +311,8 @@ function TransshipHistory() {
   });
   const k = searchKey(q);
   const demo = HISTORY_DEMO.map((r) => {
-    const [from, to] = r.time.split('–').map(secOf);
-    return { ...r, loads: demoLoads(r.trucks, r.time), total: (to - from) * 1000 };
+    const [from, to] = r.time.split('–').map(minutes);
+    return { ...r, totalMin: to - from };
   });
   const rows = [...done, ...demo].filter((r) => !k || searchKey(`${r.plate} ${r.manifest} ${r.goods} ${r.party} ${r.trucks.join(' ')}`).includes(k));
   return (
@@ -402,22 +330,10 @@ function TransshipHistory() {
           { label: 'Foreign truck', minWidth: 200, render: (r) => <><Plate>{r.plate}</Plate><Typography variant="caption" color="text.secondary" component="div">{r.vehicle}</Typography><Typography variant="caption" color="text.secondary" component="div">{tr('Manifest')} {r.manifest}</Typography></> },
           { label: 'Goods and weight', minWidth: 240, render: (r) => <><Typography variant="body2">{r.goods}</Typography><Typography variant="caption" color="text.secondary">{r.weight}</Typography></> },
           { label: 'Importer · C&F', minWidth: 260, render: (r) => r.party },
-          { label: 'Bangladeshi trucks and loading time', minWidth: 320, render: (r) => (
-            <Stack spacing={1}>
-              {r.loads.map((l) => (
-                <Stack key={l.plate} direction="row" justifyContent="space-between" spacing={2}>
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{l.plate}</Typography>
-                    <Typography variant="caption" color="text.secondary">{l.range}</Typography>
-                  </Box>
-                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{l.took == null ? '–' : clock(l.took)}</Typography>
-                </Stack>
-              ))}
-            </Stack>
-          ) },
+          { label: 'Bangladeshi trucks', minWidth: 200, render: (r) => r.trucks.map((plate) => <Typography key={plate} variant="body2" sx={{ whiteSpace: 'nowrap' }}>{plate}</Typography>) },
           { label: 'Shed', minWidth: 120, render: (r) => r.shed },
           { label: 'Labour and equipment', minWidth: 220, render: (r) => <><Typography variant="body2">{r.labour}</Typography><Typography variant="caption" color="text.secondary">{r.equipment.length ? r.equipment.join(', ') : tr('No equipment')}</Typography></> },
-          { label: 'Unloading time', render: (r) => <Box sx={{ whiteSpace: 'nowrap' }}><Typography variant="body2">{r.time}</Typography><Typography variant="caption" color="text.secondary">{tr('Total')} {clock(r.total)}</Typography></Box> },
+          { label: 'Transshipment time', render: (r) => <Box sx={{ whiteSpace: 'nowrap' }}><Typography variant="body2">{r.time}</Typography><Typography variant="caption" color="text.secondary">{tr('Total')} {formatMinutes(r.totalMin)}</Typography></Box> },
           { label: 'Day', render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{tr(r.day)}</Box> },
         ]}
       />
