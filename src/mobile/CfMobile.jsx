@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Avatar, Badge, Box, Button, ButtonBase, Chip, ClickAwayListener, Drawer, IconButton, InputBase, Paper, Stack, Switch, TextField, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -1157,30 +1157,18 @@ export function MobileBills() {
   const [paying, setPaying] = useState(null);
   const mine = p.state.bills.filter((b) => b.party === ain);
   const dueBills = mine.filter((b) => b.status === 'Payment due');
-  const owed = dueBills.reduce((s, b) => s + billTotals(b).total, 0);
   const shown = mine.filter((b) => tab === 'all' || (tab === 'due' ? b.status === 'Payment due' : b.status !== 'Payment due'));
   const groups = {};
   shown.forEach((b) => { const mid = billManifest(p, b) ?? '–'; (groups[mid] ??= []).push(b); });
   const dueOf = (list) => list.filter((b) => b.status === 'Payment due').reduce((s, b) => s + billTotals(b).total, 0);
   const ordered = Object.entries(groups).sort(([, a], [, b]) => dueOf(b) - dueOf(a));
   const manifestsDue = new Set(dueBills.map((b) => billManifest(p, b))).size;
-  const all = paying === 'all';
-  const payTotal = all ? owed : paying ? billTotals(paying).total : 0;
-  const allBill = useMemo(() => ({ id: `${dueBills.length} ${tr('bills')}`, paymentId: tr('All due bills') }), [dueBills.length]);
+  const payTotal = paying ? billTotals(paying).total : 0;
   return (
     <>
       <AppBar title={t('Bills')} subtitle={`${dueBills.length} ${t('unpaid')} · ${manifestsDue} ${t('manifests')}`} />
       <Page>
-        <Box sx={{ bgcolor: 'primary.main', color: 'common.white', borderRadius: '16px', px: 2, py: 1.75, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'primary.lighter' }} component="div">{t('Total owed')}</Typography>
-            <Typography sx={{ fontSize: 24, fontWeight: 700, lineHeight: 1.25 }}>{formatBDT(owed)}</Typography>
-          </Box>
-          {dueBills.length > 0 && (
-            <Button onClick={() => setPaying('all')} sx={{ bgcolor: 'common.white', color: 'primary.main', fontWeight: 600, px: 2, flexShrink: 0, '&:hover': { bgcolor: 'primary.lighter' } }}>{t('Pay all')}</Button>
-          )}
-        </Box>
-        <Stack direction="row" sx={{ mt: 1.5, p: '3px', borderRadius: '12px', bgcolor: 'grey.200' }}>
+        <Stack direction="row" sx={{ p: '3px', borderRadius: '12px', bgcolor: 'grey.200' }}>
           {[['all', 'All', mine.length], ['due', 'Due', dueBills.length], ['paid', 'Paid', mine.length - dueBills.length]].map(([k, label, n]) => {
             const on = tab === k;
             return (
@@ -1212,14 +1200,12 @@ export function MobileBills() {
       </Page>
       <PayDialog
         mobile container={frame}
-        bill={all ? allBill : paying}
-        note={all ? `${t('BDT for')} ${dueBills.length} ${t('due bills, paid together')}` : undefined}
+        bill={paying}
         amount={payTotal}
         onClose={() => setPaying(null)}
         onPaid={(method) => {
-          const list = all ? dueBills : [paying];
-          list.forEach((b) => p.payBill(b.id, method));
-          toast(all ? `${list.length} ${tr('bills')} ${tr('paid')}: ${formatBDT(payTotal)}` : `${paying.paymentId} ${tr('paid')}: ${formatBDT(payTotal)}`);
+          p.payBill(paying.id, method);
+          toast(`${paying.paymentId} ${tr('paid')}: ${formatBDT(payTotal)}`);
           setPaying(null);
         }}
       />

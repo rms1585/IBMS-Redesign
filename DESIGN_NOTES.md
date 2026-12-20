@@ -774,8 +774,8 @@ offers them now, so a wrong posting or route can only be corrected through the I
 The queue and the record card now fill the window at equal height and scroll inside, like Warehousing and the Inland
 gate; the Place in holding area and Propose posting buttons stay pinned at the bottom of the record card.
 
-## Importer phone app: no total card on Bills (2026-12-20)
+## Phone apps: no total card on Bills (2026-12-20)
 
-Product owner's decision. The green "Total owed" card with its **Pay all** button is removed from the importer's Bills
-screen; the Due / Paid / All tabs come first. Importers pay bill by bill. The total still shows on Home ("Payment due"),
-and each manifest group keeps its own subtotal. The C&F phone app still has the card.
+Product owner's decision. The green "Total owed" card with its **Pay all** button is removed from the Bills screen of
+both phone apps, importer and C&F agent; the tabs come first. Bills are paid one by one. The total
+still shows on each Home screen ("Payment due", "Bills due"), and each manifest group keeps its own subtotal.

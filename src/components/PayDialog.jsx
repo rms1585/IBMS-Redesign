@@ -10,7 +10,7 @@ const METHODS = [
 
 // Online payment of a land-port bill: pick card or mobile banking, then confirm (product owner, 2026-12-09).
 // The demo's provider confirms at once; the bill is paid only on that confirmation.
-export default function PayDialog({ bill, amount, onClose, onPaid, container, mobile = false, note }) {
+export default function PayDialog({ bill, amount, onClose, onPaid, container, mobile = false }) {
   const t = useT();
   const [method, setMethod] = useState('card');
   useEffect(() => { if (bill) setMethod('card'); }, [bill]);
@@ -28,7 +28,7 @@ export default function PayDialog({ bill, amount, onClose, onPaid, container, mo
             {Number(amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {note ?? <>{t('BDT to pay on bill')} {bill?.id}, {t('payment ID')} {bill?.paymentId}</>}
+            {t('BDT to pay on bill')} {bill?.id}, {t('payment ID')} {bill?.paymentId}
           </Typography>
         </Box>
         <Typography variant="subtitle2" sx={{ mb: 1.5 }}>{t('Pay with')}</Typography>
