@@ -1248,6 +1248,7 @@ cargo can be shifted to another slot or to another warehouse. Warehousing now ha
 - **Aging and auction:** tag **Aging** from 30 days and **Auction due** from 60 (Port setup → Aging limits). Then Send
   notice → Mark for auction (reason) → tag **For auction**, which can be undone. A tagged lot can still be moved. Destruction works as before. Bidding and
   sale are not part of this.
+  The reason form closes when you switch lists, and a typed reason never carries over to another lot (2026-12-20).
 - **Demo data:** Shed 9 (general goods, 30 % full) joins the port's sheds, as Port setup already listed it. Without it no
   other warehouse could take general goods directly. It also shows on Posting and the Dashboard.
 - The old `?view=load` and `?view=custody` links, whose screens were removed earlier, open Warehouse management.

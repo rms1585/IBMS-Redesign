@@ -36,6 +36,7 @@ export default function Auction({ onDone }) {
 
   const tag = (lot, tags, entry, text) => { p.tagCargo(lot, tags, entry); onDone(text); };
   const close = () => { setAsking(null); setDecision(''); };
+  const askFor = (kind, lot) => { setDecision(''); setAsking({ kind, lot }); };
   const ASK = {
     auction: {
       title: 'Put {lot} on the auction list?', text: 'The lot gets the tag For auction. It stays in its slot and can still be moved.', confirm: 'Mark for auction',
@@ -69,13 +70,13 @@ export default function Auction({ onDone }) {
         // The next step comes first; the buttons stack when the table is narrow, so it never scrolls sideways.
         <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" justifyContent="flex-end">
           {view === 'aging' && l.days >= dueAt && (l.tags.notice
-            ? action('Mark for auction', () => setAsking({ kind: 'auction', lot: l }), { color: 'primary' })
+            ? action('Mark for auction', () => askFor('auction', l), { color: 'primary' })
             : action('Send notice', () => tag(l, { notice: true }, `Auction notice sent for ${l.id}`, fill(tr('Auction notice sent for {lot}'), { lot: l.id })), { color: 'primary' }))}
-          {view === 'auction' && action('Take off the list', () => setAsking({ kind: 'undo', lot: l }))}
-          {view !== 'destruction' && action('Add to destruction list', () => setAsking({ kind: 'destruction', lot: l }))}
+          {view === 'auction' && action('Take off the list', () => askFor('undo', l))}
+          {view !== 'destruction' && action('Add to destruction list', () => askFor('destruction', l))}
           {view === 'destruction' && (l.tags.destroyed
             ? <Typography variant="caption" color="text.secondary">{l.tags.decision}</Typography>
-            : action('Record as destroyed', () => setAsking({ kind: 'destroy', lot: l }), { color: 'error' }))}
+            : action('Record as destroyed', () => askFor('destroy', l), { color: 'error' }))}
         </Stack>
       ),
     },
@@ -90,11 +91,13 @@ export default function Auction({ onDone }) {
         <Grid size={{ xs: 12, sm: 4 }}><KpiCard title="Auction due" value={due.length} color="error" /></Grid>
         <Grid size={{ xs: 12, sm: 4 }}><KpiCard title="On the auction list" value={rows.auction.length} color="error" /></Grid>
       </Grid>
-      <Tabs value={view} onChange={(_, v) => setView(v)} aria-label={tr('Aging and auction')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
+      <Tabs value={view} onChange={(_, v) => { setView(v); close(); }} aria-label={tr('Aging and auction')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
         {VIEWS.map(([value, label]) => <Tab key={value} value={value} label={`${tr(label)} (${rows[value].length})`} />)}
       </Tabs>
       <DataTable key={view} rows={rows[view]} columns={columns} searchKeys={['id', 'goods', 'manifest', 'location']} searchPlaceholder="Search lot, goods or manifest" rowKey={(l) => l.id} />
+      {/* The form is inline, so the lists stay clickable. The key clears a typed reason when the lot changes. */}
       <ReasonDialog
+        key={asking ? `${asking.kind}-${asking.lot.id}` : 'closed'}
         open={Boolean(ask)}
         title={ask ? fill(tr(ask.title), { lot: asking.lot.id }) : ''}
         description={ask ? tr(ask.text) : ''}
