@@ -270,7 +270,9 @@ export function ActionFoot({ checks = [], label, onClick, keyHint, disabled, ext
     // Sticks to the bottom of the window while its card runs below it, so the main action is in reach at 1366×768 (M2 B2).
     // In a fixed-height bench the card has no bottom padding (the foot sticks to its edge), so the foot carries the card's
     // 20px itself and the button sits as far from the bottom edge as the content does from the sides (2026-11-30).
-    <Stack className="action-foot" spacing={1} sx={{ pt: 1.5, pb: 0.5, mt: 'auto', borderTop: 1, borderColor: 'divider', position: 'sticky', bottom: 0, zIndex: 1, bgcolor: 'background.paper' }}>
+    // Outlined rows reach 12px past the content on each side, so the foot's background reaches 16px (as a hard shadow,
+    // which leaves its line and buttons where they are); otherwise their red outline shows beside the buttons (2026-12-20).
+    <Stack className="action-foot" spacing={1} sx={{ pt: 1.5, pb: 0.5, mt: 'auto', borderTop: 1, borderColor: 'divider', position: 'sticky', bottom: 0, zIndex: 1, bgcolor: 'background.paper', boxShadow: (th) => `${th.spacing(-2)} 0 0 ${th.palette.background.paper}, ${th.spacing(2)} 0 0 ${th.palette.background.paper}` }}>
       {blocker && (
         <Typography variant="body2" color="error.text" role="status">
           <Box component="span" sx={{ fontWeight: 600 }}>{blocker.label ?? 'Blocked'}: </Box>{blocker.text}

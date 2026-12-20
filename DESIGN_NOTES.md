@@ -1289,3 +1289,9 @@ cargo can be shifted to another slot or to another warehouse. Warehousing now ha
 - The Passenger terminal's "Cash at counter" option is gone too, for the same rule.
 - **Removed:** the Lines not priced and Truck bills tabs (added 2026-12-15). Nothing else depended on them. The first bill
   of a Bill of Entry still carries the foreign truck's charges as a line.
+
+## Pinned action foot covers outlined rows (2026-12-20)
+
+- On Posting, a line with a problem has a red outline that is wider than the pinned buttons, so its sides showed beside
+  them while scrolling. The shared action foot (`ActionFoot`) now has a background 16px wider on each side. The buttons
+  and the dividing line did not move. This applies to every module that uses it.
