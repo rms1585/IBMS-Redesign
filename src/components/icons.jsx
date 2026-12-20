@@ -3,10 +3,11 @@ import { Box } from '@mui/material';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
-  ArrowLeft01Icon, ArrowRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, CheckListIcon,
+  ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
   CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon, JusticeScale01Icon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
+  SmartPhone01Icon, Camera01Icon, IdentityCardIcon, Call02Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
   ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
@@ -63,6 +64,7 @@ export const CheckCircleRoundedIcon = createIcon(CheckmarkCircle02Icon, 'CheckCi
 export const ChevronLeftRoundedIcon = createIcon(ArrowLeft01Icon, 'ChevronLeftRoundedIcon');
 export const TvRoundedIcon = createIcon(Tv01Icon, 'TvRoundedIcon');
 export const LogoutRoundedIcon = createIcon(Logout01Icon, 'LogoutRoundedIcon');
+export const NorthEastRoundedIcon = createIcon(ArrowUpRight01Icon, 'NorthEastRoundedIcon');
 export const ChevronRightRoundedIcon = createIcon(ArrowRight01Icon, 'ChevronRightRoundedIcon');
 export const CloseRoundedIcon = createIcon(Cancel01Icon, 'CloseRoundedIcon');
 export const DarkModeOutlinedIcon = createIcon(Moon02Icon, 'DarkModeOutlinedIcon');
@@ -84,6 +86,9 @@ export const MoreVertRoundedIcon = createIcon(MoreVerticalIcon, 'MoreVertRounded
 export const NotificationsActiveRoundedIcon = createIcon(Notification03Icon, 'NotificationsActiveRoundedIcon');
 export const NotificationsNoneRoundedIcon = createIcon(Notification01Icon, 'NotificationsNoneRoundedIcon');
 export const PaymentsRoundedIcon = createIcon(CreditCardIcon, 'PaymentsRoundedIcon');
+export const CreditCardRoundedIcon = createIcon(CreditCardIcon, 'CreditCardRoundedIcon');
+export const DescriptionRoundedIcon = createIcon(File01Icon, 'DescriptionRoundedIcon');
+export const SmartphoneRoundedIcon = createIcon(SmartPhone01Icon, 'SmartphoneRoundedIcon');
 export const PeopleAltRoundedIcon = createIcon(UserGroupIcon, 'PeopleAltRoundedIcon');
 export const PrecisionManufacturingRoundedIcon = createIcon(ForkliftIcon, 'PrecisionManufacturingRoundedIcon');
 export const PublicRoundedIcon = createIcon(Globe02Icon, 'PublicRoundedIcon');
@@ -136,3 +141,8 @@ export const CustomsRefTabIcon = createIcon(File01Icon, 'CustomsRefTabIcon');
 // Show or hide a typed password.
 export const VisibilityRoundedIcon = createIcon(ViewIcon, 'VisibilityRoundedIcon');
 export const VisibilityOffRoundedIcon = createIcon(ViewOffSlashIcon, 'VisibilityOffRoundedIcon');
+
+// Phone apps and portals.
+export const PhotoCameraRoundedIcon = createIcon(Camera01Icon, 'PhotoCameraRoundedIcon');
+export const BadgeRoundedIcon = createIcon(IdentityCardIcon, 'BadgeRoundedIcon');
+export const PhoneRoundedIcon = createIcon(Call02Icon, 'PhoneRoundedIcon');

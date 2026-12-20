@@ -1,4 +1,4 @@
-import { agencyName, billTotals, importerName } from '../../demo/PortStore';
+import { agencyName, billTotals, importerName, lineAgency } from '../../demo/PortStore';
 import { formatBoe } from '../../demo/format';
 import { JOURNEYS, TRUCK_VISITS } from '../../demo/manifestJourneys';
 import { eventStage } from './journey';
@@ -177,7 +177,7 @@ function fromPortRecord(p, m) {
     const outKg = sum([...transfers, ...loads].filter((x) => x.left), (x) => x.kg);
     return {
       lineId: lineLabel(l), product: l.goods, packages: l.packages, packageType: 'packages', declaredKg: l.declaredKg,
-      importer: importerName(l.importer), agency: m.tags[l.importer] ? agencyName(m.tags[l.importer]) : null,
+      importer: importerName(l.importer), agency: lineAgency(m, l) ? agencyName(lineAgency(m, l)) : null,
       branch: l.category === 'stone' ? 'stone' : 'warehouse',
       carriers: came, bays, transfers, loads,
       boe: b ? { number: formatBoe(b), released: Boolean(b.release), releasedAt: b.release?.at ?? null } : null,
@@ -206,9 +206,9 @@ function fromPortRecord(p, m) {
   const bins = [...new Set(lines.map((l) => l.importer))];
   const importers = bins.map((bin) => ({
     id: bin, name: importerName(bin), bin, lines: lines.filter((l) => l.importer === bin).map(lineLabel),
-    agencies: m.tags[bin] ? [agencyName(m.tags[bin])] : [],
+    agencies: [...new Set(lines.filter((l) => l.importer === bin).map((l) => lineAgency(m, l)).filter(Boolean))].map(agencyName),
   }));
-  const ains = [...new Set([...Object.values(m.tags), m.agencyOnManifest].filter(Boolean))];
+  const ains = [...new Set([...lines.map((l) => lineAgency(m, l)), m.agencyOnManifest].filter(Boolean))];
   const changes = [
     { at: m.receivedAt, kind: 'igm', icon: 'doc', title: `Manifest received from the Single Window, version ${m.version ?? 1}`, detail: m.agencyOnManifest ? `Agency on the manifest: ${agencyName(m.agencyOnManifest)}` : null },
     ...(m.versions ?? []).filter((x) => x.no > 1).map((x) => ({ at: x.arrivedAt, kind: 'amend', icon: 'edit', title: `Version ${x.no} received: ${x.change}`, detail: x.applied ? null : `Not applied: ${x.note}` })),

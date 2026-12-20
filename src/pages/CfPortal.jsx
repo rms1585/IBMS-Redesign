@@ -3,27 +3,17 @@ import { Alert, Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, Typogr
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '../components/common';
 import { useRole } from '../RoleContext';
-import { agencyOf, importerName, usePort, useStoredState, billTotals } from '../demo/PortStore';
-import { formatBDT, formatKg } from '../demo/format';
-import { Id, ResponsiveTable, StatusPill } from '../demo/ui';
+import { agencyOf, assignedAtFor, importerName, lineAgency, usePort, useStoredState, billTotals } from '../demo/PortStore';
+import { formatBDT, formatBoe, formatDate } from '../demo/format';
+import Label from '../components/Label';
+import { Confirmation, Id, ResponsiveTable } from '../demo/ui';
 import { useT } from '../i18n/LanguageContext';
 
-// Which agency the portal shows: the signed-in agent's, or (for the demo presenter) one picked here.
+// Which agency the portal shows: the signed-in agent's, or Padma C&F Agency for the demo presenter. The demo agency
+// picker was removed (product owner, 2026-12-09).
 export function useAgency() {
   const { role } = useRole();
-  const [picked, setPicked] = useState(() => sessionStorage.getItem('ibms-demo-agency') ?? '301045');
-  const ain = role.agency ?? picked;
-  const pick = (v) => { setPicked(v); try { sessionStorage.setItem('ibms-demo-agency', v); } catch { /* storage unavailable */ } };
-  return { ain, canPick: !role.agency, pick };
-}
-
-export function AgencyPicker({ ain, pick }) {
-  const { parties } = usePort();
-  return (
-    <TextField select size="small" label="Viewing as agency (demo)" value={ain} onChange={(e) => pick(e.target.value)} sx={{ minWidth: 260 }}>
-      {parties.agencies.map((a) => <MenuItem key={a.ain} value={a.ain}>{a.name}</MenuItem>)}
-    </TextField>
-  );
+  return { ain: role.agency ?? '301045' };
 }
 
 export function LicenceBanner({ ain }) {
@@ -45,147 +35,139 @@ const INITIAL_EXPORTS = [
   { id: 'E 601 E-20431 2026-11-26', exporter: 'Delta Agro Foods Ltd.', goods: 'Rice bran', kg: 120000, mode: 'Rail', status: 'Valid', trucks: [], wagons: [] },
   { id: 'E 601 E-20388 2026-11-23', exporter: 'Coastal Chemicals Ltd.', goods: 'Garments', kg: 6100, mode: 'Road', status: 'Cancelled by Customs', trucks: ['WB 07 E 3310'], wagons: [] },
 ];
-const INITIAL_LOTS = [
-  { id: 'TI-2026-0007', goods: 'Exhibition machinery', kg: 4200, until: '2026-12-05' },
-  { id: 'TI-2026-0011', goods: 'Film equipment', kg: 860, until: '2027-01-20' },
-];
-const NO_LIST = [];
+// Manifests newly tagged to the demo agency that it still has to approve (product owner, 2026-12-09). A manifest an
+// importer tags in this session also waits here until approved.
+// Five waiting in the demo (product owner, 2026-12-09), so the mobile Need approval cards can be tried.
+const PENDING_SEED = ['2026/601/08874', '2026/601/08901', '2026/601/08903', '2026/601/08905', '2026/601/08923', '2026/601/08943'];
+const NO_APPROVALS = {};
 
-function Exports({ ain, blocked }) {
-  const [exportsList, setExports] = useStoredState('exportDeclarations', INITIAL_EXPORTS);
-  const [boe, setBoe] = useState(INITIAL_EXPORTS[0].id);
-  const [plate, setPlate] = useState('');
-  const [wagons, setWagons] = useState('');
-  const [msg, setMsg] = useState('');
-  const chosen = exportsList.find((x) => x.id === boe);
-  const plateWhy = blocked ? 'Operations are blocked until the licence is verified.' : chosen.status !== 'Valid' ? `${chosen.status}: no truck can be entered against it.` : chosen.mode !== 'Road' ? 'This Bill of Export goes by rail: use the wagon list.' : !plate.trim() ? 'Enter the plate of the export truck.' : '';
-  const list = wagons.split(',').map((w) => w.trim()).filter(Boolean);
-  const wagonWhy = blocked ? 'Operations are blocked until the licence is verified.' : chosen.status !== 'Valid' ? `${chosen.status}.` : chosen.mode !== 'Rail' ? 'This Bill of Export goes by road: enter trucks instead.' : !list.length ? 'Enter at least one wagon number.' : '';
-  const update = (change) => setExports((l) => l.map((x) => (x.id === boe ? { ...x, ...change(x) } : x)));
-  return (
-    <Stack spacing={3}>
-      <Card sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Bills of Export</Typography>
-        <ResponsiveTable rowKey={(r) => r.id} rows={exportsList} columns={[
-          { label: 'Bill of Export', render: (r) => <Id>{r.id}</Id> },
-          { label: 'Exporter', priority: 'low', render: (r) => r.exporter },
-          { label: 'Goods', render: (r) => `${r.goods}, ${formatKg(r.kg)}` },
-          { label: 'By', render: (r) => r.mode },
-          { label: 'Trucks or wagons', render: (r) => [...r.trucks, ...r.wagons].join(', ') || '–' },
-          { label: 'Status', align: 'right', render: (r) => <StatusPill word={r.status === 'Valid' ? 'Open' : 'Refused'} /> },
-        ]} />
-      </Card>
-      <Card sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 2 }}>Enter an export truck or a wagon list</Typography>
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0,1fr))' } }}>
-          <TextField select label="Bill of Export" value={boe} onChange={(e) => { setBoe(e.target.value); setMsg(''); }}>{exportsList.map((x) => <MenuItem key={x.id} value={x.id}>{x.id} · {x.mode}</MenuItem>)}</TextField>
-          {chosen.mode === 'Road'
-            ? <TextField label="Export truck plate" value={plate} onChange={(e) => setPlate(e.target.value)} />
-            : <TextField label="Wagon numbers" placeholder="BR-40211, BR-40212" value={wagons} onChange={(e) => setWagons(e.target.value)} helperText="Separate with commas" />}
-        </Box>
-        <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center" sx={{ mt: 2 }}>
-          {(chosen.mode === 'Road' ? plateWhy : wagonWhy) && <Typography variant="caption" color="text.secondary" role="status" sx={{ flex: 1 }}>{chosen.mode === 'Road' ? plateWhy : wagonWhy}</Typography>}
-          {chosen.mode === 'Road'
-            ? <Button variant="contained" disabled={Boolean(plateWhy)} onClick={() => { update((x) => ({ trucks: [...x.trucks, plate.trim().toUpperCase()] })); setMsg(`${plate.trim().toUpperCase()} entered against ${boe}.`); setPlate(''); }}>Enter export truck</Button>
-            : <Button variant="contained" disabled={Boolean(wagonWhy)} onClick={() => { update((x) => ({ wagons: [...x.wagons, ...list] })); setMsg(`Wagon list of ${list.length} sent for ${boe}.`); setWagons(''); }}>Send the wagon list</Button>}
-        </Stack>
-        {msg && <Alert severity="success" sx={{ mt: 2 }} onClose={() => setMsg('')}>{msg}</Alert>}
-      </Card>
-    </Stack>
-  );
-}
-
-function ReExport({ ain, blocked }) {
-  const [decls, setDecls] = useStoredState('reExportDeclarations', NO_LIST);
-  const [lot, setLot] = useState(INITIAL_LOTS[0].id);
-  const [no, setNo] = useState('');
-  const [kg, setKg] = useState('');
-  const chosen = INITIAL_LOTS.find((l) => l.id === lot);
-  const why = blocked ? 'Operations are blocked until the licence is verified.' : !/^R 601 R-\d{5} \d{4}-\d{2}-\d{2}$/.test(no.trim()) ? 'Enter the declaration as Customs prints it, for example R 601 R-30112 2026-11-26.' : !/^\d+$/.test(kg) ? 'Enter the quantity declared, in kg.' : '';
-  const record = () => {
-    const differs = Number(kg) !== chosen.kg;
-    setDecls((d) => [...d, { id: no.trim(), lot, kg: Number(kg), ain, at: new Date().toISOString(), differs }]);
-    setNo(''); setKg('');
-  };
-  return (
-    <Stack spacing={3}>
-      <Card sx={{ p: 3 }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Record a re-export declaration</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Goods brought in temporarily leave again against a re-export declaration. One that does not match its lot is flagged for Customs (EXC-38); IBMS never extends, converts or forfeits a lot.</Typography>
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0,1fr))' } }}>
-          <TextField select label="Temporary-import lot" value={lot} onChange={(e) => setLot(e.target.value)}>{INITIAL_LOTS.map((l) => <MenuItem key={l.id} value={l.id}>{l.id} · {l.goods}, {formatKg(l.kg)} · until {l.until}</MenuItem>)}</TextField>
-          <TextField label="Re-export declaration" placeholder="R 601 R-30112 2026-11-26" value={no} onChange={(e) => setNo(e.target.value)} />
-          <TextField label="Quantity declared (kg)" inputMode="numeric" value={kg} onChange={(e) => setKg(e.target.value.replace(/\D/g, ''))} />
-        </Box>
-        <Stack direction="row" spacing={1.5} justifyContent="flex-end" alignItems="center" sx={{ mt: 2 }}>
-          {why && <Typography variant="caption" color="text.secondary" role="status" sx={{ flex: 1 }}>{why}</Typography>}
-          <Button variant="contained" disabled={Boolean(why)} onClick={record}>Record the declaration</Button>
-        </Stack>
-      </Card>
-      {decls.length > 0 && (
-        <Card sx={{ p: 3 }}>
-          <ResponsiveTable rowKey={(r) => r.id} rows={decls} columns={[
-            { label: 'Declaration', render: (r) => <Id>{r.id}</Id> },
-            { label: 'Lot', render: (r) => r.lot },
-            { label: 'Declared', align: 'right', render: (r) => formatKg(r.kg) },
-            { label: 'Check', align: 'right', render: (r) => (r.differs ? <StatusPill word="Refused" /> : <StatusPill word="Open" />) },
-          ]} />
-          {decls.some((d) => d.differs) && <Alert severity="warning" sx={{ mt: 2 }}>A declaration differs from its lot: a case is open for Customs (EXC-38).</Alert>}
-        </Card>
-      )}
-    </Stack>
-  );
-}
-
-export default function CfPortal() {
+// The agency's manifests, shared by the web portal and the C&F mobile app (product owner, 2026-12-09).
+export function useCfManifests() {
   const p = usePort();
-  const navigate = useNavigate();
-  const t = useT();
-  const { ain, canPick, pick } = useAgency();
+  const { ain } = useAgency();
   const agency = agencyOf(ain);
   // The agency sees only consignments with a line an importer has tagged it to (Annex 7.1).
-  const mine = p.state.manifests.filter((m) => Object.values(m.tags).includes(ain));
+  const mine = p.state.manifests.filter((m) => m.lines.some((l) => lineAgency(m, l) === ain));
   const rows = mine.map((m) => {
-    const lines = m.lines.filter((l) => m.tags[l.importer] === ain);
+    const lines = m.lines.filter((l) => lineAgency(m, l) === ain);
     const v = p.visitOfManifest(m.id);
     const owed = p.state.bills.filter((b) => b.party === ain && b.status === 'Payment due' && p.boe(p.dr(b.for.id)?.boe)?.manifest === m.id).reduce((s, b) => s + billTotals(b).total, 0);
     const waiting = p.openReasons(m.id)[0];
     return { m, lines, v, owed, waiting, holds: p.holdsOnManifest(m.id) };
   });
-  const [tab, setTab] = useState('open');
-  const blocked = Boolean(p.licenceProblem(ain));
-  // Closed: nothing is waiting on the consignment any more (every line released and delivered).
-  const shown = rows.filter((r) => (tab === 'closed' ? !r.waiting : r.waiting));
+  const [approvals, setApprovals] = useStoredState('cfApprovals', NO_APPROVALS);
+  const [exportsList] = useStoredState('exportDeclarations', INITIAL_EXPORTS);
+  // One list of the agency's imports and exports (product owner, 2026-12-09). An import is assigned when its importer
+  // tags this agency (the BNSW receipt for seeded tags); a Bill of Export carries its date in its number.
+  const imports = rows.map((r) => ({
+    key: r.m.id, kind: 'Import', id: r.m.id,
+    party: [...new Set(r.lines.map((l) => importerName(l.importer)))].join(', '),
+    // A Bill of Entry belongs to one importer: the approval card names the client of the Bill of Entry it shows (product owner, 2026-12-10).
+    client: importerName((r.lines.find((l) => p.boeOfLine(l.id)) ?? r.lines[0])?.importer),
+    assigned: assignedAtFor(r.m, ain),
+    owed: r.owed, open: Boolean(r.waiting),
+    boes: [...new Set(r.lines.map((l) => p.boeOfLine(l.id)).filter(Boolean).map((b) => formatBoe(b)))],
+    pending: !approvals[r.m.id] && (PENDING_SEED.includes(r.m.id) || r.lines.some((l) => r.m.lineTaggedAt?.[l.id] || r.m.taggedAt?.[l.importer])),
+    // Each line goes to transshipment or to a shed: the posting decides, and until then the rule Posting applies
+    // (perishable goods are transshipped). A consignment has one route, never both: any line to a shed makes it
+    // Warehousing (product owner, 2026-12-10).
+    routes: [[...new Set(r.lines.map((l) => {
+      const place = r.v?.posting ? (r.v.posting.lineSheds?.[l.id] ?? r.v.posting.shed) : null;
+      return (place ? place === 'Transshipment' : l.category === 'perishable') ? 'Transshipment' : 'Warehousing';
+    }))].sort().reverse()[0]].filter(Boolean),
+  }));
+  const exportRows = exportsList.map((x) => ({
+    key: x.id, kind: 'Export', id: x.id, party: x.exporter, client: x.exporter,
+    assigned: `${x.id.slice(-10)}T06:00:00+06:00`, owed: 0, open: x.status === 'Valid', routes: [], boes: [], pending: false,
+  }));
+  const sorted = [...imports, ...exportRows].sort((a, b) => (a.assigned < b.assigned ? 1 : -1));
+  // A rejected consignment leaves both lists: the agency has declined it (product owner, 2026-12-10).
+  const live = sorted.filter((r) => !approvals[r.id]?.rejected);
+  const needApproval = live.filter((r) => r.pending);
+  const listed = live.filter((r) => !r.pending);
+  const approve = (r) => setApprovals((a) => ({ ...a, [r.id]: new Date().toISOString() }));
+  const reject = (r) => setApprovals((a) => ({ ...a, [r.id]: { rejected: new Date().toISOString() } }));
+  return { ain, agency, needApproval, listed, approve, reject };
+}
+
+export default function CfPortal() {
+  const navigate = useNavigate();
+  const t = useT();
+  const { ain, agency, needApproval, listed, approve: approveRow } = useCfManifests();
+  const [tab, setTab] = useState('approval');
+  const [msg, setMsg] = useState('');
+  const [kind, setKind] = useState('all');
+  const [route, setRoute] = useState('all');
+  const shown = listed
+    .filter((r) => kind === 'all' || r.kind.toLowerCase() === kind)
+    .filter((r) => route === 'all' || r.routes.includes(route));
+  const open = (r) => r.kind === 'Import' && navigate(`/cf-portal/${encodeURIComponent(r.id)}`);
+  const routeTags = (r) => (r.routes.length ? <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">{r.routes.map((x) => <Label key={x} color={x === 'Transshipment' ? 'success' : 'default'}>{t(x)}</Label>)}</Stack> : '–');
+  const approve = (r) => {
+    approveRow(r);
+    setMsg(`${r.id} approved. It is now in the manifest list`);
+  };
   return (
     <>
-      <PageHeader title={t('C&F portal')} action={canPick && <AgencyPicker ain={ain} pick={pick} />} />
+      <PageHeader title={t('C&F portal')} subtitle={`${agency.name} · AIN ${agency.ain}`} />
       <LicenceBanner ain={ain} />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="open" label="Open" />
-        <Tab value="closed" label="Closed" />
-        <Tab value="exports" label="Exports" />
-        <Tab value="reexport" label="Re-export" />
+        <Tab value="approval" label={t('Need approval')} />
+        <Tab value="list" label={t('Manifest list')} />
       </Tabs>
-      {tab === 'exports' && <Exports ain={ain} blocked={blocked} />}
-      {tab === 'reexport' && <ReExport ain={ain} blocked={blocked} />}
-      {(tab === 'open' || tab === 'closed') && (
+      {tab === 'approval' && (
+        <Card sx={{ p: { xs: 1.5, sm: 3 } }}>
+          <Typography variant="h6" component="h2" sx={{ mb: 2 }}>{t('Need approval')}</Typography>
+          <ResponsiveTable
+            rowKey={(r) => r.key}
+            onRowClick={open}
+            rows={needApproval}
+            empty={t('Nothing waiting for your approval.')}
+            columns={[
+              { label: 'Assigned date', minWidth: 140, render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatDate(r.assigned)}</Box> },
+              { label: 'Manifest', render: (r) => <Id>{r.id}</Id> },
+              { label: 'Client', render: (r) => r.party },
+              { label: 'Bill of Entry', render: (r) => (r.boes.length ? r.boes.map((b) => <Id key={b} sx={{ display: 'block' }}>{b}</Id>) : '–') },
+              { label: 'Delivery route', render: routeTags },
+              { label: '', align: 'right', render: (r) => <Button size="small" variant="contained" onClick={(e) => { e.stopPropagation(); approve(r); }}>{t('Approve')}</Button> },
+            ]}
+          />
+        </Card>
+      )}
+      {tab === 'list' && (
       <Card sx={{ p: { xs: 1.5, sm: 3 } }}>
+        <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+          <Typography variant="h6" component="h2">{t('Manifest list')}</Typography>
+          <Stack direction="row" spacing={1.5}>
+            <TextField select size="small" label={t('Type')} value={kind} onChange={(e) => setKind(e.target.value)} sx={{ minWidth: 160 }}>
+              <MenuItem value="all">{t('All')}</MenuItem>
+              <MenuItem value="import">{t('Import')}</MenuItem>
+              <MenuItem value="export">{t('Export')}</MenuItem>
+            </TextField>
+            <TextField select size="small" label={t('Delivery route')} value={route} onChange={(e) => setRoute(e.target.value)} sx={{ minWidth: 180 }}>
+              <MenuItem value="all">{t('All')}</MenuItem>
+              <MenuItem value="Transshipment">{t('Transshipment')}</MenuItem>
+              <MenuItem value="Warehousing">{t('Warehousing')}</MenuItem>
+            </TextField>
+          </Stack>
+        </Stack>
         <ResponsiveTable
-          rowKey={(r) => r.m.id}
-          onRowClick={(r) => navigate(`/cf-portal/${encodeURIComponent(r.m.id)}`)}
+          rowKey={(r) => r.key}
+          onRowClick={open}
           rows={shown}
-          empty={tab === 'closed' ? 'No consignment is closed yet.' : 'No open consignment is tagged to this agency. An importer tags its agency in its own portal.'}
+          empty={kind !== 'all' || route !== 'all' ? t('Nothing matches this filter.') : 'No consignment is tagged to this agency yet. An importer tags its agency in its own portal.'}
           columns={[
-            { label: 'Manifest', render: (r) => <Id>{r.m.id}</Id> },
-            { label: 'Importer', render: (r) => [...new Set(r.lines.map((l) => importerName(l.importer)))].join(', ') },
-            { label: 'Truck', render: (r) => (r.v ? <Stack direction="row" spacing={1} alignItems="center"><Typography variant="body2" fontWeight={700}>{r.v.plate}</Typography><StatusPill word={r.v.stage} /></Stack> : '–') },
-            { label: 'Holds', priority: 'low', render: (r) => (r.holds.length ? <StatusPill word="Customs hold" /> : '–') },
+            { label: 'Assigned date', minWidth: 140, render: (r) => <Box component="span" sx={{ whiteSpace: 'nowrap' }}>{formatDate(r.assigned)}</Box> },
+            { label: 'Manifest', render: (r) => <Id>{r.id}</Id> },
+            { label: 'Client', render: (r) => r.party },
+            { label: 'Status', render: (r) => <Label color={r.kind === 'Import' ? 'info' : 'warning'}>{t(r.kind)}</Label> },
+            { label: 'Delivery route', render: routeTags },
             { label: 'Owed', align: 'right', render: (r) => (r.owed ? formatBDT(r.owed) : '–') },
-            { label: 'Waiting for', priority: 'low', render: (r) => <Typography variant="body2" color="text.secondary">{r.waiting ?? 'Nothing'}</Typography> },
-                    ]}
+          ]}
         />
       </Card>
       )}
+      <Confirmation text={msg} onClose={() => setMsg('')} />
     </>
   );
 }

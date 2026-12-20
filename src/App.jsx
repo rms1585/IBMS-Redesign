@@ -1,6 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import DashboardLayout from './layouts/DashboardLayout';
 import { RequireLogin } from './SessionContext';
+import CfMobileApp, { MobileHome, MobileManifest, MobileManifests, MobileApprovals, MobileTrucks, MobileBills, MobileAlerts, MobileSoon, MobileProfile } from './mobile/CfMobile';
+import ImporterMobileApp, { ImporterAlerts, ImporterBills, ImporterHome, ImporterManifest, ImporterManifests, ImporterProfile, MobileLogin, MobileLoginApp } from './mobile/ImporterMobile';
 import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import PortOperations from './pages/PortOperations';
@@ -41,6 +43,29 @@ export default function App() {
   useAutoHideScrollbars();
   return (
     <Routes>
+      {/* The C&F portal as a phone app, outside the web layout (product owner, 2026-12-09). */}
+      <Route path="cf-mobile" element={<CfMobileApp />}>
+        <Route index element={<MobileHome />} />
+        <Route path="home/approvals" element={<MobileApprovals />} />
+        <Route path="manifests" element={<MobileManifests />} />
+        <Route path="manifests/:manifestId" element={<MobileManifest />} />
+        <Route path="trucks" element={<MobileTrucks />} />
+        <Route path="bills" element={<MobileBills />} />
+        <Route path="alerts" element={<MobileAlerts />} />
+        <Route path="profile" element={<MobileProfile />} />
+      </Route>
+      {/* One sign-in screen for both phone apps, then the importer app (product owner, 2026-12-14). */}
+      <Route path="mobile" element={<MobileLoginApp />}>
+        <Route index element={<MobileLogin />} />
+      </Route>
+      <Route path="importer-mobile" element={<ImporterMobileApp />}>
+        <Route index element={<ImporterHome />} />
+        <Route path="manifests" element={<ImporterManifests />} />
+        <Route path="manifests/:manifestId" element={<ImporterManifest />} />
+        <Route path="bills" element={<ImporterBills />} />
+        <Route path="alerts" element={<ImporterAlerts />} />
+        <Route path="profile" element={<ImporterProfile />} />
+      </Route>
       {/* The TV display of Port operations fills the screen, with no navigation around it. */}
       <Route path="operations/tv" element={<PortOperationsTv />} />
       <Route element={<RequireLogin />}>

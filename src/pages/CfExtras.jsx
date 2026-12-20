@@ -82,14 +82,25 @@ export function TransferRequest({ m, lines, ain, onDone }) {
 
 // Upload a document; IBMS reads its fields and shows each against the record, so the agent confirms or fixes a
 // difference before relying on it (M-01). The reading is simulated in the demo.
-const DOC_TYPES = ['Bill of Entry copy', 'Commercial invoice', 'Packing list'];
+export const DOC_TYPES = ['Bill of Entry copy', 'Commercial invoice', 'Packing list'];
+// Two documents already uploaded on 2026/601/08934, so the list is not empty in the demo (product owner, 2026-12-09).
+const hAgo = (h) => new Date(Date.now() - h * 3600000).toISOString();
+export const SEED_DOCS = [
+  { id: 'DOC-S1', mid: '2026/601/08934', name: 'Invoice_BharatAgro_0309.pdf', type: 'Commercial invoice', at: hAgo(5), size: '412 KB', differences: [] },
+  { id: 'DOC-S2', mid: '2026/601/08934', name: 'Packing_list_08934.jpg', type: 'Packing list', at: hAgo(3.5), size: '1.2 MB', differences: ['Gross weight'] },
+  // and three on 2026/601/08915, for the importer app's detail page (product owner, 2026-12-17).
+  { id: 'DOC-S3', mid: '2026/601/08915', name: 'BoE_copy_08915_rice.pdf', type: 'Bill of Entry copy', at: hAgo(2.2), size: '286 KB', differences: [] },
+  { id: 'DOC-S4', mid: '2026/601/08915', name: 'Invoice_PatelAgro_0144.pdf', type: 'Commercial invoice', at: hAgo(2.6), size: '390 KB', differences: [] },
+  { id: 'DOC-S5', mid: '2026/601/08915', name: 'Packing_list_08915.jpg', type: 'Packing list', at: hAgo(2.4), size: '980 KB', differences: ['Packages'] },
+];
+export const withSeedDocs = (docs) => [...SEED_DOCS.filter((s) => !docs.some((d) => d.id === s.id)), ...docs];
 
 export function Documents({ m, lines }) {
   const p = usePort();
   const [docs, setDocs] = useStoredState('cfDocuments', NO_LIST);
   const [type, setType] = useState(DOC_TYPES[0]);
   const [reading, setReading] = useState(null);
-  const mine = docs.filter((d) => d.mid === m.id);
+  const mine = withSeedDocs(docs).filter((d) => d.mid === m.id);
   const boe = p.state.boes.find((b) => b.manifest === m.id);
   const read = (file) => {
     const declared = lines.reduce((sum, l) => sum + l.declaredKg, 0);
@@ -103,7 +114,7 @@ export function Documents({ m, lines }) {
     setReading({ name: file.name, type, fields });
   };
   const keep = () => {
-    setDocs((d) => [...d, { id: `DOC-${d.length + 1}`, mid: m.id, name: reading.name, type: reading.type, at: new Date().toISOString(), differences: reading.fields.filter((f) => f.read !== f.record).map((f) => f.field) }]);
+    setDocs((d) => [...d, { id: `DOC-${Date.now()}`, mid: m.id, name: reading.name, type: reading.type, at: new Date().toISOString(), differences: reading.fields.filter((f) => f.read !== f.record).map((f) => f.field) }]);
     setReading(null);
   };
   return (
