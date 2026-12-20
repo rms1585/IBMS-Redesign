@@ -1355,3 +1355,25 @@ they differ.
 - The same goes for every other pop-up that asks for input or a choice: place a truck in the holding area, deny a posting,
   deny a cargo move, request an override, alerts you follow. Typed input asks before it is discarded.
 - A short yes or no check before something risky stays a small centred pop-up (Reset demo data, Remove agent).
+
+## Live map on the Dashboard (2026-12-20, branch `live-gps-map`)
+
+- From the product owner's mock-up (`dashboard-live.html`). A new "Live map" tab sits after "All journeys": every truck with
+  a GPS device on the port's site plan, over satellite imagery at Benapole. "All ports" has Summary and Live map; its map shows
+  the country with one bubble per port. The TV display has both.
+- **Simulated.** Trucks, drivers, plates and positions are invented in `src/live/` and are not in the demo record, so a truck on
+  the map cannot be opened in Manifest tracking. The starting counts and "Trucks in / out today" come from the Dashboard's own
+  figures, so the tabs agree. The time is the real Bangladesh time. Real use needs a GPS feed and surveyed positions.
+- **Only the three pilot ports**, not the mock-up's twenty. Bhomra and Burimari have no imagery, only the drawn plan. Places are
+  drawn for the demo, not surveyed, and the map says so.
+- **Colour has one job each.** Blue and green say whose truck it is (foreign, local); amber and red outlines say it waits too
+  long or is held up. On the country map the ring shows status instead, so the legend changes with it. Colours come from the theme.
+- **Details open in the side panel**, not over the map, with a way back (place, then truck). Places, sheds and waiting trucks are
+  therefore also reachable by keyboard; any tracked truck is found by search. The map itself takes arrows, plus, minus and 0.
+- Map layers: satellite or plan; GPS or "Scans only", which shows what the map could tell without GPS devices.
+- The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
+- The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
+- On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
+- No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.
+- **Before going public:** check the licence for the satellite imagery (Esri, Maxar, Earthstar Geographics; the credit on the map
+  must stay) and the camera recordings. The Bangla needs a reading by a native speaker.

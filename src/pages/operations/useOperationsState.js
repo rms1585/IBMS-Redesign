@@ -26,7 +26,8 @@ export default function useOperationsState() {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set(key, value);
-      if (key === 'port') next.set('journey', 'all');
+      // Another port opens on all its journeys, but the live map stays the live map.
+      if (key === 'port' && prev.get('journey') !== 'live') next.set('journey', 'all');
       return next;
     }, { replace: true });
   }, [setParams]);

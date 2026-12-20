@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Divider, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
@@ -18,6 +18,9 @@ import SpaceUsed from './operations/SpaceUsed';
 import useFreshness from './operations/useFreshness';
 import useOperationsState, { ALL_PORTS } from './operations/useOperationsState';
 
+// Its own file in the build, so the map's pictures and code load only when the map is opened.
+const LiveMapView = lazy(() => import('./operations/live/LiveMapView'));
+
 const JOURNEY_VIEWS = { imp: ImportView, exp: ExportView, pax: PaxView, rail: RailView };
 
 // Port operations (M-11, 2026-12-10), from the port-operations wireframe and the UI/UX audit's review:
@@ -33,6 +36,9 @@ export default function PortOperations({ tv = false }) {
   // The figures follow the time of day, so they are worked out again each minute.
   const port = useMemo(() => portOperations(state.port, now), [state.port, minute]);
   const JourneyView = JOURNEY_VIEWS[state.journey];
+  const isLive = state.journey === 'live';
+  // All ports have a summary and the live map; one port has a tab for each of its journeys as well.
+  const tabs = state.allPorts ? ['all', 'live'] : journeysOf(port);
 
   return (
     <>
@@ -49,7 +55,8 @@ export default function PortOperations({ tv = false }) {
                 {PILOT_PORTS.map((pp) => <MenuItem key={pp.code} value={pp.code}>{pp.name}</MenuItem>)}
               </TextField>
             )}
-            <ToggleButtonGroup size="small" exclusive value={state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
+            {/* The live map has no period: it is always now. The control keeps its place, switched off. */}
+            <ToggleButtonGroup size="small" exclusive disabled={isLive} value={isLive ? 'today' : state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
               {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key}>{t(pd.label)}</ToggleButton>)}
             </ToggleButtonGroup>
             {tv ? (
@@ -69,24 +76,26 @@ export default function PortOperations({ tv = false }) {
           {fill(t(freshness === 'offline' ? 'Connection lost. The figures are from {at}.' : 'Not updated since {at}. The figures may be out of date.'), { at: clockLabel(updatedAt) })}
         </Alert>
       )}
-      {state.allPorts ? <HqView period={state.period} now={now} onOpenPort={state.setPort} /> : (
-        <>
-          <Tabs
-            value={state.journey} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
-            // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
-            // off-centre; there the selected tab draws its own underline instead.
-            sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
-          >
-            {journeysOf(port).map((j) => {
-              const Icon = JOURNEYS[j].Icon;
-              return <Tab key={j} value={j} label={t(JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
-            })}
-          </Tabs>
-          {JourneyView
-            ? <JourneyView port={port} period={state.period} />
-            : <Overview port={port} period={state.period} onOpen={state.setJourney} tv={tv} />}
-        </>
+      <Tabs
+        value={tabs.includes(state.journey) ? state.journey : 'all'} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
+        // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
+        // off-centre; there the selected tab draws its own underline instead.
+        sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
+      >
+        {tabs.map((j) => {
+          const Icon = JOURNEYS[j].Icon;
+          return <Tab key={j} value={j} label={t(state.allPorts && j === 'all' ? 'Summary' : JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
+        })}
+      </Tabs>
+      {isLive && (
+        <Suspense fallback={<Box role="status" sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>{t('Loading the map…')}</Box>}>
+          <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} />
+        </Suspense>
       )}
+      {!isLive && state.allPorts && <HqView period={state.period} now={now} onOpenPort={state.setPort} />}
+      {!isLive && !state.allPorts && (JourneyView
+        ? <JourneyView port={port} period={state.period} />
+        : <Overview port={port} period={state.period} onOpen={state.setJourney} tv={tv} />)}
     </>
   );
 }

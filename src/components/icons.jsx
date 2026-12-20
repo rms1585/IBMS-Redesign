@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import { Box } from '@mui/material';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Add01Icon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
+  Add01Icon, Layers01Icon, Location01Icon, MinusSignIcon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
   ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
   CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon, JusticeScale01Icon,
@@ -54,6 +54,9 @@ function createIcon(icon, displayName) {
 
 export const AccessTimeRoundedIcon = createIcon(Clock01Icon, 'AccessTimeRoundedIcon');
 export const AddRoundedIcon = createIcon(Add01Icon, 'AddRoundedIcon');
+export const RemoveRoundedIcon = createIcon(MinusSignIcon, 'RemoveRoundedIcon');
+export const LayersRoundedIcon = createIcon(Layers01Icon, 'LayersRoundedIcon');
+export const LocationOnRoundedIcon = createIcon(Location01Icon, 'LocationOnRoundedIcon');
 export const AdminPanelSettingsRoundedIcon = createIcon(UserShield01Icon, 'AdminPanelSettingsRoundedIcon');
 export const AltRouteRoundedIcon = createIcon(Route01Icon, 'AltRouteRoundedIcon');
 export const BlockRoundedIcon = createIcon(UnavailableIcon, 'BlockRoundedIcon');

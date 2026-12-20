@@ -1,16 +1,18 @@
-import { DirectionsBusRoundedIcon, LocalShippingRoundedIcon, PublicRoundedIcon, TrainRoundedIcon } from '../../components/icons';
+import { DirectionsBusRoundedIcon, LocalShippingRoundedIcon, LocationOnRoundedIcon, PublicRoundedIcon, TrainRoundedIcon } from '../../components/icons';
 
 // Each journey has an icon, a name and a palette colour for its icon tile (product owner, 2026-12-10).
 // The name always goes with the colour, so colour is never the only key (Annex 24.8).
 export const JOURNEYS = {
   all: { label: 'All journeys' },
+  // Not a journey but a view of them: where every truck is right now (product owner, 2026-12-20).
+  live: { label: 'Live map', Icon: LocationOnRoundedIcon },
   imp: { label: 'Import', unit: 'trucks', Icon: LocalShippingRoundedIcon, color: 'primary' },
   exp: { label: 'Export', unit: 'trucks', Icon: PublicRoundedIcon, color: 'info' },
   pax: { label: 'Passengers and buses', short: 'Passengers', unit: 'people', Icon: DirectionsBusRoundedIcon, color: 'warning' },
   rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon, color: 'grey' },
 };
 
-export const journeysOf = (port) => ['all', 'imp', 'exp', ...(port.hasPax ? ['pax'] : []), ...(port.hasRail ? ['rail'] : [])];
+export const journeysOf = (port) => ['all', 'live', 'imp', 'exp', ...(port.hasPax ? ['pax'] : []), ...(port.hasRail ? ['rail'] : [])];
 
 export const PERIODS = {
   today: { label: 'Today', name: 'today since 00:00', comparison: 'compared with the same hours yesterday' },
