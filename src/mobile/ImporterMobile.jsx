@@ -18,7 +18,7 @@ import { StatusPill } from '../demo/ui';
 import { tr, useLanguage, useT } from '../i18n/LanguageContext';
 import { setMobileSession, useMobileSession } from './session';
 import {
-  AppBar, Empty, MCard, MobileShell, Page, Row, Section, Sheet, TONES, Tile, ago, billManifest, dayGroup, daysDue, initials, stripDate, useShell,
+  ALERT_BUTTON, AppBar, Empty, MCard, MobileShell, Page, Row, Section, Sheet, TONES, Tile, ago, billManifest, dayGroup, daysDue, initials, stripDate, useShell,
 } from './CfMobile';
 
 // The importer as a phone app (product owner, 2026-12-14): the C&F app's look, four tabs, and a C&F agency for each
@@ -873,20 +873,16 @@ function AlertItem({ a, unread, onOpen, onAction }) {
         <Box sx={{ minWidth: 0, flex: 1, pr: 1.5 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.35 }}>{t(a.title)}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: 13, lineHeight: 1.45 }}>{a.detail}</Typography>
-          {!a.actions && <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.75 }}>{ago(a.at)}</Typography>}
+          <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.5 }}>{ago(a.at)}</Typography>
         </Box>
       </ButtonBase>
       {a.actions && (
         <Box sx={{ pl: 'calc(14px + 36px + 12px)', pr: 1.75, pb: 1.75 }}>
-          <Stack direction="row" spacing={0.75} sx={{ mt: 1.25 }}>
+          <Stack direction="row" spacing={1} sx={{ mt: 1.25 }}>
             {a.actions.map((k) => (
-              <Button key={k} size="small" disableElevation onClick={() => onAction(k)} sx={{
-                height: 'auto', minHeight: 0, minWidth: 0, '@media (max-width:599.95px)': { minHeight: 0 }, py: '6px', px: 1.5, borderRadius: 99, fontSize: 13, fontWeight: 500, lineHeight: '18px',
-                bgcolor: 'primary.main', color: 'common.white', '&:hover': { bgcolor: 'primary.dark' },
-              }}>{t({ assign: 'Assign agent', view: 'View', pay: 'Pay' }[k])}</Button>
+              <Button key={k} size="small" variant="contained" onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t({ assign: 'Assign agent', view: 'View', pay: 'Pay' }[k])}</Button>
             ))}
           </Stack>
-          <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.75 }}>{ago(a.at)}</Typography>
         </Box>
       )}
       {unread && <Box sx={{ position: 'absolute', right: 14, top: 18, width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}

@@ -1285,6 +1285,9 @@ function useAlerts() {
   return out.filter((a) => a.at).sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
+// 44px high on a phone: the smallest touch target allowed, so the list stays short (product owner, 2026-12-20).
+export const ALERT_BUTTON = { '@media (max-width:599.95px)': { minHeight: 44 } };
+
 function AlertCard({ a, unread, onOpen, onAction }) {
   const t = useT();
   const tone = TONES[a.tone];
@@ -1296,24 +1299,20 @@ function AlertCard({ a, unread, onOpen, onAction }) {
         <Box sx={{ minWidth: 0, flex: 1, pr: 1.5 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.35 }}>{t(a.title)}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, fontSize: 13, lineHeight: 1.45 }}>{a.detail}</Typography>
-          {!a.actions && <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.75 }}>{ago(a.at)}</Typography>}
+          <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.5 }}>{ago(a.at)}</Typography>
         </Box>
       </ButtonBase>
       {a.actions && (
         <Box sx={{ pl: 'calc(14px + 36px + 12px)', pr: 1.75, pb: 1.75 }}>
-          <Stack direction="row" spacing={0.75} sx={{ mt: 1.25 }}>
+          <Stack direction="row" spacing={1} sx={{ mt: 1.25 }}>
             {a.actions.map((k, i) => {
               const label = { approve: 'Approve', view: 'View', pay: 'Pay', doc: 'Open document' }[k];
               const primary = i === 0 && k !== 'doc';
               return (
-                <Button key={k} size="small" disableElevation onClick={() => onAction(k)} sx={{
-                  height: 'auto', minHeight: 0, minWidth: 0, '@media (max-width:599.95px)': { minHeight: 0 }, py: '6px', px: 1.5, borderRadius: 99, fontSize: 13, fontWeight: 500, lineHeight: '18px',
-                  ...(primary ? { bgcolor: 'primary.main', color: 'common.white', '&:hover': { bgcolor: 'primary.dark' } } : { bgcolor: (th) => alpha(th.palette.primary.main, 0.1), color: 'primary.main' }),
-                }}>{t(label)}</Button>
+                <Button key={k} size="small" variant={primary ? 'contained' : 'outlined'} onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t(label)}</Button>
               );
             })}
           </Stack>
-          <Typography variant="caption" sx={{ color: 'text.disabled', display: 'block', mt: 0.75 }}>{ago(a.at)}</Typography>
         </Box>
       )}
       {unread && <Box sx={{ position: 'absolute', right: 14, top: 18, width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}

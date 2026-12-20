@@ -779,3 +779,9 @@ gate; the Place in holding area and Propose posting buttons stay pinned at the b
 Product owner's decision. The green "Total owed" card with its **Pay all** button is removed from the Bills screen of
 both phone apps, importer and C&F agent; the tabs come first. Bills are paid one by one. The total
 still shows on each Home screen ("Payment due", "Bills due"), and each manifest group keeps its own subtotal.
+
+## Phone apps: alert cards (2026-12-20)
+
+Product owner's decision, both phone apps. The time ("4 h ago") sits under the detail text, above the buttons. The
+buttons use the standard button shape (8px corners) instead of pills, which read as tags: the main action is filled, the
+second one is outlined. They are 44px high on a phone, the smallest touch target allowed.
