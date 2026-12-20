@@ -783,24 +783,13 @@ export function ImporterBills() {
   shown.forEach((x) => { (groups[x.r.m.id] ??= { r: x.r, list: [] }).list.push(x.b); });
   const dueOf = (list) => list.filter((b) => b.status === 'Payment due').reduce((s, b) => s + billTotals(b).total, 0);
   const ordered = Object.values(groups).sort((a, b) => dueOf(b.list) - dueOf(a.list));
-  const payAll = paying === 'all';
-  const payTotal = payAll ? d.owed : paying ? billTotals(paying).total : 0;
-  const allBill = useMemo(() => ({ id: `${d.dueBills.length} ${tr('bills')}`, paymentId: tr('All due bills') }), [d.dueBills.length]);
+  const payTotal = paying ? billTotals(paying).total : 0;
   const manifestsDue = new Set(all.filter(({ b }) => b.status === 'Payment due').map(({ r }) => r.m.id)).size;
   return (
     <>
       <AppBar title={t('Bills')} subtitle={`${d.dueBills.length} ${t('unpaid')} · ${manifestsDue} ${t('manifests')}`} />
       <Page>
-        <Box sx={{ bgcolor: 'primary.main', color: 'common.white', borderRadius: '16px', px: 2, py: 1.75, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 1 }}>
-          <Box>
-            <Typography variant="caption" sx={{ color: 'primary.lighter' }} component="div">{t('Total owed')}</Typography>
-            <Typography sx={{ fontSize: 24, fontWeight: 700, lineHeight: 1.25 }}>{formatBDT(d.owed)}</Typography>
-          </Box>
-          {d.dueBills.length > 0 && (
-            <Button onClick={() => setPaying('all')} sx={{ bgcolor: 'common.white', color: 'primary.main', fontWeight: 600, px: 2, flexShrink: 0, '&:hover': { bgcolor: 'primary.lighter' } }}>{t('Pay all')}</Button>
-          )}
-        </Box>
-        <Segments value={tab} onChange={setTab} sx={{ mt: 1.5 }} options={[['due', 'Due', d.dueBills.length], ['paid', 'Paid', all.length - d.dueBills.length], ['all', 'All', all.length]]} />
+        <Segments value={tab} onChange={setTab} options={[['due', 'Due', d.dueBills.length], ['paid', 'Paid', all.length - d.dueBills.length], ['all', 'All', all.length]]} />
         {ordered.length === 0 && <MCard sx={{ mt: 2 }}><Empty>{t(tab === 'due' ? 'Nothing to pay. Every bill is paid.' : 'No bill here yet.')}</Empty></MCard>}
         {ordered.map(({ r, list }) => (
           <Box key={r.m.id} sx={{ mt: 2 }}>
@@ -816,13 +805,11 @@ export function ImporterBills() {
         ))}
       </Page>
       <PayDialog
-        mobile container={frame} bill={payAll ? allBill : paying}
-        note={payAll ? `${t('BDT for')} ${d.dueBills.length} ${t('due bills, paid together')}` : undefined}
+        mobile container={frame} bill={paying}
         amount={payTotal} onClose={() => setPaying(null)}
         onPaid={(method) => {
-          const list = payAll ? d.dueBills : [paying];
-          list.forEach((b) => p.payBill(b.id, method, importerName(d.bin)));
-          toast(payAll ? `${list.length} ${tr('bills')} ${tr('paid')}: ${formatBDT(payTotal)}` : `${paying.paymentId} ${tr('paid')}: ${formatBDT(payTotal)}`);
+          p.payBill(paying.id, method, importerName(d.bin));
+          toast(`${paying.paymentId} ${tr('paid')}: ${formatBDT(payTotal)}`);
           setPaying(null);
         }}
       />
