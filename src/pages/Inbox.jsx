@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Alert, Box, Button, Card, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
+import { useEffect, useState } from 'react';
+import { Alert, Box, Button, Card, MenuItem, Stack, TextField, Typography, useMediaQuery } from '@mui/material';
+import FormDrawer from '../components/FormDrawer';
 import { useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import { EmptyState, PageHeader, SearchField } from '../components/common';
@@ -459,25 +460,23 @@ function DetailActions({ item, onDone }) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Dialogs from the header
+// Drawers from the header
 // ---------------------------------------------------------------------------------------------------------------
 
 function AlertsYouFollow({ open, onClose }) {
   const [subs, setSubs] = useStoredState('alertSubscriptions', ALERT_TYPES);
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{tr('Alerts you follow')}</DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr('Only the types you follow appear in your Inbox.')}</Typography>
-        <Stack direction="row" flexWrap="wrap" gap={1}>
-          {ALERT_TYPES.map((tp) => {
-            const on = subs.includes(tp);
-            return <Button key={tp} size="small" variant={on ? 'contained' : 'outlined'} color={on ? 'primary' : 'inherit'} aria-pressed={on} onClick={() => setSubs((l) => (on ? l.filter((x) => x !== tp) : [...l, tp]))}>{tr(tp)}</Button>;
-          })}
-        </Stack>
-      </DialogContent>
-      <DialogActions><Button variant="contained" onClick={onClose}>{tr('Done')}</Button></DialogActions>
-    </Dialog>
+    <FormDrawer
+      open={open} onClose={onClose} title="Alerts you follow" subtitle="Only the types you follow appear in your Inbox."
+      actions={<Button variant="contained" onClick={onClose}>{tr('Done')}</Button>}
+    >
+      <Stack direction="row" flexWrap="wrap" gap={1}>
+        {ALERT_TYPES.map((tp) => {
+          const on = subs.includes(tp);
+          return <Button key={tp} size="small" variant={on ? 'contained' : 'outlined'} color={on ? 'primary' : 'inherit'} aria-pressed={on} onClick={() => setSubs((l) => (on ? l.filter((x) => x !== tp) : [...l, tp]))}>{tr(tp)}</Button>;
+        })}
+      </Stack>
+    </FormDrawer>
   );
 }
 
@@ -487,35 +486,36 @@ function RequestOverride({ open, onClose, onDone }) {
   const [rule, setRule] = useState(OVERRIDABLE[0]);
   const [record, setRecord] = useState('');
   const [reason, setReason] = useState('');
+  // A discarded request does not come back the next time the drawer opens.
+  useEffect(() => { if (open) { setRule(OVERRIDABLE[0]); setRecord(''); setReason(''); } }, [open]);
   const never = NEVER.includes(rule);
   const why = never ? `${rule} never allows an override. Ask the body that owns it instead.` : !record.trim() ? 'Name the record or place.' : !reason.trim() ? 'Give the reason.' : '';
   const raise = () => {
     p.setStored('overrideRequests', NO_LIST, (l) => [{ id: `OVR-${l.length + 101}`, rule, record: record.trim(), reason: reason.trim(), by: p.actor.name, role: p.actor.role, at: new Date().toISOString(), decision: null }, ...l]);
     p.logEvent(`Override requested on ${record.trim()} (${rule}): ${reason.trim()}`, record.trim());
-    setRecord(''); setReason('');
     onDone('Override requested; a second person decides it');
     onClose();
   };
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{tr('Request override')}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField select label={tr('Rule to override')} value={rule} onChange={(e) => setRule(e.target.value)}>
-            {OVERRIDABLE.map((r) => <MenuItem key={r} value={r}>{tr(r)}</MenuItem>)}
-            <MenuItem disabled divider sx={{ typography: 'caption' }}>{tr('Never overridable')}</MenuItem>
-            {NEVER.map((r) => <MenuItem key={r} value={r}>{tr(r)}</MenuItem>)}
-          </TextField>
-          <TextField label={tr('Record or place')} placeholder="Shed 31 · Bay 2" value={record} onChange={(e) => setRecord(e.target.value)} disabled={never} />
-          {never ? <Alert severity="error" variant="outlined">{rule} never allows an override in IBMS, for any role. Customs, the provider or the approver who owns it must act.</Alert> : <ReasonField value={reason} onChange={setReason} />}
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        {why && !never && <Typography variant="caption" color="text.secondary" role="status" sx={{ flex: 1, pl: 2 }}>{tr(why)}</Typography>}
-        <Button color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
-        <Button variant="contained" disabled={Boolean(why)} onClick={raise}>{tr('Request override')}</Button>
-      </DialogActions>
-    </Dialog>
+    <FormDrawer
+      open={open} onClose={onClose} title="Request override" dirty={Boolean(record.trim() || reason.trim())} why={never ? '' : why}
+      actions={(
+        <>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button variant="contained" disabled={Boolean(why)} onClick={raise}>{tr('Request override')}</Button>
+        </>
+      )}
+    >
+      <Stack spacing={2}>
+        <TextField select label={tr('Rule to override')} value={rule} onChange={(e) => setRule(e.target.value)}>
+          {OVERRIDABLE.map((r) => <MenuItem key={r} value={r}>{tr(r)}</MenuItem>)}
+          <MenuItem disabled divider sx={{ typography: 'caption' }}>{tr('Never overridable')}</MenuItem>
+          {NEVER.map((r) => <MenuItem key={r} value={r}>{tr(r)}</MenuItem>)}
+        </TextField>
+        <TextField label={tr('Record or place')} placeholder="Shed 31 · Bay 2" value={record} onChange={(e) => setRecord(e.target.value)} disabled={never} />
+        {never ? <Alert severity="error" variant="outlined">{rule} never allows an override in IBMS, for any role. Customs, the provider or the approver who owns it must act.</Alert> : <ReasonField value={reason} onChange={setReason} />}
+      </Stack>
+    </FormDrawer>
   );
 }
 

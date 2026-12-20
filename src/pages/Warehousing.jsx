@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Alert, Box, Button, ButtonBase, Card, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Box, Button, ButtonBase, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
+import FormDrawer from '../components/FormDrawer';
 import { BlockView } from './VehicleTerminal';
 import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
@@ -152,20 +153,23 @@ const fullnessText = (posting) => (posting.approvalFor ?? [posting.shed])
   .join(tr(' and '));
 
 // Deny a posting: the reason is required and goes back to the posting officer with the truck.
-function DenyDialog({ plate, open, onClose, onDeny }) {
+function DenyDrawer({ plate, open, onClose, onDeny }) {
   const [reason, setReason] = useState('');
+  useEffect(() => { if (open) setReason(''); }, [open]);
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onEnter: () => setReason('') }}>
-      <DialogTitle>{fill(tr('Deny the posting of {plate}'), { plate })}</DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{tr('The truck goes back to the posting officer to choose another place.')}</Typography>
-        <ReasonField value={reason} onChange={setReason} />
-      </DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
-        <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => onDeny(reason.trim())}>{tr('Deny posting')}</Button>
-      </DialogActions>
-    </Dialog>
+    <FormDrawer
+      open={open} onClose={onClose} dirty={Boolean(reason.trim())}
+      title={fill(tr('Deny the posting of {plate}'), { plate })}
+      subtitle="The truck goes back to the posting officer to choose another place."
+      actions={(
+        <>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => onDeny(reason.trim())}>{tr('Deny posting')}</Button>
+        </>
+      )}
+    >
+      <ReasonField value={reason} onChange={setReason} />
+    </FormDrawer>
   );
 }
 const EMPTY = { approve: 'No truck waiting for approval.', unload: 'No truck waiting to unload.', load: 'No truck waiting to load.' };
@@ -326,7 +330,7 @@ function WarehouseBench({ onDone }) {
                 <EquipmentField machines={machines} value={f.equipment} onChange={(equipment) => setF({ equipment })} />
               </DecisionSection>
               <ActionFoot label={tr('Approve')} onClick={approve} disabled={!f.association} extraBlocker={f.association ? undefined : { label: tr('Not yet'), text: tr('Choose the labour association.') }} secondary={{ label: tr('Deny'), onClick: () => setDenyOpen(true) }} />
-              <DenyDialog plate={v.plate} open={denyOpen} onClose={() => setDenyOpen(false)} onDeny={deny} />
+              <DenyDrawer plate={v.plate} open={denyOpen} onClose={() => setDenyOpen(false)} onDeny={deny} />
             </>
           ) : (
             <>

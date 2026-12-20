@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
+import FormDrawer from '../components/FormDrawer';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import Label from '../components/Label';
@@ -363,17 +364,19 @@ export function CargoMoveRequest({ item, onDone }) {
         extraBlocker={ownRequest ? { label: tr('Not yet'), text: fill(tr('The shed in-charge of {place} answers this move.'), { place: m.to.place }) } : undefined}
         secondary={ownRequest ? undefined : { label: tr('Deny'), onClick: () => { setReason(''); setDenying(true); } }}
       />
-      <Dialog open={denying} onClose={() => setDenying(false)} fullWidth maxWidth="xs">
-        <DialogTitle>{fill(tr('Deny the move of {lot}'), { lot: lot.id })}</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{fill(tr('The lot stays at {from}.'), { from: slotText(lot.at) })}</Typography>
-          <ReasonField value={reason} onChange={setReason} />
-        </DialogContent>
-        <DialogActions>
-          <Button color="inherit" onClick={() => setDenying(false)}>{tr('Cancel')}</Button>
-          <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => { p.settleCargoMove(m.id, 'denied', reason.trim()); setDenying(false); onDone(fill(tr('Move of {lot} denied. It stays at {from}'), { lot: lot.id, from: slotText(lot.at) })); }}>{tr('Deny move')}</Button>
-        </DialogActions>
-      </Dialog>
+      <FormDrawer
+        open={denying} onClose={() => setDenying(false)} dirty={Boolean(reason.trim())}
+        title={fill(tr('Deny the move of {lot}'), { lot: lot.id })}
+        subtitle={fill(tr('The lot stays at {from}.'), { from: slotText(lot.at) })}
+        actions={(
+          <>
+            <Button variant="outlined" color="inherit" onClick={() => setDenying(false)}>{tr('Cancel')}</Button>
+            <Button variant="contained" color="error" disabled={!reason.trim()} onClick={() => { p.settleCargoMove(m.id, 'denied', reason.trim()); setDenying(false); onDone(fill(tr('Move of {lot} denied. It stays at {from}'), { lot: lot.id, from: slotText(lot.at) })); }}>{tr('Deny move')}</Button>
+          </>
+        )}
+      >
+        <ReasonField value={reason} onChange={setReason} />
+      </FormDrawer>
     </Stack>
   );
 }

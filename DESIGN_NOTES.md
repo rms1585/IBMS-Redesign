@@ -209,7 +209,7 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
   - Every item comes from one adapter, `useInboxItems` in `Inbox.jsx`, so list, filters, counts and detail agree.
     Owners are the named people of the role that decides. A deadline and "overdue" come only from Port setup
     approval limits and back-entry due times; other items show how long they have waited but are never overdue.
-  - "Request override" and "Alerts you follow" are header buttons that open dialogs.
+  - "Request override" and "Alerts you follow" are header buttons that open side drawers.
 - **Posting:** bays that break an active (symmetric) separation rule or zone category are marked "not allowed".
 - **Warehouse layout:** remove/shrink/re-grid is refused while a zone holds cargo, with the reason shown.
 - **Roles (demo switcher):** the profile menu in the top right has a *Role* section (Super-Admin, Admin, BLPA
@@ -1346,3 +1346,11 @@ they differ.
   The open view and its count show as a line below, so the list never reads as everything.
 - `FilterBar` in `src/pages/portals/shared.jsx` draws this row on every list page. Bills and Alerts got a search field
   for it. On the Importer Home card, which has no search, the icon sits beside "View all". The phone apps keep their chips.
+
+### Task pop-ups open as side drawers (2026-12-20, product owner)
+
+- In both desktop portals Pay opens the standard drawer from the right (`FormDrawer`) instead of a window in the middle.
+  The two payment methods sit one under the other. The phone apps keep their bottom sheet. Both are in `PayDialog.jsx`.
+- The same goes for every other pop-up that asks for input or a choice: place a truck in the holding area, deny a posting,
+  deny a cargo move, request an override, alerts you follow. Typed input asks before it is discarded.
+- A short yes or no check before something risky stays a small centred pop-up (Reset demo data, Remove agent).

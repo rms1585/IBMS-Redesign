@@ -1,5 +1,6 @@
-import { useCallback, useState } from 'react';
-import { Alert, Box, Button, Dialog, IconButton, ListItemIcon, ListSubheader, Menu, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Box, Button, IconButton, ListItemIcon, ListSubheader, Menu, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
+import FormDrawer from '../components/FormDrawer';
 import { alpha } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
 import { AccessTimeRoundedIcon, AssignPostingIcon, CheckCircleRoundedIcon, CheckRoundedIcon, FilterListRoundedIcon, HoldingAreaIcon, ProposedIcon, WarningAmberRoundedIcon } from '../components/icons';
@@ -138,51 +139,53 @@ function FitNote({ place, needT, freeT, with: others, fillPct, limitPct }) {
 const HOLD_REASONS = ['No free space in the chosen shed', 'Goods to be inspected (Customs or another body)', 'Waiting for receiving trucks (transshipment)', 'Other'];
 const MANIFEST_WAIT = 'Manifest not yet available';
 
-// Pop-up asking why a truck goes to the holding area (product owner, 2026-12-01). The reason is required; the note is
+// Side drawer asking why a truck goes to the holding area (product owner, 2026-12-01). The reason is required; the note is
 // optional. Both are kept with the truck and shown on the Holding area tab.
-function HoldDialog({ plate, open, preselect, onClose, onPlace }) {
+function HoldDrawer({ plate, open, preselect, onClose, onPlace }) {
   const [reason, setReason] = useState(null);
   const [note, setNote] = useState('');
   const [tried, setTried] = useState(false);
-  const close = () => { setReason(null); setNote(''); setTried(false); onClose(); };
+  useEffect(() => { if (open) { setReason(null); setNote(''); setTried(false); } }, [open]);
   const chosen = reason ?? preselect;
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="xs" TransitionProps={{ onEnter: () => { setReason(null); setNote(''); setTried(false); } }}>
-      <DialogTitle>{tr('Place')} {plate} {tr('in the holding area')}</DialogTitle>
-      <DialogContent>
-        <Typography variant="body2" color={tried && !chosen ? 'error.text' : 'text.secondary'} sx={{ mb: 0.5 }}>{tr('Why is this truck going to the holding area?')} *</Typography>
-        <RadioGroup value={chosen ?? ''} onChange={(e) => setReason(e.target.value)}>
-          {HOLD_REASONS.map((r) => <FormControlLabel key={r} value={r} control={<Radio size="small" sx={{ p: '5px' }} />} label={<Typography variant="body2">{tr(r)}</Typography>} />)}
-        </RadioGroup>
-        {tried && !chosen && <Typography variant="caption" color="error.text">{tr('Pick a reason.')}</Typography>}
-        <TextField
-          fullWidth
-          size="small"
-          placeholder={tr('Note (optional)')}
-          inputProps={{ 'aria-label': tr('Note (optional)') }}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          multiline
-          minRows={2}
-          sx={{
-            mt: 1.5,
-            '& .MuiOutlinedInput-root': {
-              bgcolor: (th) => alpha(th.palette.grey[500], 0.08),
-              '& fieldset': { borderColor: 'transparent' },
-              '&:hover': { bgcolor: (th) => alpha(th.palette.grey[500], 0.16) },
-              '&:hover fieldset': { borderColor: 'transparent' },
-              '&.Mui-focused': { bgcolor: 'background.paper' },
-              '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 },
-            },
-          }}
-        />
-        <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('The reason, the note, your name and the time are saved with the truck.')}</Typography>
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button variant="outlined" color="inherit" onClick={close}>{tr('Cancel')}</Button>
-        <Button variant="contained" onClick={() => { setTried(true); if (!chosen) return; onPlace(chosen, note.trim()); close(); }}>{tr('Place in holding area')}</Button>
-      </DialogActions>
-    </Dialog>
+    <FormDrawer
+      open={open} onClose={onClose} dirty={Boolean(reason || note.trim())}
+      title={`${tr('Place')} ${plate} ${tr('in the holding area')}`}
+      actions={(
+        <>
+          <Button variant="outlined" color="inherit" onClick={onClose}>{tr('Cancel')}</Button>
+          <Button variant="contained" onClick={() => { setTried(true); if (!chosen) return; onPlace(chosen, note.trim()); onClose(); }}>{tr('Place in holding area')}</Button>
+        </>
+      )}
+    >
+      <Typography variant="body2" color={tried && !chosen ? 'error.text' : 'text.secondary'} sx={{ mb: 0.5 }}>{tr('Why is this truck going to the holding area?')} *</Typography>
+      <RadioGroup value={chosen ?? ''} onChange={(e) => setReason(e.target.value)}>
+        {HOLD_REASONS.map((r) => <FormControlLabel key={r} value={r} control={<Radio size="small" sx={{ p: '5px' }} />} label={<Typography variant="body2">{tr(r)}</Typography>} />)}
+      </RadioGroup>
+      {tried && !chosen && <Typography variant="caption" color="error.text">{tr('Pick a reason.')}</Typography>}
+      <TextField
+        fullWidth
+        size="small"
+        placeholder={tr('Note (optional)')}
+        inputProps={{ 'aria-label': tr('Note (optional)') }}
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        multiline
+        minRows={2}
+        sx={{
+          mt: 1.5,
+          '& .MuiOutlinedInput-root': {
+            bgcolor: (th) => alpha(th.palette.grey[500], 0.08),
+            '& fieldset': { borderColor: 'transparent' },
+            '&:hover': { bgcolor: (th) => alpha(th.palette.grey[500], 0.16) },
+            '&:hover fieldset': { borderColor: 'transparent' },
+            '&.Mui-focused': { bgcolor: 'background.paper' },
+            '&.Mui-focused fieldset': { borderColor: 'primary.main', borderWidth: 2 },
+          },
+        }}
+      />
+      <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>{tr('The reason, the note, your name and the time are saved with the truck.')}</Typography>
+    </FormDrawer>
   );
 }
 
@@ -443,7 +446,7 @@ function PostingBench({ tab, view, onDone }) {
           </Stack>
         ) : <Typography variant="body2" color="text.secondary">{holdingTab ? tr('The holding area is empty.') : tr('Select a truck.')}</Typography>}
       />
-      {v && <HoldDialog plate={v.plate} open={holdOpen} preselect={fullPlace ? HOLD_REASONS[0] : null} onClose={() => setHoldOpen(false)} onPlace={placeInHolding} />}
+      {v && <HoldDrawer plate={v.plate} open={holdOpen} preselect={fullPlace ? HOLD_REASONS[0] : null} onClose={() => setHoldOpen(false)} onPlace={placeInHolding} />}
     </>
   );
 }
