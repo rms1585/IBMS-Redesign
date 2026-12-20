@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, Divider, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { Alert, Box, Button, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { PageHeader } from '../components/common';
 import { LogoutRoundedIcon, TvRoundedIcon } from '../components/icons';
@@ -46,12 +46,18 @@ export default function PortOperations({ tv = false }) {
         title="Dashboard"
         // The TV has the width to keep the summary on one line (product owner, 2026-12-13).
         sx={tv ? { mb: 2 } : undefined}
+        // One port, or every port as head office sees it (product owner, 2026-12-20). A port in-charge has only their own.
+        beside={state.canPickPort && (
+          <ToggleButtonGroup size="small" exclusive value={state.allPorts ? 'hq' : 'port'} onChange={(_, v) => v && state.setAllPorts(v === 'hq')} aria-label={t('View as')}>
+            <ToggleButton value="port">{t('Port in-charge')}</ToggleButton>
+            <ToggleButton value="hq">{t('HQ management')}</ToggleButton>
+          </ToggleButtonGroup>
+        )}
         action={(
           <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
             {state.canPickPort && (
-              <TextField select size="small" label={t('Port')} value={state.allPorts ? ALL_PORTS : state.port} onChange={(e) => state.setPort(e.target.value)} sx={{ minWidth: 180 }}>
-                <MenuItem value={ALL_PORTS}>{fill(t('All ports ({n})'), { n: PILOT_PORTS.length })}</MenuItem>
-                <Divider />
+              <TextField select size="small" label={t('Port')} disabled={state.allPorts} value={state.allPorts ? ALL_PORTS : state.port} onChange={(e) => state.setPort(e.target.value)} sx={{ minWidth: 180 }}>
+                {state.allPorts && <MenuItem value={ALL_PORTS}>{fill(t('All ports ({n})'), { n: PILOT_PORTS.length })}</MenuItem>}
                 {PILOT_PORTS.map((pp) => <MenuItem key={pp.code} value={pp.code}>{pp.name}</MenuItem>)}
               </TextField>
             )}

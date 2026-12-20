@@ -1377,3 +1377,7 @@ they differ.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.
 - **Before going public:** check the licence for the satellite imagery (Esri, Maxar, Earthstar Geographics; the credit on the map
   must stay) and the camera recordings. The Bangla needs a reading by a native speaker.
+- **Port in-charge / HQ management** (product owner, 2026-12-20): a picker beside the Dashboard title, on every tab and on the TV.
+  HQ management shows all ports, and "All ports" left the port dropdown, which is switched off meanwhile; going back reopens the
+  port that was open before. It changes the view, not the signed-in role. The real Port in-charge role has no picker (Annex 24.9).
+  `PageHeader` takes `beside` for a choice next to the title.

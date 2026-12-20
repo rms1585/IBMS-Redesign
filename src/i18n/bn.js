@@ -2491,6 +2491,9 @@ const bn = {
   'Manifest, payment ID, Bill of Entry or plate': 'ম্যানিফেস্ট, পেমেন্ট আইডি, বিল অব এন্ট্রি বা প্লেট',
 
   // Live map (2026-12-20)
+  'View as': 'যেভাবে দেখবেন',
+  'HQ management': 'সদর দপ্তর',
+  'Port in-charge': 'বন্দর ইনচার্জ',
   'trucks waiting': 'অপেক্ষমাণ ট্রাক',
   'Real time': 'আসল সময়',
   'Empty trucks': 'খালি ট্রাক',

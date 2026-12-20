@@ -11,7 +11,8 @@ import { StatusPill } from '../demo/ui';
 import { useWall } from './WallDensity';
 import { tr } from '../i18n/LanguageContext';
 
-export function PageHeader({ title, links = [], action, sx }) {
+// `beside` sits next to the title: a choice that changes what the whole page is about.
+export function PageHeader({ title, links = [], action, beside, sx }) {
   // Shared pieces translate their own text, so every screen gets Bangla headings and labels (audit M3).
   title = tr(title);
   links = links.map((l) => ({ ...l, name: tr(l.name) }));
@@ -22,9 +23,12 @@ export function PageHeader({ title, links = [], action, sx }) {
     <Stack direction="row" alignItems="flex-start" justifyContent="space-between" flexWrap="wrap" gap={2} sx={{ mb: 2, minHeight: 40, ...sx }}>
       <Box sx={{ minWidth: 0, flex: '1 1 320px' }}>
         {/* The page title is the page's one h1, styled as h4 (audit m4) at 24px on every page (product owner, 2026-11-30). */}
-        <Typography variant="h4" component="h1" gutterBottom={links.length > 0} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
-          {title}
-        </Typography>
+        <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={3} rowGap={1.5}>
+          <Typography variant="h4" component="h1" gutterBottom={links.length > 0} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
+            {title}
+          </Typography>
+          {beside}
+        </Stack>
         {links.length > 0 && (
           <Breadcrumbs separator={<Box component="span" sx={{ width: 4, height: 4, borderRadius: '50%', bgcolor: 'text.disabled' }} />}>
             {links.map((l, i) =>

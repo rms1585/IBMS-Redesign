@@ -16,7 +16,10 @@ export default function useOperationsState() {
   const { role } = useRole();
   const canPickPort = role.id !== 'port-incharge';
   const asked = params.get('port');
-  const port = canPickPort && PILOT_PORTS.some((p) => p.code === asked) ? asked : OWN_PORT;
+  const isPilot = (code) => PILOT_PORTS.some((p) => p.code === code);
+  // While all ports are open, `from` remembers the port that was open before, to go back to.
+  const wanted = asked === ALL_PORTS ? params.get('from') : asked;
+  const port = canPickPort && isPilot(wanted) ? wanted : OWN_PORT;
   // HQ can also look across every pilot port at once (port=ALL); `port` then stays a real port for the TV.
   const allPorts = canPickPort && asked === ALL_PORTS;
   const period = PERIODS[params.get('period')] ? params.get('period') : 'today';
@@ -26,14 +29,16 @@ export default function useOperationsState() {
     setParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set(key, value);
+      if (value === ALL_PORTS) next.set('from', port);
+      else if (key === 'port') next.delete('from');
       // Another port opens on all its journeys, but the live map stays the live map.
       if (key === 'port' && prev.get('journey') !== 'live') next.set('journey', 'all');
       return next;
     }, { replace: true });
-  }, [setParams]);
+  }, [setParams, port]);
 
   return useMemo(() => ({
     port, allPorts, period, journey, canPickPort, search: params.toString(),
-    setPort: (v) => set('port', v), setPeriod: (v) => set('period', v), setJourney: (v) => set('journey', v),
+    setPort: (v) => set('port', v), setAllPorts: (all) => set('port', all ? ALL_PORTS : port), setPeriod: (v) => set('period', v), setJourney: (v) => set('journey', v),
   }), [port, allPorts, period, journey, canPickPort, params, set]);
 }
