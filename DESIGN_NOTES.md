@@ -784,4 +784,5 @@ still shows on each Home screen ("Payment due", "Bills due"), and each manifest 
 
 Product owner's decision, both phone apps. The time ("4 h ago") sits under the detail text, above the buttons. The
 buttons use the standard button shape (8px corners) instead of pills, which read as tags: the main action is filled, the
-second one is outlined. They are 44px high on a phone, the smallest touch target allowed.
+second one is outlined. They are 44px high on a phone, the smallest touch target allowed. A dashed divider
+separates them from the text, as on the bill cards, and they sit on the right with the main action last.

@@ -877,13 +877,11 @@ function AlertItem({ a, unread, onOpen, onAction }) {
         </Box>
       </ButtonBase>
       {a.actions && (
-        <Box sx={{ pl: 'calc(14px + 36px + 12px)', pr: 1.75, pb: 1.75 }}>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.25 }}>
-            {a.actions.map((k) => (
-              <Button key={k} size="small" variant="contained" onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t({ assign: 'Assign agent', view: 'View', pay: 'Pay' }[k])}</Button>
-            ))}
-          </Stack>
-        </Box>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mx: 1.75, mt: 1.5, py: 1.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+          {a.actions.map((k) => (
+            <Button key={k} size="small" variant="contained" onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t({ assign: 'Assign agent', view: 'View', pay: 'Pay' }[k])}</Button>
+          ))}
+        </Stack>
       )}
       {unread && <Box sx={{ position: 'absolute', right: 14, top: 18, width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
     </Box>

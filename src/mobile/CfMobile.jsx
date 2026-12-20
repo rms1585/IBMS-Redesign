@@ -1303,17 +1303,15 @@ function AlertCard({ a, unread, onOpen, onAction }) {
         </Box>
       </ButtonBase>
       {a.actions && (
-        <Box sx={{ pl: 'calc(14px + 36px + 12px)', pr: 1.75, pb: 1.75 }}>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.25 }}>
-            {a.actions.map((k, i) => {
-              const label = { approve: 'Approve', view: 'View', pay: 'Pay', doc: 'Open document' }[k];
-              const primary = i === 0 && k !== 'doc';
-              return (
-                <Button key={k} size="small" variant={primary ? 'contained' : 'outlined'} onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t(label)}</Button>
-              );
-            })}
-          </Stack>
-        </Box>
+        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mx: 1.75, mt: 1.5, py: 1.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+          {[...a.actions].reverse().map((k) => {
+            const label = { approve: 'Approve', view: 'View', pay: 'Pay', doc: 'Open document' }[k];
+            const primary = k === a.actions[0] && k !== 'doc';
+            return (
+              <Button key={k} size="small" variant={primary ? 'contained' : 'outlined'} onClick={() => onAction(k)} sx={ALERT_BUTTON}>{t(label)}</Button>
+            );
+          })}
+        </Stack>
       )}
       {unread && <Box sx={{ position: 'absolute', right: 14, top: 18, width: 8, height: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
     </Box>
