@@ -1338,3 +1338,11 @@ they differ.
 - **Bangla:** the Importer app and portal had none; about 110 phrases added. "2 of 3" is now "2 / 3" in Bangla, because
   the earlier wording read the other way round. The new wording still needs a reading by a native speaker.
 - `ResponsiveTable` takes `canOpen(row)`; a row with nothing to open (an export manifest) has no arrow and is not a link.
+
+### Portal filters behind one icon (2026-12-20, product owner)
+
+- The chip rows on the portal pages (All / Foreign / Inland, Due / Paid, the alert types, Current / History, Need
+  approval / Active) now sit behind the filter icon beside the search field, the same menu as Warehousing and Transshipment.
+  The open view and its count show as a line below, so the list never reads as everything.
+- `FilterBar` in `src/pages/portals/shared.jsx` draws this row on every list page. Bills and Alerts got a search field
+  for it. On the Importer Home card, which has no search, the icon sits beside "View all". The phone apps keep their chips.

@@ -2486,6 +2486,9 @@ const bn = {
   'sent to Customs': 'কাস্টমসে পাঠানো হয়েছে',
   'without an agent': 'এজেন্ট ছাড়া',
   'For how long': 'কতক্ষণ ধরে',
+  'Active manifests': 'চলমান ম্যানিফেস্ট',
+  'Search alerts': 'সতর্কবার্তা খুঁজুন',
+  'Manifest, payment ID, Bill of Entry or plate': 'ম্যানিফেস্ট, পেমেন্ট আইডি, বিল অব এন্ট্রি বা প্লেট',
 };
 
 export default bn;

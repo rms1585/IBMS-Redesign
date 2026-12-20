@@ -6,12 +6,12 @@ import { DescriptionRoundedIcon, LocalShippingRoundedIcon, PaymentsRoundedIcon, 
 import Label from '../../components/Label';
 import { usePort, useStoredState } from '../../demo/PortStore';
 import { formatBDT, formatDate, formatDuration, searchKey } from '../../demo/format';
-import { Id, Plate, ResponsiveTable, SegmentedTabs } from '../../demo/ui';
+import { Id, Plate, ResponsiveTable } from '../../demo/ui';
 import { tr, useT } from '../../i18n/LanguageContext';
 import { ALERT_FILTERS, HOUR, STATUS_OPTIONS, billManifest, billSubject, stripDate, useAlerts, useDashboard, useShell, useTrucks } from '../../mobile/CfMobile';
 import { INITIAL_BD } from '../CfTrucks';
 import { useCfManifests } from './cfData';
-import { AlertsPage, BillsPage, CardLink, FilterSelect, Nothing, PortalCard, PortalTabs, ProfilePage, ProfileRow, RouteTags, RowActions, billTime, usePay, useReadAlerts } from './shared';
+import { AlertsPage, BillsPage, CardLink, FilterBar, FilterSelect, Nothing, PortalCard, PortalTabs, ProfilePage, ProfileRow, RouteTags, RowActions, billTime, usePay, useReadAlerts } from './shared';
 
 // The C&F portal on a desktop: the phone app's five tabs and profile, reading the same records through the same hooks.
 
@@ -189,13 +189,13 @@ export function CfTrucksPage() {
   return (
     <Card sx={{ p: { xs: 2, sm: 3 } }}>
       <Box sx={{ mb: 2 }}>
-        <SegmentedTabs label="Trucks" value={kind} onChange={setKind} options={['all', 'Foreign', 'Inland'].map((v) => ({ value: v, label: v === 'all' ? 'All' : v, count: all.filter((x) => v === 'all' || x.kind === v).length }))} />
+        <FilterBar
+          query={q} onQuery={setQ} placeholder="Plate, manifest or driver" view={kind} onView={setKind} count={rows.length}
+          views={[['all', 'All trucks'], ['Foreign', 'Foreign'], ['Inland', 'Inland']].map(([value, label]) => ({ value, label, count: all.filter((x) => value === 'all' || x.kind === value).length }))}
+        >
+          <FilterSelect label="Status" value={status} options={STATUS_OPTIONS} onChange={setStatus} />
+        </FilterBar>
       </Box>
-      <Stack direction="row" gap={1.5} flexWrap="wrap" alignItems="center" sx={{ mb: 3 }}>
-        <SearchField value={q} onChange={setQ} placeholder="Plate, manifest or driver" sx={{ flex: '1 1 280px' }} />
-        <FilterSelect label="Status" value={status} options={STATUS_OPTIONS} onChange={setStatus} />
-        <Typography variant="body2" color="text.secondary" sx={{ minWidth: 110, textAlign: 'right' }}>{`${t('Showing')} ${rows.length} ${t('of')} ${all.length}`}</Typography>
-      </Stack>
       <ResponsiveTable
         rowKey={(x) => x.key} rows={rows} onRowClick={(x) => open(x.mid)} empty={t('No truck matches these filters.')}
         columns={[

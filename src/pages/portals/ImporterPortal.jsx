@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Card, Stack, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { KpiCard, SearchField } from '../../components/common';
+import { KpiCard } from '../../components/common';
 import { DescriptionRoundedIcon, HistoryRoundedIcon, PaymentsRoundedIcon } from '../../components/icons';
 import Label from '../../components/Label';
 import { agencyName, importerName, usePort, useStoredState } from '../../demo/PortStore';
 import { formatBDT, formatBoe, formatDate, formatDateTime, searchKey } from '../../demo/format';
-import { Id, ResponsiveTable, SegmentedTabs } from '../../demo/ui';
+import { Id, QueueViewMenu, ResponsiveTable } from '../../demo/ui';
 import { tr, useT } from '../../i18n/LanguageContext';
 import { useShell } from '../../mobile/CfMobile';
 import { AgencyAvatar, FindSheet, IMPORTER_ALERT_FILTERS, importerBillSubject, nowOf, useImporter, useImporterAlerts } from '../../mobile/ImporterMobile';
-import { AlertsPage, BillsPage, CardLink, Nothing, PortalCard, PortalTabs, ProfilePage, ProfileRow, usePay, useReadAlerts } from './shared';
+import { AlertsPage, BillsPage, CardLink, FilterBar, Nothing, PortalCard, PortalTabs, ProfilePage, ProfileRow, usePay, useReadAlerts } from './shared';
 
 // The Importer portal on a desktop: the phone app's four tabs and profile, reading the same records through the same hooks.
 
@@ -61,6 +61,7 @@ export function ImporterHome() {
   const open = useOpenManifest();
   const d = useImporter();
   const [tab, setTab] = useState(d.approval.length ? 'approval' : 'active');
+  const views = [{ value: 'approval', label: 'Need approval', count: d.approval.length }, { value: 'active', label: 'Active manifests', count: d.active.length }];
   const holds = d.rows.filter((r) => !r.done && r.holds.length);
   return (
     <Stack spacing={3}>
@@ -77,10 +78,15 @@ export function ImporterHome() {
         <KpiCard title="Total manifests" value={d.approval.length + d.active.length} caption={d.approval.length ? `${d.approval.length} ${t('need a C&F agent')}` : 'All have an agent'} icon={<DescriptionRoundedIcon />} onClick={() => navigate(`${base}/manifests`)} />
         <KpiCard title="Payment due" value={`BDT ${Math.round(d.owed).toLocaleString('en-US')}`} caption={d.dueBills.length ? `${d.dueBills.length} ${t(d.dueBills.length === 1 ? 'bill unpaid' : 'bills unpaid')}` : 'All paid'} icon={<PaymentsRoundedIcon />} color="error" onClick={() => navigate(`${base}/bills`)} />
       </Box>
-      <PortalCard title="Manifests" action={<CardLink to={`${base}/manifests`}>View all</CardLink>}>
-        <Box sx={{ mb: 2 }}>
-          <SegmentedTabs label="Manifests" value={tab} onChange={setTab} options={[{ value: 'approval', label: 'Need approval', count: d.approval.length }, { value: 'active', label: 'Active', count: d.active.length }]} />
-        </Box>
+      <PortalCard
+        title={views.find((v) => v.value === tab).label}
+        action={(
+          <Stack direction="row" spacing={1} alignItems="center">
+            <CardLink to={`${base}/manifests`}>View all</CardLink>
+            <QueueViewMenu title="Show" value={tab} onChange={setTab} options={views} />
+          </Stack>
+        )}
+      >
         <ManifestTable rows={tab === 'approval' ? d.approval : d.active} empty={tab === 'approval' ? 'Every manifest has a C&F agent.' : 'No manifest is being cleared right now.'} />
       </PortalCard>
     </Stack>
@@ -101,11 +107,13 @@ export function ImporterManifests() {
   const empty = q ? 'Nothing matches your search.' : tab === 'current' ? 'No current manifest.' : 'No finished manifest yet.';
   return (
     <Card sx={{ p: { xs: 2, sm: 3 } }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5} sx={{ mb: 2 }}>
-        <SegmentedTabs label="Manifests" value={tab} onChange={setTab} options={[{ value: 'current', label: 'Current', count: rows.current.length }, { value: 'history', label: 'History', count: rows.history.length }]} />
-        <Button size="small" onClick={() => setFinding(true)}>{t("Can't find your manifest?")}</Button>
-      </Stack>
-      <SearchField value={q} onChange={setQ} placeholder="Manifest, Bill of Entry or plate" sx={{ width: '100%', mb: 3 }} />
+      <Box sx={{ mb: 2 }}>
+        <FilterBar
+          query={q} onQuery={setQ} placeholder="Manifest, Bill of Entry or plate" view={tab} onView={setTab} count={rows[tab].length}
+          views={[{ value: 'current', label: 'Current', count: d.approval.length + d.active.length }, { value: 'history', label: 'History', count: d.history.length }]}
+          action={<Button size="small" onClick={() => setFinding(true)}>{t("Can't find your manifest?")}</Button>}
+        />
+      </Box>
       <ManifestTable rows={rows[tab]} empty={empty} />
       <FindSheet open={finding} onClose={() => setFinding(false)} bin={d.bin} />
     </Card>

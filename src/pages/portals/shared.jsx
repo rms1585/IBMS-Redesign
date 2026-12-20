@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { Avatar, Box, Button, ButtonBase, Card, MenuItem, Stack, Switch, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { EmptyState, PageHeader } from '../../components/common';
+import { EmptyState, PageHeader, SearchField } from '../../components/common';
 import { CreditCardRoundedIcon, DescriptionRoundedIcon, HomeRoundedIcon, LogoutRoundedIcon, NotificationsNoneRoundedIcon, RvHookupRoundedIcon } from '../../components/icons';
 import Label from '../../components/Label';
 import PayDialog from '../../components/PayDialog';
 import { billTotals, usePort, useStoredState } from '../../demo/PortStore';
-import { formatBDT, formatDateTime } from '../../demo/format';
-import { Confirmation, Id, ResponsiveTable, SegmentedTabs } from '../../demo/ui';
+import { formatBDT, formatDateTime, searchKey } from '../../demo/format';
+import { Confirmation, Id, QueueViewCaption, QueueViewMenu, ResponsiveTable } from '../../demo/ui';
 import { useLanguage, useT } from '../../i18n/LanguageContext';
 import { Shell, TONES, ago, dayGroup, daysDue, initials, useShell } from '../../mobile/CfMobile';
 import { useSession } from '../../SessionContext';
@@ -112,6 +112,22 @@ export function FilterSelect({ label, value, options, onChange, width = 180 }) {
   );
 }
 
+// One row on every list page: search, any dropdowns, then the views behind the filter icon, with the open view and its
+// count below (product owner, 2026-12-20). `count` is what is on screen, after the search.
+export function FilterBar({ query, onQuery, placeholder, view, views, onView, count, children, action }) {
+  return (
+    <Box>
+      <Stack direction="row" gap={1.5} flexWrap="wrap" alignItems="center">
+        <SearchField value={query} onChange={onQuery} placeholder={placeholder} sx={{ flex: '1 1 200px' }} />
+        {children}
+        <QueueViewMenu title="Show" value={view} onChange={onView} options={views} />
+        {action}
+      </Stack>
+      <QueueViewCaption label={views.find((v) => v.value === view).label} count={count} />
+    </Box>
+  );
+}
+
 export function RouteTags({ routes }) {
   const t = useT();
   return routes.length ? routes.map((x) => <Label key={x} color={x === 'Transshipment' ? 'success' : 'default'}>{t(x)}</Label>) : '–';
@@ -209,20 +225,27 @@ export function BillsPage({ groups, views, subjectOf, noteOf, paidBy, emptyDue }
   const t = useT();
   const { base } = useShell();
   const [view, setView] = useState(views[0]);
+  const [q, setQ] = useState('');
+  const k = searchKey(q);
   const [pay, dialog] = usePay(paidBy);
   const inView = (b, v = view) => v === 'all' || (v === 'due') === isDue(b);
   const all = groups.flatMap((g) => g.bills);
+  const matches = (g, b) => {
+    const subject = subjectOf(b);
+    return !k || [g.id, g.exporter, b.paymentId, subject.v, subject.sub].some((x) => x && searchKey(x).includes(k));
+  };
   const shown = groups
-    .map((g) => ({ ...g, bills: g.bills.filter((b) => inView(b)) }))
+    .map((g) => ({ ...g, bills: g.bills.filter((b) => inView(b) && matches(g, b)) }))
     .filter((g) => g.bills.length)
     .sort((a, b) => dueOf(b.bills) - dueOf(a.bills));
   return (
     <Stack spacing={2.5}>
-      <SegmentedTabs
-        label="Bills" value={view} onChange={setView}
-        options={views.map((v) => ({ value: v, label: { all: 'All', due: 'Due', paid: 'Paid' }[v], count: all.filter((b) => inView(b, v)).length }))}
+      <FilterBar
+        query={q} onQuery={setQ} placeholder="Manifest, payment ID, Bill of Entry or plate"
+        view={view} onView={setView} count={shown.flatMap((g) => g.bills).length}
+        views={views.map((v) => ({ value: v, label: { all: 'All', due: 'Due', paid: 'Paid' }[v], count: all.filter((b) => inView(b, v)).length }))}
       />
-      {shown.length === 0 && <Card><EmptyState title={view === 'due' ? emptyDue : 'No bill here yet.'} /></Card>}
+      {shown.length === 0 && <Card><EmptyState title={k ? 'Nothing matches your search.' : view === 'due' ? emptyDue : 'No bill here yet.'} /></Card>}
       {shown.map((g) => (
         <Card key={g.id} sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 0.5 }}>
           <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={2} sx={{ pb: 1.5, borderBottom: 1, borderColor: 'divider' }}>
@@ -293,21 +316,22 @@ export function AlertsPage({ alerts, readKey, filters, onOpen, onAction }) {
   const t = useT();
   const { isUnread, unread, markRead, markAll } = useReadAlerts(readKey, alerts);
   const [filter, setFilter] = useState('all');
-  const shown = alerts.filter((a) => filter === 'all' || a.cat === filter || a.sub === filter);
+  const [q, setQ] = useState('');
+  const k = searchKey(q);
+  const inFilter = (a, f) => f === 'all' || a.cat === f || a.sub === f;
+  const shown = alerts.filter((a) => inFilter(a, filter) && (!k || [t(a.title), a.detail].some((x) => searchKey(x).includes(k))));
   const groups = ['Action needed', 'Today', 'Yesterday', 'Earlier']
     .map((name) => ({ name, items: shown.filter((a) => (a.cat === 'action' ? 'Action needed' : dayGroup(a.at)) === name) }))
     .filter((g) => g.items.length);
-  const actionCount = alerts.filter((a) => a.cat === 'action').length;
   return (
     <Stack spacing={2.5}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
-        <Box sx={{ minWidth: 0 }}>
-          <SegmentedTabs label="Alerts" value={filter} onChange={setFilter} options={filters.map(([value, label]) => ({ value, label, count: value === 'action' ? actionCount : undefined }))} />
-        </Box>
-        {/* Always there, so the filters do not move when the last alert is read. */}
-        <Button size="small" disabled={!unread} onClick={markAll} sx={{ flexShrink: 0 }}>{t('Mark all read')}</Button>
-      </Stack>
-      {groups.length === 0 && <Card><EmptyState title="No alert here." /></Card>}
+      <FilterBar
+        query={q} onQuery={setQ} placeholder="Search alerts" view={filter} onView={setFilter} count={shown.length}
+        views={filters.map(([value, label]) => ({ value, label, count: alerts.filter((a) => inFilter(a, value)).length }))}
+        // Always there, so the row does not move when the last alert is read.
+        action={<Button size="small" disabled={!unread} onClick={markAll}>{t('Mark all read')}</Button>}
+      />
+      {groups.length === 0 && <Card><EmptyState title={k ? 'Nothing matches your search.' : 'No alert here.'} /></Card>}
       {groups.map((g) => (
         <Box key={g.name} component="section">
           <Typography variant="subtitle2" component="h2" color="text.secondary" sx={{ mb: 1 }}>{t(g.name)} · {g.items.length}</Typography>
