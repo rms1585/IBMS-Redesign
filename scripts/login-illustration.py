@@ -118,7 +118,7 @@ treeline(720, 18, 30, 60, G[0], 1)
 for (bx, cx, cy, s) in [(240, 232, 505, 0.45), (275, 268, 520, 0.42), (455, 450, 560, 0.5)]:
     palm(bx, 760, cx, cy, s, G[1])
 lamp(195, 438, 700, G[2], 0.8)
-lattice(1318, 350, 650, G[2])
+lattice(1318, 350, 800, G[2])  # its foot stands behind the nearer tree line, never above it
 lamp(1245, 350, 780, G[2])
 lamp(370, 410, 760, G[3])
 treeline(790, 14, 26, 50, G[1], 2)

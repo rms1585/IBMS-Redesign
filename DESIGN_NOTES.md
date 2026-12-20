@@ -1176,7 +1176,8 @@ email, password, Remember me, Login, and a language menu at the top right.
   large pale-yellow sun, palms, a long gable-roofed warehouse seen from its corner (narrow gable end, long side running back), lamp posts, a lattice tower, a spaced row of loaded trucks), depth by lighter to
   darker greens, light paper grain. 1920x1080, anchored to the bottom so the trucks always show. The scene is drawn at 80%
   of the frame (sky stays full), so the title has open sky to breathe; ground and trucks are drawn wider to reach both edges. No overlay: the
-  illustration is light, so the dark title reads on it. Same in dark mode, where only the card turns dark.
+  illustration is light, so the dark title reads on it. Same in dark mode, where only the card turns dark. The radio tower's foot stands
+  behind the tree line, so it never looks like it floats (2026-12-20).
 - **Open to everyone:** a demo email and password are filled in, and any other values work. Nothing is checked, sent or
   stored about the account, so this is not security. `src/SessionContext.jsx` only remembers that Login was pressed:
   until the tab closes, or until logout with Remember me.
