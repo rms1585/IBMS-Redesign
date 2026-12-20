@@ -101,7 +101,7 @@ function TrackDrawer({ open, plate, steps, onClose }) {
 function SectionHead({ title, action }) {
   return (
     <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
-      <Typography variant="h6" component="h2">{tr(title)}</Typography>
+      <Typography variant="h6" component="h2">{title}</Typography>
       {action}
     </Stack>
   );
@@ -137,7 +137,8 @@ function AddIndianTruck({ open, onClose, mid, ain, onDone }) {
   );
 }
 
-export function IndianTrucks({ m, ain, onDone }) {
+// `readOnly`: the importer follows the same trucks but changes nothing.
+export function IndianTrucks({ m, ain, onDone, readOnly = false }) {
   const p = usePort();
   const [adding, setAdding] = useState(false);
   const [tracking, setTracking] = useState(null);
@@ -145,12 +146,12 @@ export function IndianTrucks({ m, ain, onDone }) {
   const tracked = visits.find((v) => v.id === tracking);
   return (
     <Card sx={{ p: 3 }}>
-      <SectionHead title="Foreign trucks" action={<Button variant="contained" onClick={() => setAdding(true)}>{tr('Add foreign truck')}</Button>} />
+      <SectionHead title={`${tr('Foreign trucks')} · ${visits.length}`} action={!readOnly && <Button variant="contained" disabled={Boolean(p.licenceProblem(ain))} onClick={() => setAdding(true)}>{tr('Add foreign truck')}</Button>} />
       <ResponsiveTable
         scroll
         rowKey={(v) => v.id}
         rows={visits}
-        empty={tr('No foreign truck added yet.')}
+        empty={tr(readOnly ? 'Your C&F agent has not added a truck yet.' : 'No foreign truck added yet.')}
         columns={[
           { label: 'Plate', minWidth: 130, render: (v) => <Plate>{v.plate}</Plate> },
           { label: 'Vehicle class', minWidth: 130, render: (v) => v.vehicleClass },
@@ -158,8 +159,8 @@ export function IndianTrucks({ m, ain, onDone }) {
           { label: 'Car Pass', minWidth: 150, render: (v) => v.carPass ?? '–' },
           { label: 'Added', minWidth: 120, render: (v) => formatDateTime(v.enteredAt) },
           { label: 'Live status', minWidth: 200, render: (v) => <LiveStatus steps={indianSteps(v)} /> },
-          { label: '', align: 'right', render: (v) => <Button size="small" onClick={() => setTracking(v.id)}>{tr('Track')}</Button> },
-        ]}
+          !readOnly && { label: '', align: 'right', render: (v) => <Button size="small" onClick={() => setTracking(v.id)}>{tr('Track')}</Button> },
+        ].filter(Boolean)}
       />
       <AddIndianTruck open={adding} onClose={() => setAdding(false)} mid={m.id} ain={ain} onDone={onDone} />
       <TrackDrawer open={Boolean(tracked)} plate={tracked?.plate} steps={tracked && indianSteps(tracked)} onClose={() => setTracking(null)} />
@@ -213,7 +214,7 @@ function AssignBdTruck({ open, onClose, boes, onSave }) {
   );
 }
 
-export function BangladeshiTrucks({ m, ain, onDone }) {
+export function BangladeshiTrucks({ m, ain, onDone, readOnly = false }) {
   const p = usePort();
   const [all, setAll] = useStoredState('cfBangladeshiTrucks', INITIAL_BD);
   const [adding, setAdding] = useState(false);
@@ -227,7 +228,7 @@ export function BangladeshiTrucks({ m, ain, onDone }) {
   };
   return (
     <Card sx={{ p: 3 }}>
-      <SectionHead title="Inland trucks" action={<Button variant="contained" disabled={Boolean(p.licenceProblem(ain))} onClick={() => setAdding(true)}>{tr('Assign inland truck')}</Button>} />
+      <SectionHead title={`${tr('Inland trucks')} · ${trucks.length}`} action={!readOnly && <Button variant="contained" disabled={Boolean(p.licenceProblem(ain))} onClick={() => setAdding(true)}>{tr('Assign inland truck')}</Button>} />
       <ResponsiveTable
         scroll
         rowKey={(b) => b.id}
@@ -236,12 +237,12 @@ export function BangladeshiTrucks({ m, ain, onDone }) {
         columns={[
           { label: 'Plate', minWidth: 150, render: (b) => <Plate>{b.plate}</Plate> },
           { label: 'Vehicle class', minWidth: 120, render: (b) => <>{b.cls}<Typography variant="caption" color="text.secondary" component="div">{tons(b.capacityT)}</Typography></> },
-          { label: 'Driver', minWidth: 150, render: (b) => <>{b.driver}<Typography variant="caption" color="text.secondary" component="div">{b.mobile}</Typography></> },
-          { label: 'Bill of Entry', minWidth: 110, render: (b) => { const boe = boes.find((x) => x.id === b.boe); return boe ? formatBoe(boe) : '–'; } },
-          { label: 'Delivery day', minWidth: 110, render: (b) => formatDate(`${b.day}T12:00:00+06:00`) },
+          { label: 'Driver', minWidth: 150, render: (b) => <>{b.driver}{!readOnly && <Typography variant="caption" color="text.secondary" component="div">{b.mobile}</Typography>}</> },
+          !readOnly && { label: 'Bill of Entry', minWidth: 110, render: (b) => { const boe = boes.find((x) => x.id === b.boe); return boe ? formatBoe(boe) : '–'; } },
+          !readOnly && { label: 'Delivery day', minWidth: 110, render: (b) => formatDate(`${b.day}T12:00:00+06:00`) },
           { label: 'Live status', minWidth: 200, render: (b) => <LiveStatus steps={bdSteps(b)} /> },
-          { label: '', align: 'right', render: (b) => <Button size="small" onClick={() => setTracking(b.id)}>{tr('Track')}</Button> },
-        ]}
+          !readOnly && { label: '', align: 'right', render: (b) => <Button size="small" onClick={() => setTracking(b.id)}>{tr('Track')}</Button> },
+        ].filter(Boolean)}
       />
       <AssignBdTruck open={adding} onClose={() => setAdding(false)} boes={boes} onSave={save} />
       <TrackDrawer open={Boolean(tracked)} plate={tracked?.plate} steps={tracked && bdSteps(tracked)} onClose={() => setTracking(null)} />

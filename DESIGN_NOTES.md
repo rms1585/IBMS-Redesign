@@ -1308,3 +1308,33 @@ Product owner's decision, both phone apps. The time ("4 h ago") sits under the d
 buttons use the standard button shape (8px corners) instead of pills, which read as tags: the main action is filled, the
 second one is outlined. They are 44px high on a phone, the smallest touch target allowed. A dashed divider
 separates them from the text, as on the bill cards, and they sit on the right with the main action last.
+
+## C&F and Importer portals follow the phone apps (2026-12-20, branch `portals-match-mobile`)
+
+Product owner's decision: the phone apps are the reference for both desktop portals, journey by journey. **This section
+replaces the earlier portal notes above** (Phase 1 trucks and pre-arrival references, #46, #50, Step 3e, batch 4) where
+they differ.
+
+- **One set of rules.** The portals read the same hooks as the phone apps (`src/pages/portals/cfData.jsx`,
+  `useDashboard`, `useTrucks` and `useAlerts` in `CfMobile.jsx`, `useImporter` and `useImporterAlerts` in
+  `ImporterMobile.jsx`) and open the same Upload, Assign and Find forms. `Sheet` is a bottom sheet on a phone and the
+  app's side drawer in a portal. Change a rule once and both follow.
+- **C&F portal tabs:** Home, Manifests, Trucks, Bills, Alerts; Need approval opens from Home; the profile is the name at
+  the top right. A manifest shows its Bills of Entry, foreign trucks, inland trucks (Warehousing only), billing and
+  documents. Approve **and Reject** are both there.
+- **Importer portal tabs:** Home, Manifests (Current, History), Bills, Alerts and the profile. The importer assigns a C&F
+  agent per Bill of Entry, changes it, gives it more Bills of Entry, or removes it. An agent is locked once Customs
+  releases the goods and cannot be removed, only changed, while they are at the port. The importer pays any of its
+  bills, not only delivery-request ones. The demo importer picker is gone.
+- **Each tab has its own address** (`/cf-portal/bills`, `/trader-portal/manifests/<number>`), so the browser's Back works.
+- **Kept on the desktop only:** Download the record, the Track timeline, sortable columns, and tying a truck that
+  arrived before its manifest.
+- **No longer in the C&F portal, because the phone app has none of it:** recording a Bill of Entry by hand, raising a
+  Delivery Request, putting local plates on its slots, asking for an extra truck or closing a request, signing Exit Passes,
+  proposing a truck change, and the transfer request for perishables. The store and the gates still support them, and
+  the seeded requests still work in Billing and at the Inland gate. **Open:** an inland truck assigned in the portal or
+  the app does not create a Delivery Request, so it does not reach Billing or the Inland gate.
+- **Corrected in both:** "Owed" in the C&F manifest list counted delivery-request bills only; it now matches the Bills tab.
+- **Bangla:** the Importer app and portal had none; about 110 phrases added. "2 of 3" is now "2 / 3" in Bangla, because
+  the earlier wording read the other way round. The new wording still needs a reading by a native speaker.
+- `ResponsiveTable` takes `canOpen(row)`; a row with nothing to open (an export manifest) has no arrow and is not a link.

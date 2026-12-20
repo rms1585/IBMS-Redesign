@@ -632,7 +632,7 @@ const focusRing = (t) => ({ outline: `2px solid ${t.palette.primary.main}`, outl
 
 // On a phone every table becomes a stack of cards: each column is a label-value line, and columns with no
 // label (row actions) sit at the bottom right. Shared by ResponsiveTable and the admin DataTable.
-export function RowCards({ columns, rows, rowKey, onRowClick }) {
+export function RowCards({ columns, rows, rowKey, onRowClick, canOpen = () => true }) {
   const t = useT();
   const fields = columns.filter((c) => c.priority !== 'low' && c.label);
   const actions = columns.filter((c) => !c.label);
@@ -643,8 +643,8 @@ export function RowCards({ columns, rows, rowKey, onRowClick }) {
           component="li"
           key={rowKey(r, i)}
           variant="outlined"
-          {...openable(onRowClick, r)}
-          sx={{ p: 1.5, boxShadow: 'none', cursor: onRowClick ? 'pointer' : 'default', '&:focus-visible': focusRing }}
+          {...openable(canOpen(r) && onRowClick, r)}
+          sx={{ p: 1.5, boxShadow: 'none', cursor: onRowClick && canOpen(r) ? 'pointer' : 'default', '&:focus-visible': focusRing }}
         >
           <Stack direction="row" spacing={1} alignItems="center">
             <Stack spacing={0.75} sx={{ flex: 1, minWidth: 0 }}>
@@ -660,7 +660,7 @@ export function RowCards({ columns, rows, rowKey, onRowClick }) {
                 </Stack>
               )}
             </Stack>
-            {onRowClick && <ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} aria-hidden />}
+            {onRowClick && canOpen(r) && <ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary' }} aria-hidden />}
           </Stack>
         </Card>
       ))}
@@ -680,7 +680,8 @@ const noWrap = (column) => column.nowrap ?? column.align === 'right';
 // Columns render JSX; the sort reads the cell's text (see tableSort).
 const renderCell = (column, row) => column.render(row);
 
-export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'Nothing here yet.', scroll = false }) {
+// `canOpen(row)`: false for a row that has nothing to open, so it shows no chevron and is not a link.
+export function ResponsiveTable({ columns, rows, rowKey, onRowClick, canOpen = () => true, empty = 'Nothing here yet.', scroll = false }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const narrow = useMediaQuery(theme.breakpoints.down('lg'));
@@ -688,7 +689,7 @@ export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'No
   const visible = scroll ? columns : columns.filter((c) => !(narrow && c.priority === 'low'));
   const sorting = useTableSort(rows, columns, renderCell);
   if (!rows.length) return <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>{empty}</Typography>;
-  if (phone && !scroll) return <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} />;
+  if (phone && !scroll) return <RowCards columns={columns} rows={rows} rowKey={rowKey} onRowClick={onRowClick} canOpen={canOpen} />;
   return (
     <Box sx={{ mx: -3, '&:last-child': { mb: -3 }, ...(scroll && { overflowX: 'auto' }) }}>
     <Table size="small" sx={{ tableLayout: 'auto', ...(scroll && { minWidth: 'max-content', '& th': { whiteSpace: 'nowrap' } }), '& .MuiTableCell-root': { py: 2 }, '& .MuiTableCell-root:first-of-type': { pl: 3 }, '& .MuiTableCell-root:last-of-type': { pr: 3 } }}>
@@ -700,9 +701,9 @@ export function ResponsiveTable({ columns, rows, rowKey, onRowClick, empty = 'No
       </TableHead>
       <TableBody>
         {sorting.rows.map((r, i) => (
-          <TableRow key={rowKey(r, i)} hover={Boolean(onRowClick)} {...openable(onRowClick, r)} sx={{ cursor: onRowClick ? 'pointer' : 'default', '&:focus-visible': focusRing }}>
+          <TableRow key={rowKey(r, i)} hover={Boolean(onRowClick && canOpen(r))} {...openable(canOpen(r) && onRowClick, r)} sx={{ cursor: onRowClick && canOpen(r) ? 'pointer' : 'default', '&:focus-visible': focusRing }}>
             {visible.map((c) => <TableCell key={c.label} align={c.align} sx={{ ...(noWrap(c) && { whiteSpace: 'nowrap' }), ...(c.minWidth && { minWidth: c.minWidth }) }}>{c.render(r)}</TableCell>)}
-            {onRowClick && <TableCell align="right"><ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary', verticalAlign: 'middle' }} aria-hidden /></TableCell>}
+            {onRowClick && <TableCell align="right">{canOpen(r) && <ChevronRightRoundedIcon fontSize="small" sx={{ color: 'text.secondary', verticalAlign: 'middle' }} aria-hidden />}</TableCell>}
           </TableRow>
         ))}
       </TableBody>

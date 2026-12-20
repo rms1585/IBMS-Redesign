@@ -7,9 +7,11 @@ import useAutoHideScrollbars from './hooks/useAutoHideScrollbars';
 import Home from './pages/Home';
 import PortOperations from './pages/PortOperations';
 import PortOperationsTv from './pages/PortOperationsTv';
-import CfPortal from './pages/CfPortal';
-import CfManifest from './pages/CfManifest';
-import TraderPortal from './pages/TraderPortal';
+import CfPortal, { CfAlerts, CfApprovals, CfBills, CfHome, CfManifests, CfProfile, CfTrucksPage } from './pages/portals/CfPortal';
+import CfManifest from './pages/portals/CfManifest';
+import ImporterPortal, * as Importer from './pages/portals/ImporterPortal';
+import ImporterPortalManifest from './pages/portals/ImporterManifest';
+import { PortalShell } from './pages/portals/shared';
 import Manifests from './pages/Manifests';
 import GateWorkbench from './pages/GateWorkbench';
 import Weighbridge from './pages/Weighbridge';
@@ -74,9 +76,28 @@ export default function App() {
         {/* The earlier tabbed dashboard is hidden; its address opens the new Dashboard (product owner, 2026-12-13). */}
         <Route path="dashboard" element={<Navigate to="/operations" replace />} />
         <Route path="operations" element={<PortOperations />} />
-        <Route path="cf-portal" element={<CfPortal />} />
-        <Route path="cf-portal/:manifestId" element={<CfManifest />} />
-        <Route path="trader-portal" element={<TraderPortal />} />
+        <Route path="cf-portal" element={<PortalShell base="/cf-portal" />}>
+          <Route element={<CfPortal />}>
+            <Route index element={<CfHome />} />
+            <Route path="manifests" element={<CfManifests />} />
+            <Route path="trucks" element={<CfTrucksPage />} />
+            <Route path="bills" element={<CfBills />} />
+            <Route path="alerts" element={<CfAlerts />} />
+            <Route path="profile" element={<CfProfile />} />
+          </Route>
+          <Route path="approvals" element={<CfApprovals />} />
+          <Route path="manifests/:manifestId" element={<CfManifest />} />
+        </Route>
+        <Route path="trader-portal" element={<PortalShell base="/trader-portal" />}>
+          <Route element={<ImporterPortal />}>
+            <Route index element={<Importer.ImporterHome />} />
+            <Route path="manifests" element={<Importer.ImporterManifests />} />
+            <Route path="bills" element={<Importer.ImporterBills />} />
+            <Route path="alerts" element={<Importer.ImporterAlerts />} />
+            <Route path="profile" element={<Importer.ImporterProfile />} />
+          </Route>
+          <Route path="manifests/:manifestId" element={<ImporterPortalManifest />} />
+        </Route>
         <Route path="manifests" element={<Manifests />} />
         <Route path="manifests/:manifestId" element={<Manifests />} />
         <Route path="border-gate" element={<GateWorkbench />} />

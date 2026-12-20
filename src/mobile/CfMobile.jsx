@@ -16,10 +16,9 @@ import { formatBDT, formatBoe, formatDate, formatDateTime, formatDuration, forma
 import { StatusPill } from '../demo/ui';
 import { tr, useLanguage, useT } from '../i18n/LanguageContext';
 import { setMobileSession, useMobileSession } from './session';
-import { useCfManifests } from '../pages/CfPortal';
-import { billForOf, manifestBills } from '../pages/CfManifest';
+import { billForOf, manifestBills, useCfManifests } from '../pages/portals/cfData';
 import { BD_CLASSES, INDIAN_CLASSES, INITIAL_BD, LiveStatus, bdSteps, indianSteps, routeOf } from '../pages/CfTrucks';
-import { useFreshForm } from '../components/FormDrawer';
+import FormDrawer, { useFreshForm } from '../components/FormDrawer';
 import { dayKey } from '../demo/format';
 
 // The C&F portal as a phone app (product owner, 2026-12-09): its own shell with an app bar and a five-tab bottom
@@ -34,7 +33,7 @@ const TABS = [
   { path: 'alerts', label: 'Alerts', Icon: NotificationsNoneRoundedIcon },
 ];
 
-const Shell = createContext({ frame: null, toast: () => {} });
+export const Shell = createContext({ frame: null, toast: () => {} });
 export const useShell = () => useContext(Shell);
 
 function useIsPhone() {
@@ -188,10 +187,10 @@ export function Empty({ children }) {
 // Top to bottom by urgency: what blocks work, what waits on the officer, where the trucks are, what is owed, what
 // happened. Every figure opens the list behind it.
 
-const HOUR = 3600000;
+export const HOUR = 3600000;
 const lastStep = (steps) => steps.reduce((last, x) => (x.at ? x : last), steps[0]);
 
-function useDashboard() {
+export function useDashboard() {
   const p = usePort();
   const { ain, agency, needApproval, listed, approve, reject } = useCfManifests();
   const [bdAll] = useStoredState('cfBangladeshiTrucks', INITIAL_BD);
@@ -511,7 +510,15 @@ const EMPTY_INLAND_M = { plate: '', cls: '6-wheel truck', capacity: '', driver: 
 
 export function Sheet({ open, onClose, title, subtitle, why, action, onSave, children }) {
   const t = useT();
-  const { frame } = useShell();
+  const { frame, desktop } = useShell();
+  // The desktop portals open the same form in the app's side drawer.
+  if (desktop) {
+    return (
+      <FormDrawer open={open} onClose={onClose} title={title} subtitle={subtitle} why={why} actions={<Button variant="contained" disabled={Boolean(why)} onClick={onSave}>{t(action)}</Button>}>
+        <Stack spacing={2.5}>{children}</Stack>
+      </FormDrawer>
+    );
+  }
   return (
     <Drawer
       anchor="bottom" open={open} onClose={onClose} container={frame}
@@ -610,8 +617,9 @@ export function AddButton({ label, onClick, disabled, icon: Icon = AddRoundedIco
 
 // Upload a document from the phone: choose its kind, pick a PDF or photo, and IBMS reads it against the record (M-01).
 // The reading is simulated, as on the web.
-function UploadDocSheet({ open, onClose, m, lines, onKeep }) {
+export function UploadDocSheet({ open, onClose, m, lines, onKeep }) {
   const t = useT();
+  const { desktop } = useShell();
   const p = usePort();
   const [type, setType] = useState(DOC_TYPES[0]);
   const [reading, setReading] = useState(null);
@@ -645,8 +653,8 @@ function UploadDocSheet({ open, onClose, m, lines, onKeep }) {
       </Box>
       <ButtonBase component="label" sx={{ display: 'block', width: '100%', borderRadius: '12px', border: '1.5px dashed', borderColor: reading ? 'primary.main' : 'divider', bgcolor: reading ? (th) => alpha(th.palette.primary.main, 0.06) : 'transparent', p: 2.5, textAlign: 'center' }}>
         <UploadFileRoundedIcon sx={{ fontSize: 28, color: 'primary.main' }} />
-        <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 0.5 }} noWrap>{reading ? reading.name : t('Choose a file or take a photo')}</Typography>
-        <Typography variant="caption" color="text.secondary">{reading ? `${reading.size} · ${t('Tap to choose another')}` : t('PDF, JPG or PNG')}</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 600, mt: 0.5 }} noWrap>{reading ? reading.name : t(desktop ? 'Choose a file' : 'Choose a file or take a photo')}</Typography>
+        <Typography variant="caption" color="text.secondary">{reading ? `${reading.size} · ${t(desktop ? 'Choose another' : 'Tap to choose another')}` : t('PDF, JPG or PNG')}</Typography>
         <input hidden type="file" accept=".pdf,.jpg,.jpeg,.png,image/*" onChange={(e) => { if (e.target.files?.[0]) read(e.target.files[0]); e.target.value = ''; }} />
       </ButtonBase>
       {reading && (
@@ -944,7 +952,7 @@ export function MobileApprovals() {
 // ----- Trucks: every foreign and inland truck the agency has put on its manifests (product owner, 2026-12-09) -----
 // One card per truck: plate, where it comes from, its manifest, and a single chip naming the last step it passed.
 
-const STATUS_OPTIONS = [
+export const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' }, { value: 'expected', label: 'Expected' },
   { value: 'port', label: 'At the port' }, { value: 'left', label: 'Left the port' },
 ];
@@ -969,7 +977,7 @@ function inlandChip(b, i) {
   ][i];
 }
 
-function useTrucks() {
+export function useTrucks() {
   const p = usePort();
   const { ain, listed, needApproval } = useCfManifests();
   const [bdAll] = useStoredState('cfBangladeshiTrucks', INITIAL_BD);
@@ -1221,7 +1229,7 @@ export const TONES = {
   red: { bg: 'error.lighter', fg: 'error.dark' },
   blue: { bg: 'info.lighter', fg: 'info.dark' },
 };
-const ALERT_FILTERS = [['all', 'All'], ['action', 'Action needed'], ['trucks', 'Trucks'], ['bills', 'Bills'], ['customs', 'Customs']];
+export const ALERT_FILTERS = [['all', 'All'], ['action', 'Action needed'], ['trucks', 'Trucks'], ['bills', 'Bills'], ['customs', 'Customs']];
 export function ago(at) {
   const min = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   if (min < 60) return `${min} ${tr('min ago')}`;
@@ -1233,7 +1241,7 @@ export const dayGroup = (at) => {
   return d.toDateString() === today.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : 'Earlier';
 };
 
-function useAlerts() {
+export function useAlerts() {
   const p = usePort();
   const { ain, needApproval, listed } = useCfManifests();
   const [bdAll] = useStoredState('cfBangladeshiTrucks', INITIAL_BD);

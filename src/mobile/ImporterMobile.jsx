@@ -73,7 +73,7 @@ function billsOf(p, m, bin) {
   });
 }
 
-function useImporter() {
+export function useImporter() {
   const p = usePort();
   const session = useSession();
   const { bin } = session;
@@ -107,7 +107,7 @@ function useImporter() {
 }
 
 // Where a manifest stands now, in one line for its card.
-function nowOf(r) {
+export function nowOf(r) {
   if (r.done) return { label: 'Completed', at: r.m.closedAt ?? r.v?.exitAt };
   if (r.holds.length) return { label: 'Customs hold', at: r.holds[0].at };
   if (r.missing) return { label: r.missing === r.units.length ? 'No C&F agent yet' : `${r.units.length - r.missing} ${tr('of')} ${r.units.length} ${tr('have a C&F agent')}`, at: r.m.receivedAt };
@@ -279,11 +279,11 @@ export function ImporterManifests() {
 
 // "Can't find your manifest?": the manifest names another importer's BIN, so a case goes to Customs through BNSW.
 // IBMS never changes the consignee itself (M-15).
-function FindSheet({ open, onClose, bin }) {
+export function FindSheet({ open, onClose, bin }) {
   const t = useT();
   const p = usePort();
   const navigate = useNavigate();
-  const { toast } = useShell();
+  const { toast, base = BASE } = useShell();
   const [no, setNo] = useState('');
   const [cases, setCases] = useStoredState('importerCases', NO_CASES);
   useEffect(() => { if (open) setNo(''); }, [open]);
@@ -293,7 +293,7 @@ function FindSheet({ open, onClose, bin }) {
   const open_ = m && cases.find((c) => c.mid === m.id && c.bin === bin);
   const why = !no.trim() ? 'Enter the manifest number.' : !m ? 'No manifest has this number. Check it with your exporter.' : mine ? '' : open_ ? `${tr('Case')} ${open_.id} ${tr('is already with Customs.')}` : '';
   const save = () => {
-    if (mine) { onClose(); navigate(`${BASE}/manifests/${encodeURIComponent(m.id)}`); return; }
+    if (mine) { onClose(); navigate(`${base}/manifests/${encodeURIComponent(m.id)}`); return; }
     const id = `CASE-${String(118 + cases.length)}`;
     setCases((c) => [...c, { id, mid: m.id, bin, at: new Date().toISOString(), status: 'With Customs' }]);
     p.logEvent(`${importerName(bin)} raised ${id}: manifest ${m.id} names another importer's BIN; sent to Customs through BNSW`, m.id, 'BNSW');
@@ -315,7 +315,7 @@ function FindSheet({ open, onClose, bin }) {
 
 // ----- Manifest details: before and after the C&F agent -----
 
-function AgencyAvatar({ ain, size = 36 }) {
+export function AgencyAvatar({ ain, size = 36 }) {
   return (
     <Avatar sx={{ width: size, height: size, fontSize: size * 0.36, fontWeight: 700, bgcolor: 'primary.lighter', color: 'primary.darker' }}>
       {initials(agencyName(ain).replace(/C&F/g, ''))}
@@ -323,18 +323,18 @@ function AgencyAvatar({ ain, size = 36 }) {
   );
 }
 
-const unitTitle = (u) => (u.boe ? stripDate(formatBoe(u.boe)) : `${tr('Bill of Entry')} ${u.n}`);
-const unitLines = (u) => `${tr(u.lines.length === 1 ? 'Line' : 'Lines')} ${u.lines.map((l) => l.no).join(', ')}`;
+export const unitTitle = (u) => (u.boe ? stripDate(formatBoe(u.boe)) : `${tr('Bill of Entry')} ${u.n}`);
+export const unitLines = (u) => `${tr(u.lines.length === 1 ? 'Line' : 'Lines')} ${u.lines.map((l) => l.no).join(', ')}`;
 
 // What the importer may still do with a Bill of Entry's agent. Released goods are final; once the goods are at the
 // port Customs needs an agent in charge, so the agent can be changed but not removed (product owner, 2026-12-14).
-function unitRules(r, u) {
+export function unitRules(r, u) {
   if (r.done || u.boe?.release) return { locked: true, reason: 'Customs released these goods.' };
   const atPort = Boolean(r.v?.gateIn);
   return { locked: false, canRemove: Boolean(u.agency) && !atPort, removeWhy: atPort ? 'The goods are at the port. Change the agent instead; Customs needs one in charge.' : '' };
 }
 
-function unitStatus(p, r, u) {
+export function unitStatus(p, r, u) {
   if (!u.agency) return <Label color="warning">{tr('No agent')}</Label>;
   if (u.boe && p.holdsOnManifest(r.m.id).some((h) => h.target.kind !== 'boe' || h.target.id === u.boe.id)) return <Label color="error">{tr('Customs hold')}</Label>;
   return <StatusPill word={!u.boe ? 'Open' : u.boe.release ? 'Released' : 'Awaiting Customs'} />;
@@ -382,13 +382,21 @@ function UnitCard({ p, r, u, onAssign, onManage }) {
   );
 }
 
+// What an importer's bill is for: its Bill of Entry, its truck, or the charges themselves.
+export function importerBillSubject(p, b) {
+  const boe = b.for.kind === 'dr' ? p.boe(p.dr(b.for.id)?.boe) : b.line ? p.boeOfLine(b.line) : null;
+  const truck = p.state.visits.find((v) => v.id === b.for.id);
+  const what = b.lines.map((l) => tr(l.what)).join(', ');
+  if (boe) return { k: 'Bill of Entry', v: stripDate(formatBoe(boe)), sub: what };
+  if (truck) return { k: 'Truck', v: truck.plate, sub: what };
+  return { k: 'Charges', v: what, sub: b.lines.map((l) => l.note).filter(Boolean).join(' · ') };
+}
+
 function ImporterBillCard({ p, b, onPay }) {
   const t = useT();
+  const subject = importerBillSubject(p, b);
   const due = b.status === 'Payment due';
   const late = due ? daysDue(b) : 0;
-  const boe = b.for.kind === 'dr' ? p.boe(p.dr(b.for.id)?.boe) : b.line ? p.boeOfLine(b.line) : null;
-  const what = b.lines.map((l) => tr(l.what)).join(', ');
-  const truck = p.state.visits.find((v) => v.id === b.for.id);
   return (
     <MCard>
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
@@ -398,9 +406,9 @@ function ImporterBillCard({ p, b, onPay }) {
         </Label>
       </Stack>
       <Box sx={{ mt: 1 }}>
-        <Typography variant="caption" color="text.secondary" component="div">{t(boe ? 'Bill of Entry' : truck ? 'Truck' : 'Charges')}</Typography>
-        <Typography variant="body1" sx={{ fontWeight: 600 }} noWrap>{boe ? stripDate(formatBoe(boe)) : truck ? truck.plate : what}</Typography>
-        <Typography variant="body2" color="text.secondary" noWrap>{boe || truck ? what : b.lines.map((l) => l.note).filter(Boolean).join(' · ')}</Typography>
+        <Typography variant="caption" color="text.secondary" component="div">{t(subject.k)}</Typography>
+        <Typography variant="body1" sx={{ fontWeight: 600 }} noWrap>{subject.v}</Typography>
+        <Typography variant="body2" color="text.secondary" noWrap>{subject.sub}</Typography>
       </Box>
       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mt: 1.5, pt: 1.25, borderTop: '1px dashed', borderColor: 'divider', minHeight: 44 }}>
         <Typography variant="caption" color="text.secondary" sx={{ minWidth: 0 }}>
@@ -616,7 +624,7 @@ export function ImporterManifest() {
 }
 
 // Choose the Bills of Entry and the agency: one, several or all at once (product owner, 2026-12-14).
-function AssignSheet({ open, onClose, r, initial, presetAin, onSave }) {
+export function AssignSheet({ open, onClose, r, initial, presetAin, onSave }) {
   const t = useT();
   const p = usePort();
   const d = useImporter();
@@ -819,9 +827,9 @@ export function ImporterBills() {
 
 // ----- Alerts -----
 
-const ALERT_FILTERS = [['all', 'All'], ['action', 'Action needed'], ['customs', 'Customs'], ['bills', 'Bills'], ['agents', 'Agents']];
+export const IMPORTER_ALERT_FILTERS = [['all', 'All'], ['action', 'Action needed'], ['customs', 'Customs'], ['bills', 'Bills'], ['agents', 'Agents']];
 
-function useImporterAlerts(d) {
+export function useImporterAlerts(d) {
   const p = usePort();
   const out = [];
   d.approval.forEach((r) => out.push({
@@ -914,7 +922,7 @@ export function ImporterAlerts() {
       <AppBar title={t('Alerts')} subtitle={`${unreadCount} ${t('unread')}`} />
       <Page>
         <Stack direction="row" spacing={0.75} sx={{ overflowX: 'auto', mx: -2, px: 2, mb: 1.25, '&::-webkit-scrollbar': { display: 'none' } }}>
-          {ALERT_FILTERS.map(([k, label]) => {
+          {IMPORTER_ALERT_FILTERS.map(([k, label]) => {
             const on = filter === k;
             return (
               <ButtonBase key={k} onClick={() => setFilter(k)} aria-pressed={on} sx={{
