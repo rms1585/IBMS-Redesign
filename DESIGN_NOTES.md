@@ -156,7 +156,7 @@ Plates, manifest IDs and references use a monospace font: `fontFamily: 'monospac
 - **Navigation:** at 1200px and wider, full sidebar (280px). From 900 to 1199px (iPad landscape), the 88px icon rail by
   default (the arrow expands it). Below 900px (iPad portrait), the sidebar is hidden and a ☰ menu button in the header
   opens it as a drawer, which closes after a page is chosen.
-- **Header:** paddings shrink on small screens; lookup and port sit at the left, bell, full screen and user at the right; a Beta tag sits beside the logo in the navigation (2026-11-25, replacing the header's environment tag); the full-screen button hides below 600px; the user's
+- **Header:** paddings shrink on small screens; nothing sits at the left (the lookup and the "Port: Benapole" label were removed on 2026-12-21: the screens' own Port dropdown shows the port), bell, full screen and user at the right; a Beta tag sits beside the logo in the navigation (2026-11-25, replacing the header's environment tag); the full-screen button hides below 600px; the user's
   name hides below 900px (avatar stays).
 - **Content area** is a named size container, `main`. Layout breakpoints use `@container main (…)` queries, so they
   respond to the space actually available with the navigation open or collapsed.
@@ -589,7 +589,7 @@ with one exception. Source: M2 compliance audit, `~/IBMS Audits/M2-compliance-au
       facility buttons above the map wrap.
   - Not changed, because they conflict with later product-owner decisions:
     - The drawers (D1): kept on 2026-11-25, after the M2 ruling.
-    - Lookup and port on the left (C1): asked for on 2026-11-25, after the M2 ruling.
+    - Lookup and port on the left (C1): asked for on 2026-11-25, after the M2 ruling. Removed from every screen on 2026-12-21 at the product owner's request; the Annex 24.3 lookup is gone with it.
     - The primary green (C9): on 2026-11-26 the product owner chose to keep #008F40 for filled buttons and green
       text, knowing white on it is 4.20:1 and green on its tint 3.79:1, against Annex 24.8's 4.5:1. Treat this as
       a change request to Annex 24.8, like the drawers.

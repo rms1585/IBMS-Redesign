@@ -305,27 +305,6 @@ export function PortProvider({ children }) {
       return reasons;
     };
 
-    // Lookup: plate, manifest, Bill of Entry, pass number or alias.
-    const lookup = (q) => {
-      const k = searchKey(q);
-      if (k.length < 3) return [];
-      const out = [];
-      s.manifests.forEach((m) => {
-        if (searchKey(m.id).includes(k) || searchKey(m.alias).includes(k)) out.push({ kind: 'Manifest', label: m.id, sub: m.alias, to: `/manifests/${encodeURIComponent(m.id)}` });
-      });
-      s.visits.forEach((v) => {
-        if (searchKey(v.plate).includes(k)) out.push({ kind: 'Truck', label: v.plate, sub: v.manifests[0] ?? 'Manifest not yet available', to: v.manifests[0] ? `/manifests/${encodeURIComponent(v.manifests[0])}` : '/manifests' });
-      });
-      s.boes.forEach((b) => {
-        if (searchKey(formatBoe(b)).includes(k) || searchKey(b.reg).includes(k)) out.push({ kind: 'Bill of Entry', label: formatBoe(b), sub: b.manifest, to: `/manifests/${encodeURIComponent(b.manifest)}` });
-      });
-      s.passes.forEach((p) => {
-        const b = boe(dr(p.dr)?.boe);
-        if (searchKey(p.id).includes(k) || searchKey(p.plate).includes(k)) out.push({ kind: 'Exit Pass', label: p.id, sub: p.plate, to: b ? `/manifests/${encodeURIComponent(b.manifest)}` : '/manifests' });
-      });
-      return out.slice(0, 8);
-    };
-
     // ----- Actions -----
 
     const invalidatePassesFor = (next, hold) => {
@@ -990,7 +969,6 @@ export function PortProvider({ children }) {
       borderExitChecks,
       inlandExitChecks,
       openReasons,
-      lookup,
       receiptKgOfLine,
       ...actions,
     };
