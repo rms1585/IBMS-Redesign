@@ -185,6 +185,8 @@ function Header({ navWidth, onOpenNav }) {
   const t = useT();
   const port = usePort();
   const { state, reset } = port;
+  const { pathname } = useLocation();
+  const onDashboard = pathname === '/operations';
   // A supervisor or approver starts on the Inbox only when something waits for them (M-13; M2 B11).
   const landingOf = (r) => (r.inboxFirst && inboxWaiting({ ...port, actor: { name: r.person } }) > 0 ? '/inbox' : r.landing);
   const [anchor, setAnchor] = useState(null);
@@ -214,8 +216,9 @@ function Header({ navWidth, onOpenNav }) {
       {/* Lookup and port on the left; language, bell, full screen and user on the right, in M2's order (Annex 24.3).
           The left placement is the product owner's decision of 2026-11-25. */}
       <Lookup />
-      {/* The port name must not shrink: a squeezed nowrap label spills past its box. */}
-      <Typography variant="subtitle2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('Port')}: Benapole</Typography>
+      {/* The port name must not shrink: a squeezed nowrap label spills past its box. Every Dashboard tab has its own
+          Port picker, so the label would repeat it there. */}
+      {!onDashboard && <Typography variant="subtitle2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('Port')}: Benapole</Typography>}
       <Box sx={{ flex: 1 }} />
       <Button
         size="small"
