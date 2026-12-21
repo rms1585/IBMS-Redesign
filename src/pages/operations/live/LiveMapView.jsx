@@ -177,7 +177,7 @@ function Strip({ ports, today }) {
     ['In port now', count.inPort, say(t, ['{n} inside', { n: formatCount(count.inside) }])],
     ['Trucks in today', trucksIn, against(trucksIn, sum((p) => p.prev.E))],
     ['Trucks out today', trucksOut, against(trucksOut, sum((p) => p.prev.L))],
-    ['Outside the port, tracked', count.outside, say(t, ['{a} across · {b} with stone', { a: count.across, b: count.stone }])],
+    ['Outside the port, tracked', count.outside, say(t, ['{n} across the border', { n: count.across }])],
     ['Waiting too long', count.over + count.blocked, say(t, ['{n} held up', { n: count.blocked }])],
   ];
   return (

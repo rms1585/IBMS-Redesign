@@ -2733,7 +2733,7 @@ const bn = {
   'Trucks in today': 'আজ ঢুকেছে',
   'Trucks out today': 'আজ বেরিয়েছে',
   'Outside the port, tracked': 'বন্দরের বাইরে, ট্র্যাক হচ্ছে',
-  '{a} across · {b} with stone': 'ওপারে {a} · পাথর নিয়ে {b}',
+  '{n} across the border': 'সীমান্তের ওপারে {n}',
   '{n} held up': '{n}টি আটকে আছে',
   'A foreign truck comes in loaded, unloads at a shed and leaves empty': 'বিদেশি ট্রাক পণ্য নিয়ে ঢোকে, শেডে খালাস করে খালি বের হয়',
   'A foreign truck is weighed, drives out to the stone yard, dumps, comes back and leaves': 'বিদেশি ট্রাক ওজন হয়ে পাথরের ইয়ার্ডে যায়, পাথর নামিয়ে ফিরে বের হয়',
