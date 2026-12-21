@@ -21,7 +21,7 @@ const TV_HEIGHT = 780;
 const BAND_HEIGHT = 160;
 const STACKED_BELOW = 720;
 // As narrow as the mock-up's camera column allows, so the map and the band under it keep the width.
-const SIDE_WIDTH = 240;
+const SIDE_WIDTH = 220;
 
 // The Live map (from the product owner's mock-ups, 2026-12-20 and 12-21): every truck with a GPS device on the port's
 // site plan, or, with no `code`, every port on the country. The cameras (or, for all ports, the ports) run down the
@@ -169,8 +169,9 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
                 </>
               )}
             </Stack>
-            {/* Whatever the panel shows scrolls inside it; the cameras share its height and scroll only in a short window. */}
-            <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, ...(pick && { py: 2 }) }}>
+            {/* The four cameras always share the panel's height and never scroll, so all four are always in view (product
+                owner, 2026-12-21); the ports and anything opened scroll inside the panel. */}
+            <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: !pick && port ? 'hidden' : 'auto', px: 2, ...(pick && { py: 2 }) }}>
               {pick && <Detail pick={pick} port={port} today={today} onOpen={open} onOpenPort={onOpenPort} onShowCamera={showCamera} truckActions={truckActions} />}
               {!pick && (port ? <CamerasPanel port={port} /> : <PortsPanel onOpen={open} />)}
             </Box>

@@ -239,12 +239,12 @@ function Activity({ code, onOpen }) {
 
 export function CamerasPanel({ port }) {
   // One column filling the panel's height, as in the mock-up (product owner, 2026-12-21); two across where the layout
-  // is stacked and the panel is wide. A short window keeps each feed at least 110px tall and the column scrolls.
+  // is stacked and the panel is wide. All four always show: a short window makes the pictures smaller, never scrolls.
   return (
     <Box
       sx={{
         py: 1.25, display: 'grid', gap: 1.25, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
-        '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(110px, 1fr)' },
+        '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(0, 1fr)' },
       }}
     >
       {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} fill />)}

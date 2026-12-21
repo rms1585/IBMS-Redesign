@@ -1387,15 +1387,15 @@ they differ.
   two lines per figure: the label, then the number with a short note beside it ("166 inside", "+4 vs yesterday", compared at
   the same time of day). A note too long for its column is cut with "…" and shown whole on hover.
 - **Layout from the second mock-up** (product owner, 2026-12-21, `ibms-live-dashboard 2`): the map at top left; a band of
-  small panels under it (160px); a 240px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. All text in the band is 11px, a new theme style `micro` for dense panels (not in the Figma style guide yet), with weight telling title, names and notes apart; each panel's header (title and note) is 28px (2026-12-21). The band, for a port: **Needs attention** (worst three places,
+  small panels under it (160px); a 220px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. All text in the band is 11px, a new theme style `micro` for dense panels (not in the Figma style guide yet), with weight telling title, names and notes apart; each panel's header (title and note) is 28px (2026-12-21). The band, for a port: **Needs attention** (worst three places,
   name and count, then why and the longest wait), **Storage** (one column per shed, as tall as it is full, amber at 95%; up to
   eight sheds are named with their percentage, a big port like Benapole's 42 shows thin columns with "13 of 42 sheds full"),
   **Last hour** (in and out every five minutes, GPS devices in trucks at the foot) and **Activity** (one line per movement,
   scrolling). For all ports: Needs attention by port, Last hour, Activity. Each panel's note has a line of its own, so the
   panels start level. This replaced the Cameras / Now / Activity tabs; the Now tab's gate queues and yard levels went, as in
   the mock-up, since the map's labels already show them.
-- **Right-hand column**: the four cameras, one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), sharing the height (each feed at least 110px; in a short
-  window the column scrolls). All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
+- **Right-hand column**: the four cameras, one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), 220px wide, sharing the height: all four always in view and the
+  column never scrolls (2026-12-21); a short window makes the pictures smaller. All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
   same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21). The mock-up's stepping through several cameras per place was left out: the demo has
   one camera per place.
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
