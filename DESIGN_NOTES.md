@@ -1399,8 +1399,9 @@ they differ.
   same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21). The mock-up's stepping through several cameras per place was left out: the demo has
   one camera per place.
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
-  the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). 720 to 1,000px: the band
-  runs under both map and panel. From 1,000px: the band sits under the map only, as in the mock-up.
+  the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). From 720px: the right-hand
+  panel runs the full height and the band sits under the map only, as wide as the map; where the map is narrow the
+  band keeps its panels at a floor width and scrolls sideways (product owner, 2026-12-21).
 - **Two rows at the top** (product owner, 2026-12-21, every Dashboard tab): the title row went. The tabs share one row with
   the clock, Port, Period and TV, as in the mock-up; the figures are the second row. "Dashboard" stays as a hidden h1 for
   screen readers. The Port in-charge / HQ management switch moved into the top bar beside Lookup (`InTopBar`, a slot that

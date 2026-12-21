@@ -120,8 +120,8 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
     <>
       <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
       {/* The layout follows the room the dashboard has, not the window, so it is the same with the menu open or
-          closed: stacked when narrow, the band across the whole width in between, and under the map only once the
-          map keeps a useful width beside the right-hand panel. */}
+          closed: stacked when narrow, otherwise the right-hand panel runs the full height and the band sits under
+          the map, as wide as the map (it scrolls sideways when the map is narrow). */}
       <Box sx={{ containerType: 'inline-size' }}>
         <Box
           ref={gridRef}
@@ -129,9 +129,8 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
             display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateAreas: '"map" "band" "side"',
             [`@container (min-width: ${STACKED_BELOW}px)`]: {
               gridTemplateColumns: `minmax(0, 1fr) ${tv ? SIDE_WIDTH + 120 : SIDE_WIDTH}px`, gridTemplateRows: `minmax(0, 1fr) ${tv ? BAND_HEIGHT + 24 : BAND_HEIGHT}px`,
-              gridTemplateAreas: '"map side" "band band"', height: tv ? TV_HEIGHT : fitHeight ?? 640,
+              gridTemplateAreas: '"map side" "band side"', height: tv ? TV_HEIGHT : fitHeight ?? 640,
             },
-            '@container (min-width: 1000px)': { gridTemplateAreas: '"map side" "band side"' },
           }}
         >
           <Card sx={{ gridArea: 'map', position: 'relative', height: 420, minHeight: 0, [`@container (min-width: ${STACKED_BELOW}px)`]: { height: 'auto' } }}>

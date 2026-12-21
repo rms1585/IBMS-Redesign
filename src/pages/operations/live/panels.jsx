@@ -24,7 +24,14 @@ export function LiveBand({ port, onOpen }) {
         gridArea: 'band', minWidth: 0, minHeight: 0, display: 'grid', gap: '1px', bgcolor: 'divider', borderRadius: 2, overflow: 'hidden', boxShadow: (th) => th.customShadows?.card,
         gridTemplateColumns: 'minmax(0, 1fr)',
         '@container (min-width: 480px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
-        '@container (min-width: 720px)': { gridTemplateColumns: port ? '1.45fr 1.05fr 1.2fr 1.3fr' : '1.3fr 1fr 1.7fr', gridTemplateRows: 'minmax(0, 1fr)' },
+        // Beside the map the band keeps one row. Each panel has a floor width, so where the map is narrow the band
+        // scrolls sideways rather than squeezing its panels (product owner, 2026-12-21).
+        '@container (min-width: 720px)': {
+          gridTemplateColumns: port
+            ? 'minmax(200px, 1.45fr) minmax(150px, 1.05fr) minmax(170px, 1.2fr) minmax(190px, 1.3fr)'
+            : 'minmax(220px, 1.3fr) minmax(170px, 1fr) minmax(260px, 1.7fr)',
+          gridTemplateRows: 'minmax(0, 1fr)', overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'thin',
+        },
       }}
     >
       {port ? <PlacesAttention port={port} onOpen={onOpen} /> : <PortsAttention onOpen={onOpen} />}
