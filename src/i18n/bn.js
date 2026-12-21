@@ -2713,6 +2713,8 @@ const bn = {
   'Camera: {name}': 'ক্যামেরা: {name}',
   'Plate camera, demonstration recording': 'নম্বর প্লেট ক্যামেরা, ডেমো রেকর্ডিং',
   'Side camera, demonstration recording': 'পাশের ক্যামেরা, ডেমো রেকর্ডিং',
+  'Deck camera, demonstration recording': 'ডেক ক্যামেরা, ডেমো রেকর্ডিং',
+  'Show {name} on the map': 'মানচিত্রে {name} দেখুন',
   'Show on map': 'মানচিত্রে দেখুন',
   'Live map': 'লাইভ মানচিত্র',
   'Activity': 'কার্যক্রম',

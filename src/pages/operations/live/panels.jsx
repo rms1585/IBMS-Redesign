@@ -152,7 +152,12 @@ export function ActivityPanel({ code, onOpen }) {
 }
 
 export function CamerasPanel({ port, onShow }) {
-  return <Stack gap={1.5} sx={{ py: 1.5, height: { md: '100%' } }}>{port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}</Stack>;
+  // Two by two, filling the panel (product owner, 2026-12-21); one column on phones.
+  return (
+    <Box sx={{ py: 1.5, height: { md: '100%' }, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gridAutoRows: { md: 'minmax(0, 1fr)' } }}>
+      {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}
+    </Box>
+  );
 }
 
 // All ports, busiest first. Opening one shows its card.

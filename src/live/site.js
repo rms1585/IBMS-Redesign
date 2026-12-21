@@ -172,11 +172,14 @@ export function buildSite({ code, size, live, hasPax, hasBus, hasRail }) {
     site.breaks.push({ x: (f.x0 + f.x1) / 2, metres: f.metres });
   });
 
-  // The application's own cameras: plate cameras at the gates, the side camera at a weighbridge.
+  // The application's own cameras: plate cameras at the gates, a side camera at one weighbridge and a deck camera
+  // looking down on the first.
   const pad = site.pads[Math.min(3, entryCount) - 1];
+  const firstPad = site.pads[0];
   site.cameras.push(
     { id: 'border', at: 'bgate', kind: 'gate', name: ['Border gate'], x: gateX + 4, y: ROAD - 30, look: { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 } },
     { id: 'weighbridge', at: 'wbI', kind: 'weighbridge', name: ['Weighbridge {n}', { n: pad.n }], x: pad.x + 11, y: pad.y - 12, look: site.clusters.wbI.look },
+    { id: 'deck', at: 'wbI', kind: 'deck', name: ['Weighbridge {n}', { n: firstPad.n }], x: firstPad.x + 11, y: firstPad.y - 12, look: site.clusters.wbI.look },
     { id: 'inland', at: 'igate', kind: 'gate', name: ['Inland gate'], x: inlandX - 4, y: ROAD - 30, look: site.clusters.igate.look },
   );
 
