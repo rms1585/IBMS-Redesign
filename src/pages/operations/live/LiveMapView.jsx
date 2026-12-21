@@ -15,6 +15,7 @@ import MapStage, { plain } from './MapStage';
 import { cameraCount, CamerasPanel, LiveBand, PortsPanel } from './panels';
 import { useEverySecond } from './parts';
 
+// The least the TV view gets; it takes whatever room is left on the TV's canvas (product owner, 2026-12-21).
 const TV_HEIGHT = 780;
 // The band of small panels under the map, kept short so the map has the room; each panel scrolls inside itself
 // (product owner, 2026-12-21).
@@ -42,7 +43,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   const mapRef = useRef(null);
   const panelRef = useRef(null);
   const gridRef = useRef(null);
-  const fitHeight = useFitToScreen(gridRef, !tv);
+  const fitHeight = useFitToScreen(gridRef, tv);
   // A port's map opens on the drawn plan with scan counts (product owner, 2026-12-21): that is what the port can show
   // today, before GPS devices are fitted. Satellite and GPS are one tap away in Map layers. The all-ports map keeps
   // its satellite picture, which is what makes the country readable.
@@ -129,7 +130,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
             display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateAreas: '"map" "band" "side"',
             [`@container (min-width: ${STACKED_BELOW}px)`]: {
               gridTemplateColumns: `minmax(0, 1fr) ${tv ? SIDE_WIDTH + 120 : SIDE_WIDTH}px`, gridTemplateRows: `minmax(0, 1fr) ${tv ? BAND_HEIGHT + 24 : BAND_HEIGHT}px`,
-              gridTemplateAreas: '"map side" "band side"', height: tv ? TV_HEIGHT : fitHeight ?? 640,
+              gridTemplateAreas: '"map side" "band side"', height: fitHeight ?? (tv ? TV_HEIGHT : 640),
             },
           }}
         >
@@ -220,19 +221,21 @@ function Strip({ ports, today }) {
 // The map, its band and its panel take the height left on screen, so the page itself never scrolls (product owner,
 // 2026-12-21: only the panels scroll, inside themselves). What sits above and below them (tabs, figures, page padding)
 // is measured rather than assumed, because it wraps on narrow windows and in Bangla. MIN_FIT keeps the map from
-// vanishing; only a window too short for any real screen (under about 600px) still scrolls.
+// vanishing; only a window too short for any real screen (under about 600px) still scrolls. On the TV the room is the
+// TV screen's own box (its canvas), not the window, and the view never gets less than TV_HEIGHT.
 const MIN_FIT = 300;
-function useFitToScreen(ref, on) {
+function useFitToScreen(ref, tv) {
   const [height, setHeight] = useState(null);
   useLayoutEffect(() => {
-    if (!on) return undefined;
     const fit = () => {
       const el = ref.current;
       if (!el) return;
-      const above = el.getBoundingClientRect().top + window.scrollY;
+      const screen = tv ? el.closest('main') : document.body;
+      const top = el.getBoundingClientRect().top + (tv ? 0 : window.scrollY);
+      const bottom = tv ? screen.getBoundingClientRect().top + screen.clientTop + screen.clientHeight - parseFloat(getComputedStyle(screen).paddingBottom) : window.innerHeight;
       // Below the map: anything placed after it, then the padding of the boxes it sits in.
       let below = 0;
-      for (let node = el; node && node !== document.body; node = node.parentElement) {
+      for (let node = el; node && node !== screen; node = node.parentElement) {
         for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
           const style = getComputedStyle(next);
           if (style.position === 'fixed' || style.position === 'absolute') continue;
@@ -243,7 +246,7 @@ function useFitToScreen(ref, on) {
           below += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth) + parseFloat(style.marginBottom);
         }
       }
-      setHeight(Math.max(MIN_FIT, Math.floor(window.innerHeight - above - below)));
+      setHeight(Math.max(tv ? TV_HEIGHT : MIN_FIT, Math.floor(bottom - top - below)));
     };
     fit();
     // Anything above the map changing height (a notice, a wrapped title) moves it down, so watch the whole page.
@@ -251,6 +254,6 @@ function useFitToScreen(ref, on) {
     observer.observe(document.body);
     window.addEventListener('resize', fit);
     return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
-  }, [ref, on]);
+  }, [ref, tv]);
   return height;
 }
