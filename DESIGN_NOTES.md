@@ -1375,7 +1375,9 @@ they differ.
 - **One screen, no page scroll** (product owner, 2026-12-21): the map and side panel sit at the top and take the height left above the figures
   (moved below them on 2026-12-21), with a 24px gap at the foot instead of the page's usual 64px,
   measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
-  scrolls instead. The figure strip uses smaller type (caption labels, h6 numbers) to leave the map more room.
+  scrolls instead. The figure strip is two lines per figure (2026-12-21): the label, then the number with a short note beside it
+  ("166 inside · 24 at gates", "+4 vs yesterday", compared at the same time of day). A note too long for its column is cut
+  with "…" and shown whole on hover.
 - **Side panel tabs** (product owner, 2026-12-21): Cameras, Now, Activity, with Cameras first and open by default, in the
   level-one tab style. Four cameras, two by two, share the panel's height and never scroll; each picture is cropped to fit
   (one column at 16:9 on phones), and "Show on map" is an icon button there. The fourth is a deck camera on Weighbridge 1,

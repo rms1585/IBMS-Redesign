@@ -169,23 +169,28 @@ function Strip({ ports, today }) {
   const sum = (pick) => ports.reduce((s, p) => s + pick(today[p.code]), 0);
   const against = (value, before) => {
     const d = value - before;
-    return d ? say(t, [d > 0 ? '{n} more than this time yesterday' : '{n} fewer than this time yesterday', { n: formatCount(Math.abs(d)) }]) : t('Same as this time yesterday');
+    // Signed, so the direction reads at a glance: "+5 vs yesterday", compared at this same time of day.
+    return d ? say(t, [d > 0 ? '+{n} vs yesterday' : '−{n} vs yesterday', { n: formatCount(Math.abs(d)) }]) : t('Same as yesterday');
   };
   const [trucksIn, trucksOut] = [sum((p) => p.E), sum((p) => p.L)];
   const figures = [
-    ['In port now', count.inPort, say(t, ['{a} inside, {b} at the gates', { a: formatCount(count.inside), b: count.queued }])],
+    ['In port now', count.inPort, say(t, ['{a} inside · {b} at gates', { a: formatCount(count.inside), b: count.queued }])],
     ['Trucks in today', trucksIn, against(trucksIn, sum((p) => p.prev.E))],
     ['Trucks out today', trucksOut, against(trucksOut, sum((p) => p.prev.L))],
-    ['Outside the port, tracked', count.outside, say(t, ['{a} across the border, {b} with stone', { a: count.across, b: count.stone }])],
-    ['Waiting too long', count.over + count.blocked, say(t, ['{n} of them held up', { n: count.blocked }])],
+    ['Outside the port, tracked', count.outside, say(t, ['{a} across · {b} with stone', { a: count.across, b: count.stone }])],
+    ['Waiting too long', count.over + count.blocked, say(t, ['{n} held up', { n: count.blocked }])],
   ];
   return (
     <Card sx={{ mt: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' } }}>
       {figures.map(([label, value, note], i) => (
-        <Box key={label} sx={{ px: 2, py: 1, borderLeft: { md: i ? 1 : 0 }, borderColor: { md: 'divider' } }}>
-          <Typography variant="caption" color="text.secondary" component="p">{t(label)}</Typography>
-          <Typography variant="h6" component="p" sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>{formatCount(value)}</Typography>
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ lineHeight: 1.4 }}>{note}</Typography>
+        // Two lines: the label, then the figure with its short note beside it. A note too long for its column
+        // (narrow windows, Bangla) is cut with "…" and shown whole on hover, so the strip never grows a third line.
+        <Box key={label} sx={{ px: 2, py: 1, minWidth: 0, borderLeft: { md: i ? 1 : 0 }, borderColor: { md: 'divider' } }}>
+          <Typography variant="caption" color="text.secondary" component="p" noWrap>{t(label)}</Typography>
+          <Stack direction="row" alignItems="baseline" gap={1} sx={{ minWidth: 0 }}>
+            <Typography variant="h6" component="p" sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3, flexShrink: 0 }}>{formatCount(value)}</Typography>
+            <Typography variant="caption" color="text.secondary" component="p" noWrap title={note}>{note}</Typography>
+          </Stack>
         </Box>
       ))}
     </Card>
