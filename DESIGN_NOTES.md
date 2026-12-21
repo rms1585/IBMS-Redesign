@@ -1401,6 +1401,13 @@ they differ.
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
   the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). 720 to 1,000px: the band
   runs under both map and panel. From 1,000px: the band sits under the map only, as in the mock-up.
+- **Two rows at the top** (product owner, 2026-12-21, every Dashboard tab): the title row went. The tabs share one row with
+  the clock, Port, Period and TV, as in the mock-up; the figures are the second row. "Dashboard" stays as a hidden h1 for
+  screen readers. The Port in-charge / HQ management switch moved into the top bar beside Lookup (`InTopBar`, a slot that
+  `DashboardLayout` keeps); on phones, and on the TV, which has no top bar, it stays on the page. The row follows the page's
+  width, not the window's: under 1,240px the tabs other than the open one show only their icon (the name is kept for screen
+  readers and on hover) and the TV button only its icon; under 900px the controls take a line of their own above the tabs.
+  All ports, with two tabs, keeps the names down to 900px.
 - The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
 - On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.

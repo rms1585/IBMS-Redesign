@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { PageHeader } from '../components/common';
+import InTopBar from '../components/InTopBar';
 import { LogoutRoundedIcon, TvRoundedIcon } from '../components/icons';
 import { clockLabel, PILOT_PORTS, portOperations } from '../data/portOperations';
 import { useT } from '../i18n/LanguageContext';
@@ -22,6 +22,13 @@ import useOperationsState, { ALL_PORTS } from './operations/useOperationsState';
 // Its own file in the build, so the map's pictures and code load only when the map is opened.
 const LiveMapView = lazy(() => import('./operations/live/LiveMapView'));
 
+// Below these widths of the page (not the window) the tab row first shows icons for all but the open tab, then puts
+// the controls on a line of their own. All ports has two tabs, which keep their names down to the second width.
+const COMPACT_BELOW = 1240;
+const STACK_BELOW = 900;
+// In px, not theme units: sx reads width: 1 as 100% and margin: -1 as -8px.
+const visuallyHidden = { position: 'absolute', width: '1px', height: '1px', margin: '-1px', overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' };
+
 const JOURNEY_VIEWS = { imp: ImportView, exp: ExportView, pax: PaxView, rail: RailView };
 
 // Port operations (M-11, 2026-12-10), from the port-operations wireframe and the UI/UX audit's review:
@@ -40,64 +47,97 @@ export default function PortOperations({ tv = false }) {
   const isLive = state.journey === 'live';
   // All ports have a summary and the live map; one port has a tab for each of its journeys as well.
   const tabs = state.allPorts ? ['live', 'all'] : journeysOf(port);
+  // One port, or every port as head office sees it (product owner, 2026-12-20). A port in-charge has only their own.
+  const viewSwitch = state.canPickPort && (
+    <ToggleButtonGroup size="small" exclusive value={state.allPorts ? 'hq' : 'port'} onChange={(_, v) => v && state.setAllPorts(v === 'hq')} aria-label={t('View as')}>
+      <ToggleButton value="port" sx={{ whiteSpace: 'nowrap' }}>{t('Port in-charge')}</ToggleButton>
+      <ToggleButton value="hq" sx={{ whiteSpace: 'nowrap' }}>{t('HQ management')}</ToggleButton>
+    </ToggleButtonGroup>
+  );
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        // The TV has the width to keep the summary on one line (product owner, 2026-12-13).
-        sx={tv ? { mb: 2 } : undefined}
-        // One port, or every port as head office sees it (product owner, 2026-12-20). A port in-charge has only their own.
-        beside={state.canPickPort && (
-          <ToggleButtonGroup size="small" exclusive value={state.allPorts ? 'hq' : 'port'} onChange={(_, v) => v && state.setAllPorts(v === 'hq')} aria-label={t('View as')}>
-            <ToggleButton value="port">{t('Port in-charge')}</ToggleButton>
-            <ToggleButton value="hq">{t('HQ management')}</ToggleButton>
-          </ToggleButtonGroup>
-        )}
-        action={(
-          <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
+      {/* The page's one h1, for screen readers: the title row gave way so the top takes two rows (product owner,
+          2026-12-21). The side menu already says where you are. */}
+      <Box component="h1" sx={visuallyHidden}>{t('Dashboard')}</Box>
+      {/* The view switch sits in the top bar, as in the mock-up; on phones and on the TV (no top bar) it stays on the page. */}
+      {viewSwitch && !tv && (
+        <>
+          <InTopBar><Box sx={{ display: { xs: 'none', md: 'flex' } }}>{viewSwitch}</Box></InTopBar>
+          <Box sx={{ display: { md: 'none' }, mb: 2 }}>{viewSwitch}</Box>
+        </>
+      )}
+      {freshness !== 'live' && (
+        <Alert severity={freshness === 'offline' ? 'error' : 'warning'} sx={{ mb: 2 }} role="status">
+          {fill(t(freshness === 'offline' ? 'Connection lost. The figures are from {at}.' : 'Not updated since {at}. The figures may be out of date.'), { at: clockLabel(updatedAt) })}
+        </Alert>
+      )}
+      {/* One row: the tabs, then the clock and the page's controls (from the mock-up). It follows the room the page
+          has, not the window: with less room the tabs other than the open one show only their icon (the name stays for
+          screen readers and on hover), and with less still the controls take a line of their own above the tabs. */}
+      <Box sx={{ containerType: 'inline-size', mb: tv ? 2 : 3 }}>
+        <Stack
+          direction="row" alignItems="center" flexWrap="wrap" columnGap={2}
+          sx={{
+            boxShadow: (th) => `inset 0 -1px 0 ${th.palette.divider}`,
+            [`@container (max-width: ${(tabs.length > 2 ? COMPACT_BELOW : STACK_BELOW) - 1}px)`]: {
+              '& .MuiTabs-flexContainer': { gap: 2 },
+              '& .MuiTab-root': { minWidth: 32 },
+              '& .MuiTab-root:not(.Mui-selected) .tab-label': visuallyHidden,
+              '& .MuiTab-root:not(.Mui-selected) .MuiTab-icon': { mr: 0 },
+              '& .tv-label': visuallyHidden,
+              '& .MuiButton-startIcon': { mx: 0 }, '& .page-controls .MuiButton-root': { px: 1 },
+            },
+            [`@container (max-width: ${STACK_BELOW - 1}px)`]: {
+              '& .page-controls': { order: -1, width: '100%', pb: 1, flexWrap: 'wrap' },
+            },
+          }}
+        >
+          {tv && viewSwitch}
+          <Tabs
+            value={tabs.includes(state.journey) ? state.journey : DEFAULT_JOURNEY} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
+            // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
+            // off-centre; there the selected tab draws its own underline instead.
+            sx={{ flex: '1 1 0', minWidth: 160, boxShadow: 'none', ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
+          >
+            {tabs.map((j) => {
+              const Icon = JOURNEYS[j].Icon;
+              const label = t(state.allPorts && j === 'all' ? 'Summary' : JOURNEYS[j].label);
+              return (
+                <Tab
+                  key={j} value={j} aria-label={label} title={label} label={<span className="tab-label">{label}</span>}
+                  icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }}
+                />
+              );
+            })}
+          </Tabs>
+          <Stack className="page-controls" direction="row" alignItems="center" gap={1.5} sx={{ flexShrink: 0, py: 0.75 }}>
+            <LiveClock />
             {state.canPickPort && (
-              <TextField select size="small" label={t('Port')} disabled={state.allPorts} value={state.allPorts ? ALL_PORTS : state.port} onChange={(e) => state.setPort(e.target.value)} sx={{ minWidth: 180 }}>
+              <TextField
+                select size="small" label={t('Port')} disabled={state.allPorts} value={state.allPorts ? ALL_PORTS : state.port} onChange={(e) => state.setPort(e.target.value)}
+                sx={{ width: 150 }}
+              >
                 {state.allPorts && <MenuItem value={ALL_PORTS}>{fill(t('All ports ({n})'), { n: PILOT_PORTS.length })}</MenuItem>}
                 {PILOT_PORTS.map((pp) => <MenuItem key={pp.code} value={pp.code}>{pp.name}</MenuItem>)}
               </TextField>
             )}
             {/* The live map has no period: it is always now. The control keeps its place, switched off. */}
             <ToggleButtonGroup size="small" exclusive disabled={isLive} value={isLive ? 'today' : state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
-              {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key}>{t(pd.label)}</ToggleButton>)}
+              {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key} sx={{ whiteSpace: 'nowrap' }}>{t(pd.label)}</ToggleButton>)}
             </ToggleButtonGroup>
             {tv ? (
-              <Button variant="outlined" color="inherit" startIcon={<LogoutRoundedIcon />} onClick={() => navigate(`/operations?${state.search}`)} aria-label={t('Exit TV display')}>
-                {t('Exit TV')}
+              <Button variant="outlined" color="inherit" startIcon={<LogoutRoundedIcon />} onClick={() => navigate(`/operations?${state.search}`)} aria-label={t('Exit TV display')} sx={{ minWidth: 40, whiteSpace: 'nowrap' }}>
+                <span className="tv-label">{t('Exit TV')}</span>
               </Button>
             ) : (
-              <Button variant="outlined" color="inherit" startIcon={<TvRoundedIcon />} component={RouterLink} to={`/operations/tv?${state.search}`} aria-label={t('TV display')}>
-                {t('TV')}
+              <Button variant="outlined" color="inherit" startIcon={<TvRoundedIcon />} component={RouterLink} to={`/operations/tv?${state.search}`} aria-label={t('TV display')} sx={{ minWidth: 40 }}>
+                <span className="tv-label">{t('TV')}</span>
               </Button>
             )}
           </Stack>
-        )}
-      />
-      {freshness !== 'live' && (
-        <Alert severity={freshness === 'offline' ? 'error' : 'warning'} sx={{ mb: 3 }} role="status">
-          {fill(t(freshness === 'offline' ? 'Connection lost. The figures are from {at}.' : 'Not updated since {at}. The figures may be out of date.'), { at: clockLabel(updatedAt) })}
-        </Alert>
-      )}
-      {/* The hairline runs under the whole row, so it reaches past the tabs to the clock. */}
-      <Stack direction="row" alignItems="center" gap={2} sx={{ mb: tv ? 2 : 3, boxShadow: (th) => `inset 0 -1px 0 ${th.palette.divider}` }}>
-        <Tabs
-          value={tabs.includes(state.journey) ? state.journey : DEFAULT_JOURNEY} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
-          // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
-          // off-centre; there the selected tab draws its own underline instead.
-          sx={{ flex: 1, minWidth: 0, boxShadow: 'none', ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
-        >
-          {tabs.map((j) => {
-            const Icon = JOURNEYS[j].Icon;
-            return <Tab key={j} value={j} label={t(state.allPorts && j === 'all' ? 'Summary' : JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
-          })}
-        </Tabs>
-        <LiveClock />
-      </Stack>
+        </Stack>
+      </Box>
       {isLive && (
         <Suspense fallback={<Box role="status" sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>{t('Loading the map…')}</Box>}>
           <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} />

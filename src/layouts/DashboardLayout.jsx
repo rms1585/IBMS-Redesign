@@ -7,6 +7,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { flatNav, navConfig } from './navConfig';
+import { TOP_BAR_SLOT } from '../components/InTopBar';
 import { UserAvatar } from '../components/common';
 import Label from '../components/Label';
 import { useColorMode } from '../ColorModeContext';
@@ -220,6 +221,8 @@ function Header({ navWidth, onOpenNav }) {
       {/* The port name must not shrink: a squeezed nowrap label spills past its box. Every Dashboard tab has its own
           Port picker, so the label would repeat it there. */}
       {!onDashboard && <Typography variant="subtitle2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('Port')}: Benapole</Typography>}
+      {/* A page's own control beside Lookup (InTopBar): the Dashboard's Port in-charge / HQ management switch. */}
+      <Box id={TOP_BAR_SLOT} sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }} />
       <Box sx={{ flex: 1 }} />
       <Button
         size="small"
