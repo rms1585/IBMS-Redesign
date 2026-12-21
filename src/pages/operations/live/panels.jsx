@@ -152,7 +152,7 @@ export function ActivityPanel({ code, onOpen }) {
 }
 
 export function CamerasPanel({ port, onShow }) {
-  return <Stack gap={2.5} sx={{ py: 2 }}>{port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} />)}</Stack>;
+  return <Stack gap={1.5} sx={{ py: 1.5, height: { md: '100%' } }}>{port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}</Stack>;
 }
 
 // All ports, busiest first. Opening one shows its card.

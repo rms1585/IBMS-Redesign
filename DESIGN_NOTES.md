@@ -1375,6 +1375,9 @@ they differ.
 - **One screen, no page scroll** (product owner, 2026-12-21): the map and side panel take the height left below the figures,
   measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
   scrolls instead. The figure strip uses smaller type (caption labels, h6 numbers) to leave the map more room.
+- **Side panel tabs** (product owner, 2026-12-21): Cameras, Now, Activity, with Cameras first and open by default, in the
+  level-one tab style. The cameras share the panel's height and never scroll; each picture is cropped to fit (16:9 on phones).
+  Opening a place swaps the tabs for a Back bar of the same height.
 - The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
 - On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.

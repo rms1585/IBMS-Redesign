@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { ChevronLeftRoundedIcon, CloseRoundedIcon } from '../../../components/icons';
 import { portOperations } from '../../../data/portOperations';
 import { formatCount } from '../../../demo/format';
-import { Confirmation, SegmentedTabs } from '../../../demo/ui';
+import { Confirmation } from '../../../demo/ui';
 import { useT } from '../../../i18n/LanguageContext';
 import { dateNow, hhmm, now, speed } from '../../../live/clock';
 import mapColours from '../../../live/mapColours';
@@ -15,7 +15,8 @@ import MapStage, { plain } from './MapStage';
 import { ActivityPanel, CamerasPanel, NowPanel, PortsPanel } from './panels';
 import { useEverySecond } from './parts';
 
-const PORT_TABS = [{ value: 'now', label: 'Now' }, { value: 'activity', label: 'Activity' }, { value: 'cameras', label: 'Cameras' }];
+// Cameras come first (product owner, 2026-12-21): the live pictures are what the desk watches most.
+const PORT_TABS = [{ value: 'cameras', label: 'Cameras' }, { value: 'now', label: 'Now' }, { value: 'activity', label: 'Activity' }];
 const COUNTRY_TABS = [{ value: 'now', label: 'Ports' }, { value: 'activity', label: 'Activity' }];
 const TV_HEIGHT = 780;
 
@@ -38,7 +39,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   const gridRef = useRef(null);
   const fitHeight = useFitToScreen(gridRef, !tv);
   const [options, setOptions] = useState({ filter: 'all', picture: true, gps: true });
-  const [tab, setTab] = useState('now');
+  const [tab, setTab] = useState((code ? PORT_TABS : COUNTRY_TABS)[0].value);
   // What is open in the panel, with the way back: a place, then a truck in it.
   const [trail, setTrail] = useState([]);
   const [follow, setFollow] = useState(false);
@@ -133,16 +134,22 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
           )}
         </Card>
         <Card ref={panelRef} component="section" aria-label={t('Live map details')} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, scrollMarginTop: 80 }}>
-          <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, py: 1.5, minHeight: 64, borderBottom: 1, borderColor: 'divider' }}>
+          {/* One fixed height for the tabs and for the Back bar, so opening a place does not move the panel's content. */}
+          <Stack direction="row" alignItems={pick ? 'center' : 'flex-end'} gap={1} sx={{ px: 2, height: 56, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
             {pick ? (
               <>
                 <Tooltip title={t('Back')}><IconButton edge="start" size="small" aria-label={t('Back')} onClick={back}><ChevronLeftRoundedIcon /></IconButton></Tooltip>
                 <Typography variant="h6" component="h2" sx={{ flex: 1, minWidth: 0 }}>{titleOf(pick, port, t)}</Typography>
                 <Tooltip title={t('Close')}><IconButton edge="end" size="small" aria-label={t('Close')} onClick={close}><CloseRoundedIcon /></IconButton></Tooltip>
               </>
-            ) : <SegmentedTabs label="Live map details" options={port ? PORT_TABS : COUNTRY_TABS} value={tab} onChange={setTab} />}
+            ) : (
+              <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={t('Live map details')} variant="scrollable" sx={{ minHeight: 48, boxShadow: 'none' }}>
+                {(port ? PORT_TABS : COUNTRY_TABS).map((o) => <Tab key={o.value} value={o.value} label={t(o.label)} sx={{ minHeight: 48 }} />)}
+              </Tabs>
+            )}
           </Stack>
-          <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: { md: 'auto' }, px: 2, ...(pick && { py: 2 }) }}>
+          {/* The cameras share the panel's height instead of scrolling; every other view scrolls inside the panel. */}
+          <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: { md: !pick && tab === 'cameras' ? 'hidden' : 'auto' }, px: 2, ...(pick && { py: 2 }) }}>
             {pick && <Detail pick={pick} port={port} today={today} onOpen={open} onOpenPort={onOpenPort} onShowCamera={showCamera} truckActions={truckActions} />}
             {!pick && tab === 'now' && (port ? <NowPanel port={port} onOpen={open} /> : <PortsPanel onOpen={open} />)}
             {!pick && tab === 'activity' && <ActivityPanel code={code} onOpen={open} />}
