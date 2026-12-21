@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { ChevronLeftRoundedIcon, CloseRoundedIcon } from '../../../components/icons';
 import { bangladeshClock, dayLabel, portOperations } from '../../../data/portOperations';
@@ -21,8 +21,12 @@ const TV_HEIGHT = 780;
 // (product owner, 2026-12-21).
 const BAND_HEIGHT = 160;
 const STACKED_BELOW = 720;
-// As narrow as the mock-up's camera column allows, so the map and the band under it keep the width.
+// As narrow as the mock-up's camera column allows, so the map and the band under it keep the width. Screens wider
+// than WIDE_SCREEN have room to spare, so there the column widens and the cameras and port rows read easily (product
+// owner, 2026-12-21). The TV canvas is always 1920 wide, so the TV always takes the wide column.
 const SIDE_WIDTH = 220;
+const SIDE_WIDTH_WIDE = 420;
+const WIDE_SCREEN = 1600;
 
 // The Live map (from the product owner's mock-ups, 2026-12-20 and 12-21): every truck with a GPS device on the port's
 // site plan, or, with no `code`, every port on the country. The cameras (or, for all ports, the ports) run down the
@@ -40,6 +44,7 @@ export default function LiveMapView({ code = null, tv = false, onOpenPort }) {
 
 function Screen({ code, tv, t, theme, onOpenPort }) {
   useEverySecond();
+  const wideScreen = useMediaQuery(`(min-width: ${WIDE_SCREEN + 1}px)`);
   const mapRef = useRef(null);
   const panelRef = useRef(null);
   const gridRef = useRef(null);
@@ -129,7 +134,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
           sx={{
             display: 'grid', gap: 1.5, gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateAreas: '"map" "band" "side"',
             [`@container (min-width: ${STACKED_BELOW}px)`]: {
-              gridTemplateColumns: `minmax(0, 1fr) ${tv ? SIDE_WIDTH + 120 : SIDE_WIDTH}px`, gridTemplateRows: `minmax(0, 1fr) ${tv ? BAND_HEIGHT + 24 : BAND_HEIGHT}px`,
+              gridTemplateColumns: `minmax(0, 1fr) ${tv || wideScreen ? SIDE_WIDTH_WIDE : SIDE_WIDTH}px`, gridTemplateRows: `minmax(0, 1fr) ${tv ? BAND_HEIGHT + 24 : BAND_HEIGHT}px`,
               gridTemplateAreas: '"map side" "band side"', height: fitHeight ?? (tv ? TV_HEIGHT : 640),
             },
           }}
