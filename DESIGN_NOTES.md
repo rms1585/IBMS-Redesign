@@ -1409,11 +1409,15 @@ they differ.
     long or held up first; the place's label carries the count, the gates and weighbridges too, and "On the road".
   - Benapole's **New zone** (port extension): a hatched, dashed, empty box past the stone yard, "New zone, under development"; off
     to the right a dashed marker points to it. No truck goes there.
-  - Cameras: a plate camera on each gate lane (in and out at Benapole) and a side camera on every weighbridge. The map shows one
-    camera mark per place. The rail siding sits under the last shed lane.
-- **Right-hand column**: one tile per place (border gate, weighbridges, inland weighbridges, inland gate), each stepping to its
-  place's next camera every ten seconds, the tiles one after another (second mock-up, 2026-12-21); the header says "4 of 11 on
-  screen". Each tile sits one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), 220px wide, sharing the height: all four always in view and the
+  - Cameras (product owner, 2026-12-21): four places, each with two to four views. Border gate (in): a plate camera per inbound
+    lane (three at Benapole). Weighbridge and Inland weighbridge: a camera per weighbridge, or side and deck where there is
+    one. Inland gate (out): a plate camera per outbound lane. The map shows one camera mark per place. The rail siding sits
+    under the last shed lane.
+- **Right-hand column**: one tile per place, in that order. Under the picture: the place and a view switcher as in the
+  mock-up ("2/3" with previous and next arrows, which keep focus and wrap round). LIVE and the view ("Lane 2", "Weighbridge 3",
+  "Side") sit on the picture's top-left corner, since the 220px column has no room for them beside the switcher. A place also
+  steps to its next view every ten seconds, the tiles one after another; stepping by hand restarts the wait, and a tile under
+  the pointer or keyboard focus stays put. The header says "4 of 13 on screen". The tiles sit one above the other (opening a camera from the map shows its full name and kind), 220px wide, sharing the height: all four always in view and the
   column never scrolls (2026-12-21); a short window makes the pictures smaller. All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
   same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21).
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with

@@ -272,23 +272,27 @@ export const cameraPlaces = (port) => {
   return [...new Set(cameras.map((c) => c.at))].map((at) => cameras.filter((c) => c.at === at));
 };
 
-// The pictures come over the internet, so the panel plays one stream per place. A place with more than one camera
-// steps to its next camera every ten seconds, the tiles one after another rather than all at once.
+// The pictures come over the internet, so the panel plays one stream per place. Each tile has a view switcher, and a
+// place with more than one camera also steps to its next view every ten seconds, the tiles one after another rather
+// than all at once. Stepping by hand restarts the wait, and a tile under the pointer stays on its view.
 const CAMERA_EVERY = 10000;
 function CameraTile({ cameras, order }) {
   const [shown, setShown] = useState(0);
+  const [stepped, setStepped] = useState(false);
+  const [held, setHeld] = useState(false);
   const count = cameras.length;
+  const step = (by) => { setStepped(true); setShown((i) => (i + by + count) % count); };
   useEffect(() => {
-    if (count < 2) return undefined;
-    let timer;
-    const start = setTimeout(() => {
-      setShown((i) => (i + 1) % count);
-      timer = setInterval(() => setShown((i) => (i + 1) % count), CAMERA_EVERY);
-    }, CAMERA_EVERY + (order * CAMERA_EVERY) / 4);
-    return () => { clearTimeout(start); clearInterval(timer); };
-  }, [count, order]);
-  const camera = cameras[shown % cameras.length];
-  return <CameraFeed key={camera.id} camera={camera} fill />;
+    if (count < 2 || held) return undefined;
+    const timer = setTimeout(() => step(1), CAMERA_EVERY + (stepped ? 0 : (order * CAMERA_EVERY) / 4));
+    return () => clearTimeout(timer);
+  }, [shown, held, count, order, stepped]);
+  const camera = cameras[shown % count];
+  return (
+    <Box onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} sx={{ minHeight: 0, display: 'flex', flexDirection: 'column', '& > figure': { flex: 1 } }}>
+      <CameraFeed camera={camera} fill views={{ index: shown % count, count, onStep: step }} />
+    </Box>
+  );
 }
 
 // All ports, busiest first. Opening one shows its card. The panel's own header names the list.

@@ -169,16 +169,22 @@ export function buildSite({ code, live, hasPax, hasBus, hasRail }) {
     site.breaks.push({ x: (f.x0 + f.x1) / 2, metres: f.metres });
   });
 
-  // The application's own cameras: a plate camera on each gate lane, a side camera on every weighbridge. `at` is the
-  // place a camera belongs to; the first camera of a place carries that place's mark on the map.
-  const camera = (id, name, kind, at, x, y, look) => site.cameras.push({ id, name, kind, at, x, y, look, pin: !site.cameras.some((c) => c.at === at) });
-  const lanes = code === 'BEN' ? [['Border gate, in', 'Inland gate, in'], ['Border gate, out', 'Inland gate, out']] : [['Border gate', 'Inland gate']];
-  lanes.forEach(([name], i) => camera(`bgate${i}`, [name], 'gate', 'bgate', gateX + 4, ROAD - 30, { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 }));
-  site.pads.forEach((p) => {
-    const inland = p.n > entryCount;
-    camera(`wb${p.n}`, [inland ? 'Inland weighbridge {n}' : 'Weighbridge {n}', { n: p.n }], 'weighbridge', inland ? 'wbX' : 'wbI', p.x + 11, p.y - 12, site.clusters[inland ? 'wbX' : 'wbI'].look);
+  // The application's own cameras, in four places: the border gate's inbound lanes, the weighbridges after it, the inland
+  // weighbridges and the inland gate's outbound lanes (product owner, 2026-12-21). Each place has two to four views: a
+  // plate camera per lane, a side camera per weighbridge, and a deck camera as well where a place has one weighbridge.
+  // The first camera of a place carries that place's mark on the map.
+  const camera = (id, name, view, kind, at, x, y, look) => site.cameras.push({ id, name, view, kind, at, x, y, look, pin: !site.cameras.some((c) => c.at === at) });
+  const laneCount = code === 'BEN' ? 3 : 2;
+  for (let n = 1; n <= laneCount; n++) camera(`bgate${n}`, ['Border gate in, lane {n}', { n }], ['Lane {n}', { n }], 'gate', 'bgate', gateX + 4, ROAD - 30, { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 });
+  ['wbI', 'wbX'].forEach((at) => {
+    const pads = site.pads.filter((p) => (at === 'wbI' ? p.entry : !p.entry));
+    const inland = at === 'wbX';
+    pads.forEach((p) => {
+      const views = pads.length > 1 ? [['weighbridge', '', ['Weighbridge {n}', { n: p.n }]]] : [['weighbridge', ', side', ['Side']], ['deck', ', deck', ['Deck']]];
+      views.forEach(([kind, suffix, view]) => camera(`wb${p.n}${kind}`, [`${inland ? 'Inland weighbridge' : 'Weighbridge'} {n}${suffix}`, { n: p.n }], view, kind, at, p.x + 11, p.y - 12, site.clusters[at].look));
+    });
   });
-  lanes.forEach(([, name], i) => camera(`igate${i}`, [name], 'gate', 'igate', inlandX - 4, ROAD - 30, site.clusters.igate.look));
+  for (let n = 1; n <= laneCount; n++) camera(`igate${n}`, ['Inland gate out, lane {n}', { n }], ['Lane {n}', { n }], 'gate', 'igate', inlandX - 4, ROAD - 30, site.clusters.igate.look);
 
   if (hasPax) zone('pax', ['Passenger terminal'], 100, 130, 150, 120, 'pax');
   if (hasBus) zone('bus', ['Bus parking'], 100, 268, 150, 64, 'bus', { buses: live.busesInTerminal });
