@@ -1383,11 +1383,11 @@ they differ.
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
 - **One screen, no page scroll** (product owner, 2026-12-21): the figures sit on top and the map, the band under it and the
   right-hand panel take the height left below them, with a 24px gap at the foot instead of the page's usual 64px, measured, not
-  assumed. Under 560px for the three together (a window under about 870px tall, with the menu open) the page scrolls instead. The figure strip is
+  assumed. Only the panels scroll, inside themselves (product owner, 2026-12-21): a short window makes the map smaller rather than the page scroll, down to a floor that only a window under about 600px tall reaches. The figure strip is
   two lines per figure: the label, then the number with a short note beside it ("166 inside", "+4 vs yesterday", compared at
   the same time of day). A note too long for its column is cut with "…" and shown whole on hover.
 - **Layout from the second mock-up** (product owner, 2026-12-21, `ibms-live-dashboard 2`): the map at top left; a band of
-  small panels under it (196px); a 264px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is now about 800×440px); 12px between them. The band, for a port: **Needs attention** (worst three places,
+  small panels under it (160px); a 240px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. The band, for a port: **Needs attention** (worst three places,
   name and count, then why and the longest wait), **Storage** (one column per shed, as tall as it is full, amber at 95%; up to
   eight sheds are named with their percentage, a big port like Benapole's 42 shows thin columns with "13 of 42 sheds full"),
   **Last hour** (in and out every five minutes, GPS devices in trucks at the foot) and **Activity** (one line per movement,

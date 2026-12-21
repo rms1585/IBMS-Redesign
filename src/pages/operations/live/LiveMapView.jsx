@@ -16,12 +16,12 @@ import { CamerasPanel, LiveBand, PortsPanel } from './panels';
 import { useEverySecond } from './parts';
 
 const TV_HEIGHT = 780;
-// The band of small panels under the map: just tall enough for three attention rows or five movements, so the map
-// keeps the most room (product owner, 2026-12-21).
-const BAND_HEIGHT = 196;
+// The band of small panels under the map, kept short so the map has the room; each panel scrolls inside itself
+// (product owner, 2026-12-21).
+const BAND_HEIGHT = 160;
 const STACKED_BELOW = 720;
 // As narrow as the mock-up's camera column allows, so the map and the band under it keep the width.
-const SIDE_WIDTH = 264;
+const SIDE_WIDTH = 240;
 
 // The Live map (from the product owner's mock-ups, 2026-12-20 and 12-21): every truck with a GPS device on the port's
 // site plan, or, with no `code`, every port on the country. The cameras (or, for all ports, the ports) run down the
@@ -216,11 +216,11 @@ function Strip({ ports, today }) {
   );
 }
 
-// The map, its band and its panel take the height left on screen, so the page itself never scrolls. What sits above
-// and below them (title, tabs, figures, page padding) is measured rather than assumed, because it wraps on narrow
-// windows and in Bangla. Below MIN_FIT the map would be too small to use beside the band, so a very short window
-// scrolls instead.
-const MIN_FIT = 560;
+// The map, its band and its panel take the height left on screen, so the page itself never scrolls (product owner,
+// 2026-12-21: only the panels scroll, inside themselves). What sits above and below them (tabs, figures, page padding)
+// is measured rather than assumed, because it wraps on narrow windows and in Bangla. MIN_FIT keeps the map from
+// vanishing; only a window too short for any real screen (under about 600px) still scrolls.
+const MIN_FIT = 300;
 function useFitToScreen(ref, on) {
   const [height, setHeight] = useState(null);
   useLayoutEffect(() => {

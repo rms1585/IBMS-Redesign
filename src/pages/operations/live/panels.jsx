@@ -44,7 +44,9 @@ function Column({ title, note, children, footer }) {
         <Typography variant="subtitle2" component="h3" noWrap>{t(title)}</Typography>
         <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ minHeight: '1.5em' }}>{note}</Typography>
       </Box>
-      {children}
+      {/* The band is short, so what does not fit scrolls inside the panel; the page does not. 8px each side is room
+          for the rows' hover background, which reaches past the text; 240px caps a panel where the layout is stacked. */}
+      <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', maxHeight: 240, overflowY: 'auto', overflowX: 'hidden', mx: -1, px: 1, scrollbarWidth: 'thin' }}>{children}</Box>
       {footer && <Typography variant="caption" color="text.secondary" noWrap component="p" title={typeof footer === 'string' ? footer : undefined} sx={{ mt: 'auto', pt: 0.75, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{footer}</Typography>}
     </Box>
   );
@@ -133,7 +135,7 @@ function Storage({ port, onOpen }) {
       title="Storage" note={say(t, ['{used} of {cap} t', { used: formatCount(Math.round(stored)), cap: formatCount(capacity) }])}
       footer={few ? null : say(t, [full === 1 ? '1 of {of} sheds full' : '{n} of {of} sheds full', { n: full, of: sheds.length }])}
     >
-      <Stack direction="row" gap={few ? 0.75 : '2px'} sx={{ flex: 1, minHeight: 72, mt: 0.5 }}>
+      <Stack direction="row" gap={few ? 0.75 : '2px'} sx={{ flex: 1, minHeight: 48, mt: 0.5 }}>
         {sheds.map((shed) => {
           const percent = Math.round(shed.full * 100);
           const label = say(t, ['Shed {n}, {p}% full', { n: shed.n, p: percent }]);
@@ -188,7 +190,7 @@ function LastHour({ codes, port }) {
       note={<Stack component="span" direction="row" gap={1.25}>{key('in', 'text.primary', total('in'))}{key('out', 'grey.400', total('out'))}</Stack>}
       footer={devices && <Box component="span" title={lost ? `${devices}. ${lost}` : devices}>{devices}</Box>}
     >
-      <Stack direction="row" alignItems="flex-end" gap={0.5} aria-label={say(t, ['{in} in, {out} out', { in: total('in'), out: total('out') }])} role="img" sx={{ flex: 1, minHeight: 56, mt: 0.5 }}>
+      <Stack direction="row" alignItems="flex-end" gap={0.5} aria-label={say(t, ['{in} in, {out} out', { in: total('in'), out: total('out') }])} role="img" sx={{ flex: 1, minHeight: 40, mt: 0.5 }}>
         {steps.map((s, i) => (
           <Stack key={i} direction="row" alignItems="flex-end" gap="1px" sx={{ flex: 1, height: '100%' }}>
             {[[s.in, 'text.primary'], [s.out, 'grey.400']].map(([v, colour]) => <Box key={colour} sx={{ flex: 1, minHeight: 2, height: `${(v / highest) * 100}%`, bgcolor: colour, borderRadius: '2px 2px 0 0' }} />)}
@@ -210,7 +212,7 @@ function Activity({ code, onOpen }) {
   return (
     <Column title="Activity">
       {!rows.length && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('Movements appear here as they happen.')}</Typography>}
-      <Box sx={{ flex: 1, minHeight: 0, maxHeight: 240, overflowY: 'auto', mx: -1, px: 1, scrollbarWidth: 'thin' }}>
+      <>
         {rows.map((f) => {
           const truck = code && findTruck(f.truck);
           const body = (
@@ -228,7 +230,7 @@ function Activity({ code, onOpen }) {
             ? <RowButton key={key} onClick={() => onOpen({ type: 'truck', truck })} sx={{ py: 0.5, gap: 1, alignItems: 'center' }}>{body}</RowButton>
             : <Stack key={key} direction="row" alignItems="center" gap={1} sx={{ py: 0.5 }}>{body}</Stack>;
         })}
-      </Box>
+      </>
     </Column>
   );
 }
