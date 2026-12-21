@@ -1387,7 +1387,7 @@ they differ.
   two lines per figure: the label, then the number with a short note beside it ("166 inside", "+4 vs yesterday", compared at
   the same time of day). A note too long for its column is cut with "…" and shown whole on hover.
 - **Layout from the second mock-up** (product owner, 2026-12-21, `ibms-live-dashboard 2`): the map at top left; a band of
-  small panels under it (160px); a 240px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. The band, for a port: **Needs attention** (worst three places,
+  small panels under it (160px); a 240px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. All text in the band is the theme's caption size (12px, its smallest), with weight telling title, names and notes apart (2026-12-21). The band, for a port: **Needs attention** (worst three places,
   name and count, then why and the longest wait), **Storage** (one column per shed, as tall as it is full, amber at 95%; up to
   eight sheds are named with their percentage, a big port like Benapole's 42 shows thin columns with "13 of 42 sheds full"),
   **Last hour** (in and out every five minutes, GPS devices in trucks at the foot) and **Activity** (one line per movement,
