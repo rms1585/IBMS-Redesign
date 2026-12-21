@@ -23,11 +23,11 @@ export const STONE_BUYERS = ['Rupsha Stone Traders', 'Teesta Aggregates', 'Padma
 export const EXPORTERS = ['Janata Jute Mills', 'Bengal Garments', 'Rahman Batteries', 'Kushtia Plastics', 'Sonali Fisheries', 'Chitra Melamine'];
 export const AGENTS = ['Rupali C&F', 'Meghna C&F', 'Sundarban Agencies', 'Kopotakkho Clearing', 'Bhairab C&F', 'Chitra Logistics'];
 
-// Import cargo and the sheds it may go to (sample rule, numbered as at Benapole and scaled to smaller ports).
+// Import cargo and the sheds it may go to (sample rule for six sheds, scaled down at a port with fewer).
 export const IMPORT_CARGO = [
-  { name: 'onion', sheds: [1, 6] }, { name: 'rice', sheds: [7, 12] }, { name: 'maize', sheds: [7, 12] }, { name: 'fabric', sheds: [13, 20] },
-  { name: 'cotton yarn', sheds: [13, 20] }, { name: 'machinery parts', sheds: [21, 28] }, { name: 'fresh fruit', sheds: [29, 32] },
-  { name: 'tyres', sheds: [33, 38] }, { name: 'ceramic tiles', sheds: [33, 38] }, { name: 'chemicals', sheds: [39, 42] },
+  { name: 'onion', sheds: [1, 1] }, { name: 'rice', sheds: [1, 2] }, { name: 'maize', sheds: [2, 2] }, { name: 'fabric', sheds: [3, 3] },
+  { name: 'cotton yarn', sheds: [3, 4] }, { name: 'machinery parts', sheds: [4, 4] }, { name: 'fresh fruit', sheds: [5, 5] },
+  { name: 'tyres', sheds: [5, 5] }, { name: 'ceramic tiles', sheds: [6, 6] }, { name: 'chemicals', sheds: [6, 6] },
 ];
 export const EXPORT_CARGO = ['jute yarn', 'jute bags', 'garments', 'batteries', 'plastic goods', 'frozen fish', 'melamine ware'];
 export const STONE_CARGO = ['boulder stone', 'crushed stone'];
@@ -45,19 +45,18 @@ const shiftNow = () => ['22:00–06:00', '06:00–14:00', '14:00–22:00'][Math.
 const YARD_STAFF = ['Rafiqul Bari', 'Yard staff'];
 const DUTY = {
   bgate: ['Abdul Karim', 'Border gate operator', 111], wbI: ['Mizanur Rahman', 'Weighbridge operator', 112], hold: ['Farhana Yasmin', 'Posting officer', 113],
-  ts: ['Shahidul Islam', 'Transshipment officer', 114], ett: [...YARD_STAFF, 115], xhold: [...YARD_STAFF, 116],
-  customs: ['Md. Jahid Hasan', 'Customs user (Assistant Revenue Officer)', 117], sheds: ['Selina Parvin', 'Warehouse manager', 118],
+  ts: ['Shahidul Islam', 'Transshipment officer', 114], xhold: [...YARD_STAFF, 116],
+  sheds: ['Selina Parvin', 'Warehouse manager', 118],
   wbX: ['Jahangir Alam', 'Weighbridge operator', 119], igate: ['Ruhul Amin', 'Inland gate operator', 120], stone: ['Anwar Hossain', 'Yard staff', 121],
 };
-const SHED_OFFICERS = ['Aminul Haque', 'Belal Hossain', 'Delwar Hossain', 'Faruk Ahmed', 'Golam Mostafa', 'Habibur Rahman', 'Iqbal Hossain', 'Jasim Uddin', 'Khairul Bashar', 'Liton Mia', 'Monirul Islam', 'Nurul Amin', 'Obaidul Haque', 'Rabiul Islam'];
+const SHED_OFFICERS = ['Aminul Haque', 'Belal Hossain', 'Delwar Hossain', 'Faruk Ahmed', 'Golam Mostafa', 'Habibur Rahman'];
 const officer = (name, role, extension) => ({ name, role, phone: `01700-000 ${extension}`, shift: shiftNow() });
 
 export function onDuty(portCode, place, shed) {
   if (portCode !== 'BEN') return null;
   if (shed) {
-    // One in-charge for every three sheds.
-    const i = Math.floor((shed - 1) / 3);
-    return officer(SHED_OFFICERS[i % SHED_OFFICERS.length], 'Shed in-charge', 210 + i);
+    // One in-charge for each shed.
+    return officer(SHED_OFFICERS[(shed - 1) % SHED_OFFICERS.length], 'Shed in-charge', 210 + shed);
   }
   return DUTY[place] ? officer(...DUTY[place]) : null;
 }

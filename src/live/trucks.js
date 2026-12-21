@@ -21,7 +21,7 @@ const PLANS = {
   F: ['queueB', 'gate', 'weigh', 'hold', 'unload', 'exitB'],
   FT: ['queueB', 'gate', 'weigh', 'ts', 'exitB'],
   FS: ['queueB', 'gate', 'weigh', 'dump', 'exitB'],
-  L: ['queueI', 'inland', 'call', 'load', 'weighOut', 'exitI'],
+  L: ['queueI', 'inland', 'load', 'weighOut', 'exitI'],
   LT: ['queueI', 'inland', 'ts', 'weighOut', 'exitI'],
   X: ['queueI', 'inland', 'xHold', 'xWeigh', 'xRelease', 'xCross', 'xUnload', 'exitI'],
 };
@@ -36,8 +36,7 @@ export const STAGES = {
   unload: { imp: 3, kind: 'handling', pool: 'bay' },
   exitB: { imp: 6, kind: 'waiting', pool: 'gateOut' },
   ts: { imp: 5, kind: 'handling', pool: 'ts' },
-  call: { imp: 4, share: 0.45, kind: 'waiting', pool: 'ett' },
-  load: { imp: 4, share: 0.55, kind: 'handling', pool: 'bay' },
+  load: { imp: 4, kind: 'handling', pool: 'bay' },
   weighOut: { imp: 1, kind: 'handling', pool: 'wbX' },
   exitI: { imp: 6, share: 0.5, kind: 'waiting', pool: 'inlandOut' },
   xHold: { exp: 1, kind: 'waiting', pool: 'xhold' },
@@ -67,9 +66,9 @@ const stayFor = (typical) => typical * (0.55 + random() * 0.9) * (random() < 0.1
 
 export const taka = (n) => `BDT\u00a0${n.toFixed(2)}`;
 export const DESTINATION = {
-  gate: 'the border gate', inland: 'the inland gate', weigh: 'the weighbridge', hold: 'the holding area', unload: 'the shed', exitB: 'the border gate', ts: 'the transshipment yard',
-  call: 'the empty truck terminal', load: 'the shed', weighOut: 'the weighbridge', exitI: 'the inland gate', xHold: 'the export holding area', xWeigh: 'the weighbridge',
-  xRelease: 'the export holding area', xCross: 'the border gate', xUnload: 'the unloading yard across the border', dump: 'the stone yard',
+  gate: 'the border gate', inland: 'the inland gate', weigh: 'the weighbridge', hold: 'the posting yard', unload: 'the shed', exitB: 'the border gate', ts: 'the transshipment yard',
+  load: 'the shed', weighOut: 'the weighbridge', exitI: 'the inland gate', xHold: 'the export yard', xWeigh: 'the weighbridge',
+  xRelease: 'the export yard', xCross: 'the border gate', xUnload: 'the unloading yard across the border', dump: 'the stone yard',
 };
 
 // ---------- one truck ----------
@@ -95,7 +94,7 @@ function makeTruck(port, type) {
   };
   if (kind === 'imp') {
     const range = IMPORT_CARGO.find((c) => c.name === truck.manifests[0].cargo).sheds;
-    truck.sheds = range.map((n) => clamp(Math.ceil((n * port.site.shedCount) / 42), 1, port.site.shedCount));
+    truck.sheds = range.map((n) => clamp(Math.ceil((n * port.site.shedCount) / 6), 1, port.site.shedCount));
   }
   if (kind === 'exp') {
     const of = between(3, 8);
@@ -112,7 +111,7 @@ function switchOn(truck, at) {
 }
 
 // ---------- spaces ----------
-const poolOf = (truck, stage) => (stage === 'xRelease' && truck.held ? 'customs' : STAGES[stage].pool);
+const poolOf = (truck, stage) => STAGES[stage].pool;
 const allowed = (truck, space) => {
   if (!space.shed) return true;
   if (truck.shed) return space.shed === truck.shed;
@@ -130,7 +129,7 @@ function freeSpace(truck, stage) {
   port.overflow += 1;
   const base = pick(pool);
   const line = port.site.zones[key]?.overflow;
-  const at = line ? { x: line.x + line.dx * (port.overflow % 12), y: line.y } : { x: base.x + (random() - 0.5) * 10, y: base.y + (random() - 0.5) * 10 };
+  const at = line ? { x: line.x + line.dx * (port.overflow % 7), y: line.y } : { x: base.x + (random() - 0.5) * 10, y: base.y + (random() - 0.5) * 10 };
   const from = (way) => way && [at, ...way.slice(1)];
   return { ...base, ...at, way: from(base.way), ways: base.ways?.map(from), used: null, overflow: true };
 }
@@ -160,8 +159,7 @@ function setReason(truck, stage, late) {
       if (truck.why === 'posted') truck.shed = between(...truck.sheds);
       break;
     case 'unload': truck.why = r < 0.16 && !demo ? 'noLabour' : 'unloading'; truck.labour = `L-${between(1, 24)}`; break;
-    case 'call': truck.why = r < 0.35 && !demo ? 'release' : 'call'; truck.shed ??= between(1, truck.port.site.shedCount); break;
-    case 'load': truck.why = 'loading'; truck.labour = `L-${between(1, 24)}`; break;
+    case 'load': truck.why = r < 0.16 && !demo ? 'noLabour' : 'loading'; truck.labour = `L-${between(1, 24)}`; break;
     case 'ts': truck.why = !truck.foreign ? 'tsLoad' : r < 0.4 && !demo ? 'tsWait' : 'tsMove'; break;
     case 'exitB':
       if (demo) truck.paid = true;
@@ -326,15 +324,14 @@ function arrivalText(truck, stage) {
   switch (stage) {
     case 'weigh': case 'xWeigh': return ['on weighbridge {n}', { n: space.weighbridge }];
     case 'weighOut': return ['weighed loaded at weighbridge {n}', { n: space.weighbridge }];
-    case 'hold': return ['in the holding area, waiting for a shed'];
+    case 'hold': return ['in the posting yard, waiting for a shed'];
     case 'unload': return ['at shed {n}, unloading starts', { n: truck.shed }];
-    case 'load': return ['called to shed {n} for loading', { n: truck.shed }];
+    case 'load': return ['at shed {n} to load {manifest}', { n: truck.shed, manifest: truck.manifests[0].no }];
     case 'exitB': return truck.blocked ? ['held at the border gate, truck charges of {amount} unpaid', { amount: taka(truck.charge) }] : ['at the border gate to leave, empty'];
     case 'exitI': return truck.why === 'passUnpaid' ? ['at the inland gate, Exit Pass waiting for payment'] : ['cleared to leave at the inland gate'];
     case 'ts': return ['at the transshipment yard'];
-    case 'call': return ['in the empty truck terminal'];
-    case 'xHold': return ['in the export holding area'];
-    case 'xRelease': return truck.held ? ['moved to Customs examination'] : ['waiting for Customs release'];
+    case 'xHold': return ['in the export yard'];
+    case 'xRelease': return truck.held ? ['held by Customs for examination'] : ['waiting for Customs release'];
     case 'xCross': return ['released, at the border gate to cross'];
     case 'xUnload': return ['at the unloading yard across the border'];
     case 'dump': return ['at the stone yard, dumping'];
@@ -441,7 +438,7 @@ function buildPort(code) {
   const part = (n, share) => Math.round(n * share);
   add(foreignType, 'queueB', gateB); add(foreignType, 'weigh', weigh);
   add('F', 'hold', hold); add('F', 'unload', unload);
-  add('L', 'call', part(load, 0.45)); add('L', 'load', load - part(load, 0.45));
+  add('L', 'load', load);
   add('FT', 'ts', Math.ceil(ts / 2)); add('LT', 'ts', Math.floor(ts / 2));
   add('F', 'exitB', part(out, 0.6)); add('L', 'exitI', out - part(out, 0.6));
   add('X', 'queueI', gateI); add('X', 'xHold', xHold); add('X', 'xWeigh', xWeigh); add('X', 'xRelease', xRelease); add('X', 'xCross', xCross); add('X', 'exitI', back);
@@ -453,7 +450,7 @@ function buildPort(code) {
 
   // As in any busy hour a few trucks are already on the move, two devices are low and one has no signal.
   const ready = port.trucks.filter((k) => !k.blocked && !k.moving && ['hold', 'unload'].includes(k.stage));
-  for (let i = 0; i < Math.min(ready.length, Math.round(5 * port.site.shedCount / 42) + 1); i++) {
+  for (let i = 0; i < Math.min(ready.length, Math.round(5 * port.site.shedCount / 6) + 1); i++) {
     const truck = pick(ready);
     if (truck.moving) continue;
     moveOn(truck, true);

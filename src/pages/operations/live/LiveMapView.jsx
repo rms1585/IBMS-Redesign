@@ -12,7 +12,7 @@ import { countTrucks, isQueued, PORT_CODES, setSpeed, start, startJourney, world
 import { say } from '../../../live/wording';
 import { Detail, titleOf } from './details';
 import MapStage, { plain } from './MapStage';
-import { CamerasPanel, LiveBand, PortsPanel } from './panels';
+import { cameraCount, CamerasPanel, LiveBand, PortsPanel } from './panels';
 import { useEverySecond } from './parts';
 
 const TV_HEIGHT = 780;
@@ -163,7 +163,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
                 <>
                   <Typography variant="subtitle2" component="h2" sx={{ flex: 1, minWidth: 0 }}>{t(port ? 'Cameras' : 'Ports')}</Typography>
                   <Typography variant="micro" color="text.secondary" noWrap>
-                    {port ? say(t, ['{n} live', { n: port.site.cameras.length }]) : `${dayLabel(bangladeshClock(dateNow()).date)} ${hhmm(now())}`}
+                    {port ? cameraCount(t, port) : `${dayLabel(bangladeshClock(dateNow()).date)} ${hhmm(now())}`}
                   </Typography>
                 </>
               )}

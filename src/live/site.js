@@ -8,7 +8,8 @@
 export const ROAD = 420;
 export const EASTBOUND = 412;
 export const WESTBOUND = 428;
-const SHEDS = { BEN: 42, BHO: 12, BUR: 3 };
+// No land port has more than a handful of sheds: six at the largest.
+const SHEDS = { BEN: 6, BHO: 3, BUR: 2 };
 const ENTRY_WEIGHBRIDGES = { BEN: 4, BHO: 2, BUR: 2 };
 const EXIT_WEIGHBRIDGES = { BEN: 3, BHO: 1, BUR: 1 };
 const UP = Math.PI / 2;
@@ -17,7 +18,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const range = (one, many, a, b) => (a === b ? [one, { n: a }] : [many, { a, b }]);
 
 // `live` is the dashboard's own state of the port, so capacities and stock agree with the other tabs.
-export function buildSite({ code, size, live, hasPax, hasBus, hasRail }) {
+export function buildSite({ code, live, hasPax, hasBus, hasRail }) {
   const shedCount = SHEDS[code];
   const entryCount = ENTRY_WEIGHBRIDGES[code];
   const exitCount = EXIT_WEIGHBRIDGES[code];
@@ -94,56 +95,52 @@ export function buildSite({ code, size, live, hasPax, hasBus, hasRail }) {
   road(weighX - 10, ROAD - 72, 96, 60);
   cluster('wbI', entryName, weighX + 34, ROAD - 46, { x: weighX - 60, y: ROAD - 120, w: 200, h: 160 });
 
-  // North of the road: holding area, transshipment yard, empty truck terminal, export holding area.
+  // North of the road: posting yard, transshipment yard, export yard.
   let x = gateX + 290;
-  x = yard('hold', ['Holding area'], live.holdCap, live.holdCap > 60 ? 5 : 4, 22, 40, 'hold', x) + 34;
+  x = yard('hold', ['Posting yard'], live.holdCap, live.holdCap > 60 ? 5 : 4, 22, 40, 'hold', x) + 34;
   x = yard('ts', ['Transshipment yard'], live.yardCap, live.yardCap > 12 ? 3 : 2, 30, 44, 'ts', x) + 34;
-  x = yard('ett', ['Empty truck terminal'], Math.max(8, Math.round(32 * Math.min(1, size * 1.3))), 4, 22, 40, 'ett', x) + 34;
-  x = yard('xhold', ['Export holding area'], Math.max(8, exportWaiting + 8), exportWaiting > 52 ? 5 : 4, 22, 40, 'xhold', x) + 34;
+  x = yard('xhold', ['Export yard'], Math.max(8, exportWaiting + 8), exportWaiting > 52 ? 5 : 4, 22, 40, 'xhold', x) + 34;
   const northEnd = x;
 
-  // South of the road: sheds in rows, a lane in front of each row and a connector at both ends.
-  const rows = shedCount >= 24 ? 3 : shedCount >= 8 ? 2 : 1;
+  // South of the road: the warehouse sheds in one or two rows, as long as the yards across the road allow. A shed has
+  // truck doors along both long sides; a lane runs past each side and a connector at each end joins the lanes to the road.
+  const [, , , unloading, loading] = live.queues;
+  const doorsPerSide = clamp(Math.ceil(((unloading + loading) * 1.4) / shedCount / 2), 3, 13);
+  const shedH = 56;
+  const rows = shedCount >= 4 ? 2 : 1;
   const perRow = Math.ceil(shedCount / rows);
   const shedX = gateX + 290;
+  const shedW = clamp((northEnd - 58 - shedX - (perRow - 1) * 30) / perRow, doorsPerSide * 14 + 16, doorsPerSide * 14 + 110);
+  const pitch = shedW + 30;
+  const rowW = perRow * pitch - 30;
   const west = shedX - 24;
-  const east = shedX + perRow * 54 + 6;
-  const rowTop = (r) => ROAD + 80 + r * 120;
-  for (let r = 0; r < rows; r++) road(west - 8, rowTop(r) - 38, east - west + 16, 16);
-  [west, east].forEach((cx) => road(cx - 8, ROAD, 16, rowTop(rows - 1) - 22 - ROAD));
+  const east = shedX + rowW + 24;
+  const rowTop = (r) => ROAD + 84 + r * 116;
+  const laneY = (j) => rowTop(j) - 30;
+  for (let j = 0; j <= rows; j++) road(west - 8, laneY(j) - 8, east - west + 16, 16);
+  [west, east].forEach((cx) => road(cx - 8, ROAD, 16, laneY(rows) - ROAD + 8));
   for (let n = 1; n <= shedCount; n++) {
     const r = Math.floor((n - 1) / perRow);
-    const sx = shedX + ((n - 1) % perRow) * 54;
+    const sx = shedX + ((n - 1) % perRow) * pitch;
     const sy = rowTop(r);
-    site.sheds.push({ n, x: sx, y: sy, w: 44, h: 56 });
-    for (let b = 0; b < 3; b++) {
-      const door = { x: sx + 8 + b * 14, y: sy - 10 };
-      const ways = [west, east].map((cx) => [door, { x: door.x, y: sy - 30 }, { x: cx, y: sy - 30 }, { x: cx, y: ROAD }]);
-      space('bay', door.x, door.y, UP, null, { shed: n, place: 'sheds', ways });
+    site.sheds.push({ n, x: sx, y: sy, w: shedW, h: shedH });
+    for (let b = 0; b < doorsPerSide * 2; b++) {
+      const south = b >= doorsPerSide;
+      const door = { x: sx + (shedW - (doorsPerSide - 1) * 14) / 2 + (b % doorsPerSide) * 14, y: south ? sy + shedH + 10 : sy - 10 };
+      const ly = laneY(south ? r + 1 : r);
+      const ways = [west, east].map((cx) => [door, { x: door.x, y: ly }, { x: cx, y: ly }, { x: cx, y: ROAD }]);
+      space('bay', door.x, door.y, south ? -UP : UP, null, { shed: n, place: 'sheds', ways });
     }
   }
-  cluster('sheds', range('Shed {n}', 'Sheds {a}–{b}', 1, shedCount), (shedX + east) / 2, (rowTop(0) + rowTop(rows - 1)) / 2 + 10,
-    { x: shedX - 40, y: rowTop(0) - 70, w: east - shedX + 80, h: rowTop(rows - 1) - rowTop(0) + 160 });
-
-  let southEnd = east + 34;
-  zone('yard', ['Open yard'], southEnd, ROAD + 50, 130, 140, 'yard');
-  if (shedCount >= 12) site.buildings.push({ x: southEnd, y: ROAD + 210, w: 76, h: 52, name: ['Chemical store'] });
-  zone('customs', ['Customs examination'], southEnd, ROAD + 280, 130, 84, 'customs');
-  const customsRoad = southEnd + 150;
-  road(customsRoad - 8, ROAD, 16, 414);
-  for (let i = 0; i < 4; i++) {
-    const cx = southEnd + 22 + (i % 2) * 46;
-    const cy = ROAD + 304 + Math.floor(i / 2) * 34;
-    space('customs', cx, cy, 0, [{ x: cx, y: cy }, { x: customsRoad, y: cy }, { x: customsRoad, y: ROAD }]);
-  }
-  cluster('customs', ['Customs examination'], southEnd + 65, ROAD + 322, { x: southEnd - 40, y: ROAD + 240, w: 220, h: 170 });
-  southEnd += 170;
+  cluster('sheds', range('Shed {n}', 'Sheds {a}–{b}', 1, shedCount), shedX + rowW / 2, (rowTop(0) + rowTop(rows - 1) + shedH) / 2,
+    { x: west - 30, y: rowTop(0) - 70, w: east - west + 60, h: rowTop(rows - 1) + shedH + 140 - rowTop(0) });
+  const southEnd = east + 34;
   const portEnd = Math.max(northEnd, southEnd) + 20;
 
   // Inland side: weighbridges for loaded local trucks and export trucks, then the inland gate.
-  const exitName = range('Weighbridge {n}', 'Weighbridges {a}–{b}', entryCount + 1, entryCount + exitCount);
+  const exitName = range('Inland weighbridge {n}', 'Inland weighbridges {a}–{b}', entryCount + 1, entryCount + exitCount);
   zone('wbX', exitName, portEnd - 4, ROAD - 44 - exitCount * 18, 76, exitCount * 18 + 30, 'weighbridge');
-  road(portEnd, ROAD - 22 - exitCount * 18, 70, exitCount * 18 + 6);
+  road(portEnd, ROAD - 40 - (exitCount - 1) * 18, 70, (exitCount - 1) * 18 + 24);
   for (let i = 0; i < exitCount; i++) {
     const px = portEnd + 34;
     const py = ROAD - 30 - i * 18;
@@ -172,25 +169,34 @@ export function buildSite({ code, size, live, hasPax, hasBus, hasRail }) {
     site.breaks.push({ x: (f.x0 + f.x1) / 2, metres: f.metres });
   });
 
-  // The application's own cameras: plate cameras at the gates, a side camera at one weighbridge and a deck camera
-  // looking down on the first.
-  const pad = site.pads[Math.min(3, entryCount) - 1];
-  const firstPad = site.pads[0];
-  site.cameras.push(
-    { id: 'border', at: 'bgate', kind: 'gate', name: ['Border gate'], x: gateX + 4, y: ROAD - 30, look: { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 } },
-    { id: 'weighbridge', at: 'wbI', kind: 'weighbridge', name: ['Weighbridge {n}', { n: pad.n }], x: pad.x + 11, y: pad.y - 12, look: site.clusters.wbI.look },
-    { id: 'deck', at: 'wbI', kind: 'deck', name: ['Weighbridge {n}', { n: firstPad.n }], x: firstPad.x + 11, y: firstPad.y - 12, look: site.clusters.wbI.look },
-    { id: 'inland', at: 'igate', kind: 'gate', name: ['Inland gate'], x: inlandX - 4, y: ROAD - 30, look: site.clusters.igate.look },
-  );
+  // The application's own cameras: a plate camera on each gate lane, a side camera on every weighbridge. `at` is the
+  // place a camera belongs to; the first camera of a place carries that place's mark on the map.
+  const camera = (id, name, kind, at, x, y, look) => site.cameras.push({ id, name, kind, at, x, y, look, pin: !site.cameras.some((c) => c.at === at) });
+  const lanes = code === 'BEN' ? [['Border gate, in', 'Inland gate, in'], ['Border gate, out', 'Inland gate, out']] : [['Border gate', 'Inland gate']];
+  lanes.forEach(([name], i) => camera(`bgate${i}`, [name], 'gate', 'bgate', gateX + 4, ROAD - 30, { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 }));
+  site.pads.forEach((p) => {
+    const inland = p.n > entryCount;
+    camera(`wb${p.n}`, [inland ? 'Inland weighbridge {n}' : 'Weighbridge {n}', { n: p.n }], 'weighbridge', inland ? 'wbX' : 'wbI', p.x + 11, p.y - 12, site.clusters[inland ? 'wbX' : 'wbI'].look);
+  });
+  lanes.forEach(([, name], i) => camera(`igate${i}`, [name], 'gate', 'igate', inlandX - 4, ROAD - 30, site.clusters.igate.look));
 
   if (hasPax) zone('pax', ['Passenger terminal'], 100, 130, 150, 120, 'pax');
   if (hasBus) zone('bus', ['Bus parking'], 100, 268, 150, 64, 'bus', { buses: live.busesInTerminal });
-  if (hasRail) site.rail = { y: ROAD + 440, x0: 110, x1: Math.max(southEnd, shedX + 600), wagons: live.wagonsInSiding ?? 0 };
-  const height = hasRail ? 900 : 860;
+  if (hasRail) site.rail = { y: laneY(rows) + 56, x0: 110, x1: Math.max(southEnd, shedX + 600), wagons: live.wagonsInSiding ?? 0 };
+  const height = (site.rail ? site.rail.y + 30 : laneY(rows) + 44) + 40;
 
   fillSheds(site, live);
   site.port = { x: borderX + 4, y: 90, w: inlandX - borderX - 4, h: height - 130 };
-  site.bounds = { x: -440, y: 70, w: stoneEnd + 500, h: height - 50 };
+  let right = stoneEnd + 60;
+  // Benapole is being extended. The new zone is an empty box past the stone yard: the map already has its place, and
+  // no truck goes there until it opens.
+  if (code === 'BEN') {
+    const newZone = { x: right + 90, y: 130, w: 560, h: height - 210 };
+    site.newZone = newZone;
+    right = newZone.x + newZone.w + 60;
+    cluster('newZone', ['New zone'], newZone.x + newZone.w / 2, newZone.y + newZone.h / 2, { x: newZone.x - 60, y: newZone.y - 70, w: newZone.w + 120, h: newZone.h + 140 });
+  }
+  site.bounds = { x: -440, y: 70, w: right + 440, h: height - 50 };
   return site;
 }
 

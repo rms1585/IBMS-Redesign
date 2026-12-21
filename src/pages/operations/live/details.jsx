@@ -10,7 +10,6 @@ import { duration, explain, KIND, NEXT, say, stopDone, stopName } from '../../..
 import CameraFeed from './CameraFeed';
 import { Figures, OnDuty, placeName, Section, StatusLabel, TruckRows } from './parts';
 
-const CAMERA_AT = { bgate: 'border', wbI: 'weighbridge', igate: 'inland' };
 const GRACE_MINUTES = 15;
 
 // ---------- a truck ----------
@@ -142,9 +141,8 @@ export function PlaceDetail({ port, place, onOpen }) {
   const onRoad = place === 'road';
   const trucks = onRoad ? port.trucks.filter((k) => k.moving && !isOutside(k)) : trucksAt(port, place);
   const statuses = trucks.map((k) => statusOf(k, at));
-  const cameraId = CAMERA_AT[place];
-  const camera = site.cameras.find((c) => c.id === cameraId);
-  const spaces = { hold: 1, ts: 1, ett: 1, xhold: 1, customs: 1, fy: 1, stone: 1 }[place] && site.pools[place].length;
+  const camera = site.cameras.find((c) => c.at === place);
+  const spaces = { hold: 1, ts: 1, xhold: 1, fy: 1, stone: 1 }[place] && site.pools[place].length;
   const queue = { bgate: 'queueB', igate: 'queueI' }[place];
   return (
     <>
@@ -187,7 +185,7 @@ export function ShedDetail({ port, shed, onOpen }) {
   const t = useT();
   const { full, capacity } = port.site.sheds[shed - 1];
   const here = trucksAt(port, 'sheds').filter((k) => k.space.shed === shed);
-  const coming = port.trucks.filter((k) => k.shed === shed && !here.includes(k) && ['posted', 'call'].includes(k.why) || (k.moving && k.heading?.shed === shed)).length;
+  const coming = port.trucks.filter((k) => k.shed === shed && !here.includes(k) && k.why === 'posted' || (k.moving && k.heading?.shed === shed)).length;
   return (
     <>
       <Figures items={[

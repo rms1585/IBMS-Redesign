@@ -19,7 +19,7 @@ export const KIND = { imp: 'Import', exp: 'Export', stone: 'Stone' };
 // Why trucks wait, as a short line for a list of places.
 export const REASON = {
   gate: 'Getting a GPS device', inland: 'Getting a GPS device', weigh: 'Being weighed', xWeigh: 'Being weighed', weighOut: 'Being weighed', toPost: 'Waiting to be posted to a shed',
-  posted: 'Posted, waiting to be called', shedFull: 'Waiting for shed space', unloading: 'Unloading', noLabour: 'Waiting for a labour group', loading: 'Loading', call: 'Waiting to be called to a shed',
+  posted: 'Posted, waiting to be called', shedFull: 'Waiting for shed space', unloading: 'Unloading', noLabour: 'Waiting for a labour group', loading: 'Loading',
   release: 'Waiting for Customs release', tsWait: 'Waiting for a local truck', tsMove: 'Moving cargo to a local truck', tsLoad: 'Taking cargo from a foreign truck', unpaid: 'Truck charges unpaid',
   bgb: 'Waiting for BGB clearance', returning: 'Returning the GPS device', passUnpaid: 'Exit Pass waiting for payment', cleared: 'Cleared to leave', xHold: 'Waiting for the rest of the consignment',
   exportUnpaid: 'Released, export bill unpaid', held: 'Held by Customs for examination', xCross: 'Waiting to cross the border', xUnload: 'Unloading across the border', dump: 'Dumping stone',
@@ -58,8 +58,7 @@ export function explain(truck, t) {
     case 'noLabour': return line(['At shed {n}, waiting for a labour group', { n: shed }], ['The labour contractor has not accepted yet']);
     case 'unloading': return line(['Unloading at shed {n}', { n: shed }], ['Labour group {group}, {n}% done', { group: truck.labour, n: progress }]);
     case 'loading': return line(['Loading at shed {n}', { n: shed }], ['Labour group {group}, {n}% done', { group: truck.labour, n: progress }]);
-    case 'release': return line(['Waiting for Customs release'], [truck.kind === 'exp' ? 'The release comes through BNSW' : 'It cannot be called to the shed before the release']);
-    case 'call': return line(['Waiting to be called to shed {n}', { n: shed }], ['For {manifest}, released by Customs', { manifest: first.no }]);
+    case 'release': return line(['Waiting for Customs release'], ['The release comes through BNSW']);
     case 'weighOut': return line(['Weighed loaded at weighbridge {n}', { n: space.weighbridge }], ['Then to the inland gate']);
     case 'tsWait': return line(['Waiting for a local truck'], ['The C&F agent has not added the vehicle number yet']);
     case 'tsMove': return line(['Cargo moving to a local truck'], ['Transshipment yard']);
@@ -87,11 +86,9 @@ export function stopName(stop) {
     case 'inland': case 'exitI': return ['Inland gate'];
     case 'weigh': case 'weighOut': case 'xWeigh': return ['Weighbridge {n}', { n: stop.weighbridge }];
     case 'unload': case 'load': return ['Shed {n}', { n: stop.shed }];
-    case 'hold': return ['Holding area'];
+    case 'hold': return ['Posting yard'];
     case 'ts': return ['Transshipment yard'];
-    case 'call': return ['Empty truck terminal'];
-    case 'xRelease': return [stop.held ? 'Customs examination' : 'Export holding area'];
-    case 'xHold': return ['Export holding area'];
+    case 'xRelease': case 'xHold': return ['Export yard'];
     case 'xUnload': return ['Unloading yard across the border'];
     default: return ['Stone yard'];
   }
@@ -107,7 +104,6 @@ export function stopDone(truck, stop) {
     case 'unload': case 'xUnload': return ['Unloaded {cargo}', { cargo }];
     case 'load': return ['Loaded {cargo}', { cargo }];
     case 'ts': return [truck.foreign ? 'Cargo moved to a local truck' : 'Took cargo from a foreign truck'];
-    case 'call': return ['Waited to be called to a shed'];
     case 'exitB': case 'exitI': return ['Cleared to leave'];
     case 'xHold': return ['Waited for the rest of the consignment'];
     case 'xRelease': return ['Customs release and payment'];
@@ -116,6 +112,6 @@ export function stopDone(truck, stop) {
   }
 }
 export const NEXT = {
-  gate: 'border gate', inland: 'inland gate', weigh: 'weighbridge', hold: 'holding area', unload: 'shed', exitB: 'out by the border gate', ts: 'transshipment yard', call: 'empty truck terminal', load: 'shed',
-  weighOut: 'weighbridge', exitI: 'out by the inland gate', xHold: 'export holding area', xWeigh: 'weighbridge', xRelease: 'Customs release', xCross: 'across the border', xUnload: 'unloading', dump: 'stone yard',
+  gate: 'border gate', inland: 'inland gate', weigh: 'weighbridge', hold: 'posting yard', unload: 'shed', exitB: 'out by the border gate', ts: 'transshipment yard', load: 'shed',
+  weighOut: 'weighbridge', exitI: 'out by the inland gate', xHold: 'export yard', xWeigh: 'weighbridge', xRelease: 'Customs release', xCross: 'across the border', xUnload: 'unloading', dump: 'stone yard',
 };

@@ -208,10 +208,15 @@ function Legend({ port, gps }) {
 
 function tipText(thing, port, t) {
   const trucks = (n) => say(t, [n === 1 ? '1 truck' : '{n} trucks', { n }]);
+  if (thing.place === 'newZone') return [t('New zone'), t('Port extension, under development'), t('Its places are added to the map when it opens')];
   switch (thing.type) {
     case 'truck': { const { title, detail } = explain(thing.truck, t); return [`${thing.truck.plate} · ${t(KIND[thing.truck.kind])}`, title, detail]; }
     case 'shed': { const s = port.site.sheds[thing.shed - 1]; return [say(t, ['Shed {n}', { n: s.n }]), say(t, ['{p}% full', { p: Math.round(s.full * 100) }])]; }
-    case 'camera': return [say(t, ['Camera: {name}', { name: say(t, port.site.cameras.find((c) => c.id === thing.camera).name) }])];
+    case 'camera': {
+      const { at } = port.site.cameras.find((c) => c.id === thing.camera);
+      const n = port.site.cameras.filter((c) => c.at === at).length;
+      return [say(t, [n > 1 ? '{place}, {n} cameras' : '{place} camera', { place: say(t, placeName(port, at)), n }]), t('Click to watch')];
+    }
     case 'queue': return [t(thing.stage === 'queueB' ? 'Outside the border gate' : 'Outside the inland gate'), trucks(queueAt(port, thing.stage).length), t('No GPS device yet: counted, not tracked')];
     case 'port': { const c = countTrucks(world.ports[thing.port].trucks); return [t(world.ports[thing.port].name), say(t, ['{n} in port', { n: c.inPort }]), say(t, ['{n} waiting too long or held up', { n: c.over + c.blocked }])]; }
     default: return [say(t, placeName(port, thing.place)), ...(thing.place === 'road' ? [] : [trucks(trucksAt(port, thing.place).length)])];

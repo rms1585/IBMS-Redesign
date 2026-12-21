@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import { formatCount } from '../../../demo/format';
 import { Plate } from '../../../demo/ui';
@@ -254,9 +254,41 @@ export function CamerasPanel({ port }) {
         '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(0, 1fr)' },
       }}
     >
-      {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} fill />)}
+      {cameraPlaces(port).map((cameras, i) => <CameraTile key={cameras[0].id} cameras={cameras} order={i} />)}
     </Box>
   );
+}
+
+// The panel header: all cameras when each has its own tile, otherwise how many of them are on screen.
+export const cameraCount = (t, port) => {
+  const total = port.site.cameras.length;
+  const shown = cameraPlaces(port).length;
+  return say(t, shown < total ? ['{n} of {of} on screen', { n: shown, of: total }] : ['{n} live', { n: total }]);
+};
+
+// The cameras of a port grouped by the place they watch: border gate, weighbridges, inland weighbridges, inland gate.
+export const cameraPlaces = (port) => {
+  const { cameras } = port.site;
+  return [...new Set(cameras.map((c) => c.at))].map((at) => cameras.filter((c) => c.at === at));
+};
+
+// The pictures come over the internet, so the panel plays one stream per place. A place with more than one camera
+// steps to its next camera every ten seconds, the tiles one after another rather than all at once.
+const CAMERA_EVERY = 10000;
+function CameraTile({ cameras, order }) {
+  const [shown, setShown] = useState(0);
+  const count = cameras.length;
+  useEffect(() => {
+    if (count < 2) return undefined;
+    let timer;
+    const start = setTimeout(() => {
+      setShown((i) => (i + 1) % count);
+      timer = setInterval(() => setShown((i) => (i + 1) % count), CAMERA_EVERY);
+    }, CAMERA_EVERY + (order * CAMERA_EVERY) / 4);
+    return () => { clearTimeout(start); clearInterval(timer); };
+  }, [count, order]);
+  const camera = cameras[shown % cameras.length];
+  return <CameraFeed key={camera.id} camera={camera} fill />;
 }
 
 // All ports, busiest first. Opening one shows its card. The panel's own header names the list.

@@ -1392,15 +1392,30 @@ they differ.
 - **Layout from the second mock-up** (product owner, 2026-12-21, `ibms-live-dashboard 2`): the map at top left; a band of
   small panels under it (160px); a 220px column down the right, both trimmed on 2026-12-21 so the map gets the room (at 1440×900 it is about 830×475px); 12px between them. Each panel scrolls inside itself when its content does not fit (attention rows, movements), never the page. All text in the band is 11px, a new theme style `micro` for dense panels (not in the Figma style guide yet), with weight telling title, names and notes apart; each panel's header (title and note) is 28px (2026-12-21). The band, for a port: **Needs attention** (worst three places,
   name and count, then why and the longest wait), **Storage** (one column per shed, as tall as it is full, amber at 95%; up to
-  eight sheds are named with their percentage, a big port like Benapole's 42 shows thin columns with "13 of 42 sheds full"),
+  eight sheds are named with their percentage, which since the second mock-up's site plan is every port),
   **Last hour** (in and out every five minutes, GPS devices in trucks at the foot) and **Activity** (one line per movement,
   scrolling). For all ports: Needs attention by port, Last hour, Activity. Each panel's note has a line of its own, so the
   panels start level. This replaced the Cameras / Now / Activity tabs; the Now tab's gate queues and yard levels went, as in
   the mock-up, since the map's labels already show them.
-- **Right-hand column**: the four cameras, one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), 220px wide, sharing the height: all four always in view and the
+- **Site plan from the second mock-up** (product owner, 2026-12-21: "follow the reference … the shed, the holding area"):
+  - Sheds: six at Benapole, three at Bhomra, two at Burimari, in one or two rows. Each is a long shed with truck doors on both long
+    sides and a lane past each side; the roof ridge runs along it, the fill bar sits at its foot, and the roof reads "Shed 3 64%".
+    One shed in-charge per shed. The cargo-to-shed rule is scaled to six sheds.
+  - Gone, as in the mock-up: the empty truck terminal (local trucks drive straight to their shed to load), Customs examination
+    (an export truck held by Customs waits in the export yard), the open yard and the chemical store.
+  - Names follow the mock-up: Posting yard (the map only; the rest of the app keeps "Holding area"), Export yard, and Inland
+    weighbridges 5–7 for the inland-side scales.
+  - Scans only: the count panels went. The trucks counted at a place fill that place's own spaces on the map, those waiting too
+    long or held up first; the place's label carries the count, the gates and weighbridges too, and "On the road".
+  - Benapole's **New zone** (port extension): a hatched, dashed, empty box past the stone yard, "New zone, under development"; off
+    to the right a dashed marker points to it. No truck goes there.
+  - Cameras: a plate camera on each gate lane (in and out at Benapole) and a side camera on every weighbridge. The map shows one
+    camera mark per place. The rail siding sits under the last shed lane.
+- **Right-hand column**: one tile per place (border gate, weighbridges, inland weighbridges, inland gate), each stepping to its
+  place's next camera every ten seconds, the tiles one after another (second mock-up, 2026-12-21); the header says "4 of 11 on
+  screen". Each tile sits one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), 220px wide, sharing the height: all four always in view and the
   column never scrolls (2026-12-21); a short window makes the pictures smaller. All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
-  same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21). The mock-up's stepping through several cameras per place was left out: the demo has
-  one camera per place.
+  same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21).
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
   the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). From 720px: the right-hand
   panel runs the full height and the band sits under the map only, as wide as the map; where the map is narrow the

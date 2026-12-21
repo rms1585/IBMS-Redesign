@@ -36,12 +36,10 @@ function picture(src) {
 
 // Short names for the pills on the map.
 const SHORT = {
-  hold: 'Holding area', ts: 'Transshipment', ett: 'Empty trucks', xhold: 'Export holding', customs: 'Customs', fy: 'Across the border', stone: 'Stone yard',
-  bgate: 'Border gate', igate: 'Inland gate', wbI: 'Weighbridges', wbX: 'Weighbridges', sheds: 'At the sheds', road: 'On the road',
+  hold: 'Posting yard', ts: 'Transshipment yard', xhold: 'Export yard', fy: 'Across the border', stone: 'Stone yard',
+  bgate: 'Border gate', igate: 'Inland gate', wbI: 'Weighbridges', wbX: 'Inland weighbridges', sheds: 'At the sheds', road: 'On the road',
 };
-const YARDS = ['hold', 'ts', 'ett', 'xhold', 'customs', 'fy', 'stone'];
-const POINTS = ['bgate', 'wbI', 'sheds', 'wbX', 'igate', 'road'];
-const PARKING = ['hold', 'ts', 'ett', 'xhold', 'fy', 'stone'];
+const YARDS = ['hold', 'ts', 'xhold', 'fy', 'stone'];
 
 export const FILTERS = [
   { value: 'all', label: 'All trucks', test: () => true },
@@ -53,7 +51,6 @@ export const FILTERS = [
   { value: 'late', label: 'Waiting too long', test: (k) => needsAttention(statusOf(k)) },
 ];
 const tests = Object.fromEntries(FILTERS.map((f) => [f.value, f.test]));
-const worst = (entries) => (entries.some((e) => e.status === 'blocked') ? 'blocked' : entries.some((e) => e.status === 'over') ? 'over' : null);
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // The live map itself, drawn on a canvas: one port's site plan with its trucks, or all ports on the country.
@@ -284,50 +281,6 @@ export default class MapView {
     if (b.tail) this.text(b.tail, b.x + 17 * u + b.nameW + b.countW, y, 12 * u, colours.inkSoft, { weight: 500, align: 'left' });
   }
 
-  // A yard seen without GPS: a panel with one cell for each space.
-  yardBox(zone, cells) {
-    const { unit: u } = this.settings;
-    const on = this.toScreen(zone);
-    const name = tr(SHORT[zone.key]);
-    const needed = this.measure(name, 12 * u, 500) + 20 * u;
-    const w = Math.min(Math.max(on.w, needed, 88 * u), Math.max(320 * u, needed));
-    const step = 9 * u;
-    const cols = Math.max(4, Math.floor((w - 16 * u) / step));
-    const h = 52 * u + Math.ceil(cells / cols) * step;
-    return { x: on.x + (on.w - w) / 2, y: on.y + on.h - h, w, h, name, cells, cols, step };
-  }
-
-  yardPanel(b) {
-    const { c, settings: { colours, unit: u } } = this;
-    const tone = worst(b.entries);
-    this.box(b, 8 * u);
-    c.fillStyle = colours.pill;
-    c.fill();
-    c.strokeStyle = tone ? colours[tone] : colours.pillEdge;
-    c.lineWidth = (tone ? 1.6 : 1) * u;
-    c.stroke();
-    const left = b.x + 9 * u;
-    const count = String(b.entries.length);
-    this.text(b.name, left, b.y + 14 * u, 12 * u, colours.inkSoft, { weight: 500, align: 'left' });
-    this.text(count, left, b.y + 31 * u, 15 * u, colours.ink, { align: 'left' });
-    this.text(say(tr, ['of {n}', { n: b.capacity }]), left + 5 * u + this.measure(count, 15 * u, 700), b.y + 31.5 * u, 12 * u, colours.inkSoft, { weight: 500, align: 'left' });
-    const rank = { blocked: 0, over: 1 };
-    const entries = [...b.entries].sort((p, q) => (rank[p.status] ?? 2) - (rank[q.status] ?? 2));
-    const size = 7 * u;
-    for (let i = 0; i < b.cells; i++) {
-      const x = left + (i % b.cols) * b.step;
-      const y = b.y + 44 * u + Math.floor(i / b.cols) * b.step;
-      const entry = entries[i];
-      if (!entry) { c.strokeStyle = colours.pillEdge; c.lineWidth = 1; c.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1); continue; }
-      c.fillStyle = this.colourOf(entry.truck);
-      c.fillRect(x, y, size, size);
-      if (!needsAttention(entry.status)) continue;
-      c.strokeStyle = colours[entry.status];
-      c.lineWidth = 2 * u;
-      c.strokeRect(x + u, y + u, size - 2 * u, size - 2 * u);
-    }
-  }
-
   colourOf(truck) { return this.settings.colours[truck.foreign ? 'foreign' : 'local']; }
 
   // ---------- a frame ----------
@@ -377,6 +330,7 @@ export default class MapView {
     }
     const dash = (colour, width, pattern, run) => { c.setLineDash(pattern.map((v) => v * px)); c.strokeStyle = colour; c.lineWidth = width * px; run(); c.setLineDash([]); };
     dash(onPicture ? k.zoneEdge : k.line, 1.5, [6, 4], () => c.strokeRect(site.port.x, site.port.y, site.port.w, site.port.h));
+    if (site.newZone) this.drawNewZone(site.newZone, onPicture, dash);
 
     Object.values(site.zones).filter((z) => z.kind !== 'weighbridge' || !onPicture).forEach((z) => {
       this.box(z, 6);
@@ -396,20 +350,20 @@ export default class MapView {
     if (gps) {
       c.fillStyle = k.space;
       const [w, l] = [Math.max(5.2, 2.2 * px), Math.max(18, 7 * px)];
-      PARKING.flatMap((key) => site.pools[key]).forEach((s) => c.fillRect(s.x - w / 2, s.y - l / 2, w, l));
+      YARDS.flatMap((key) => site.pools[key]).forEach((s) => c.fillRect(s.x - w / 2, s.y - l / 2, w, l));
     }
-    // A shed is its roof, with a bar across the top filled to its level; a full one is outlined.
+    // A shed is its roof, ridge along its length, with a bar along its foot filled to its level; a full one is outlined.
     site.sheds.forEach((s) => {
       const isFull = s.full >= 0.95;
       if (onPicture) { c.fillStyle = k.shadow; c.fillRect(s.x + 3, s.y + 4, s.w, s.h); }
-      k.roof.forEach((colour, i) => { c.fillStyle = colour; c.fillRect(s.x + (i * s.w) / 2, s.y, s.w / 2, s.h); });
+      k.roof.forEach((colour, i) => { c.fillStyle = colour; c.fillRect(s.x, s.y + (i * s.h) / 2, s.w, s.h / 2); });
       c.strokeStyle = isFull ? k.over : k.roofEdge;
       c.lineWidth = (isFull ? 2.4 : 0.9) * px;
       c.strokeRect(s.x, s.y, s.w, s.h);
       c.fillStyle = k.roofTrack;
-      c.fillRect(s.x + 4, s.y + 4, s.w - 8, 4);
+      c.fillRect(s.x + 8, s.y + s.h - 12, s.w - 16, 5);
       c.fillStyle = isFull ? k.over : k.roofFill;
-      c.fillRect(s.x + 4, s.y + 4, (s.w - 8) * s.full, 4);
+      c.fillRect(s.x + 8, s.y + s.h - 12, (s.w - 16) * Math.min(1, s.full), 5);
     });
     c.strokeStyle = k.roofEdge;
     c.lineWidth = 0.9 * px;
@@ -431,6 +385,23 @@ export default class MapView {
       for (let i = 0; i < bus.buses; i++) { this.box({ x: bus.x + 12 + (i % 8) * 17, y: bus.y + 14 + Math.floor(i / 8) * 26, w: 5, h: 14 }, 1.2); c.fill(); }
     }
     dash(k.ink, 2, [10, 6], () => { this.line([{ x: site.borderX, y: -3000 }, { x: site.borderX, y: 4000 }]); c.stroke(); });
+  }
+
+  // The new zone is not in use yet: a hatched box with a dashed edge and nothing in it.
+  drawNewZone(z, onPicture, dash) {
+    const { c, settings: { colours: k } } = this;
+    const px = 1 / this.scale;
+    c.save();
+    this.box(z, 8);
+    c.globalAlpha = onPicture ? 0.6 : 1;
+    c.fillStyle = onPicture ? k.zoneOnPicture : k.port;
+    c.fill();
+    c.clip();
+    c.globalAlpha = onPicture ? 0.3 : 1;
+    Object.assign(c, { strokeStyle: onPicture ? k.zoneEdge : k.space, lineWidth: 1.2 * px });
+    for (let d = -z.h; d < z.w; d += 26) { this.line([{ x: z.x + d, y: z.y + z.h }, { x: z.x + d + z.h, y: z.y }]); c.stroke(); }
+    c.restore();
+    dash(onPicture ? k.zoneEdge : k.line, onPicture ? 2 : 1.5, [8, 5], () => { this.box(z, 8); c.stroke(); });
   }
 
   // The buttons and the legend floating over the map claim their place, so no label hides under them. Read once a
@@ -479,15 +450,13 @@ export default class MapView {
 
     const truck = gps && this.settings.truck?.port === port ? this.settings.truck : null;
     const sorted = this.sortTrucks(port, truck);
-    const boxes = gps ? [] : this.countBoxes(site, sorted);
     // While one truck is open its own stops are named, and the names of places would only cover them.
-    if (!truck) boxes.push(...this.edgeBoxes(site, sorted));
+    const boxes = truck ? [] : this.edgeBoxes(site, sorted);
     boxes.forEach((b) => this.taken.push(grow(b, 2)));
-    const tags = gps && !truck ? this.placeTags(site, sorted) : [];
-    if (gps) this.placeThings(site);
-    // Sheds are drawn the same with or without GPS, so their hover card (number, how full) shows in Scans only too.
-    else this.shedThings(site);
+    const tags = truck ? [] : this.placeTags(site, sorted);
+    this.placeThings(site);
     this.looseLabels(site);
+    this.roofLabels(site);
 
     if (gps) {
       // While one truck is open only its own plate shows.
@@ -497,36 +466,36 @@ export default class MapView {
       sorted.standing.forEach((e) => this.drawTruck(e, { faint: truck ? 0.32 : 1, plate: closeUp }));
       if (truck) this.drawJourney(truck);
       sorted.moving.forEach((e) => { if (!truck) this.drawTrail(e.truck); this.drawTruck(e, { faint: truck ? 0.32 : 1, plate: closeUp }); });
-    }
+    } else this.drawCounts(site, sorted);
     tags.forEach(([b, tone]) => this.pill(b, tone));
-    boxes.forEach((b) => { if (b.entries && b.cells) this.yardPanel(b); else this.pill(b, b.tone, b.dashed); this.boxThing(b.thing, b); });
+    boxes.forEach((b) => { this.pill(b, b.tone, b.dashed); this.boxThing(b.thing, b); });
     // The place asked for from the side panel, ringed.
     if (highlight) {
-      const target = boxes.find((b) => b.thing.place === highlight) ?? (gps && this.toScreen(site.zones[highlight] ?? site.clusters[highlight].look));
+      const target = this.toScreen(site.zones[highlight] ?? site.clusters[highlight].look);
       if (target) { this.box(grow(target, 4 * u), 10 * u); c.strokeStyle = k.ink; c.lineWidth = 2.5 * u; c.stroke(); }
     }
     if (truck && !truck.done) this.drawSelected(truck);
     if (this.replaying) this.drawReplay();
   }
 
-  // Without GPS the map can only count, so each place is a panel or a pill with its number.
-  countBoxes(site, { places, tone }) {
-    const { unit: u } = this.settings;
-    const panels = YARDS.map((key) => {
-      const entries = places[key] ?? [];
-      const capacity = site.pools[key].length;
-      return { ...this.yardBox(site.zones[key], Math.max(capacity, entries.length)), entries, capacity, thing: { type: 'place', place: key } };
-    }).filter((b) => b.x + b.w > 60 * u && b.x < this.w - 60 * u);
-    panels.sort((a, b) => a.x - b.x).forEach((b, i) => panels.slice(0, i).forEach((a) => { if (overlaps(grow(a, 2 * u), grow(b, 2 * u))) b.x = a.x + a.w + 4 * u; }));
-    const pills = POINTS.filter((key) => key !== 'road' || places.road).map((key) => {
-      const cluster = site.clusters[key] ?? { x: site.gateX + (site.inlandX - site.gateX) * 0.72, y: ROAD };
-      const y = key.startsWith('wb') ? this.sy(site.zones[key].y) - 18 * u : this.sy(cluster.y);
-      const b = { ...this.pillBox(this.sx(cluster.x), y, { name: tr(SHORT[key]), count: places[key]?.length ?? 0 }), tone: tone[key], thing: { type: 'place', place: key } };
-      const under = panels.find((a) => overlaps(a, b));
-      if (under) b.y = under.y - b.h - 4 * u;
-      return b;
+  // Without GPS a truck's place is known from its last scan, but not the space it stands in. So the trucks counted at a
+  // place fill that place's own spaces in order, those needing attention first, drawn on the map at the map's own size.
+  drawCounts(site, { places }) {
+    const { c, scale, settings: { colours: k, unit: u } } = this;
+    const width = Math.max(5.2 * scale, 2.6 * u);
+    const length = Math.max(18 * scale, 7 * u);
+    const edge = clamp(1.7 * scale, 1.5 * u, 3.4);
+    const rank = (e) => ({ blocked: 0, over: 1 }[e.status] ?? 2);
+    const fill = (entries, spaces) => [...entries].sort((p, q) => rank(p) - rank(q) || q.truck.foreign - p.truck.foreign).forEach((e, i) => {
+      const s = spaces[i];
+      if (!s) return;
+      const [x, y] = [this.sx(s.x) - width / 2, this.sy(s.y) - length / 2];
+      if (rank(e) < 2) { c.fillStyle = k[e.status]; c.fillRect(x - edge, y - edge, width + 2 * edge, length + 2 * edge); }
+      c.fillStyle = this.colourOf(e.truck);
+      c.fillRect(x, y, width, length);
     });
-    return [...panels, ...pills];
+    YARDS.forEach((key) => fill(places[key] ?? [], site.pools[key] ?? []));
+    site.sheds.forEach((shed) => fill((places.sheds ?? []).filter((e) => e.truck.space.shed === shed.n), site.pools.bay.filter((s) => s.shed === shed.n)));
   }
 
   // Queues outside the gates (counted, not tracked), and a marker at the edge for a yard that is off the picture.
@@ -543,13 +512,19 @@ export default class MapView {
       const b = this.pillBox(left ? 12 * u : this.w - 12 * u, y, { name: `${left ? '‹  ' : ''}${tr(SHORT[key])}`, count: far[key], tail: left ? '' : '›', align: left ? 'left' : 'right' });
       out.push({ ...b, tone: tone[key], thing: { type: 'edge', place: key } });
     });
+    // The new zone, when it is off to the right: a dashed marker under the stone yard's.
+    const zone = site.newZone && this.toScreen(site.newZone);
+    if (zone && zone.x + zone.w >= this.w) {
+      const y = clamp(this.sy(ROAD + 62) + 38 * u, 70 * u, this.h - 90 * u) + 34 * u;
+      out.push({ ...this.pillBox(this.w - 12 * u, y, { name: tr('New zone'), tail: '›', align: 'right' }), dashed: true, thing: { type: 'edge', place: 'newZone' } });
+    }
     return out;
   }
 
   // Names of the places with how full each is. A name steps up rather than cover another, and is left out if that
   // would carry it far from its place.
   placeTags(site, { places, tone, far }) {
-    const { unit: u } = this.settings;
+    const { unit: u, gps } = this.settings;
     const tags = [];
     const tag = (x, y, what, colour) => {
       const b = this.pillBox(x, y, what);
@@ -564,47 +539,66 @@ export default class MapView {
       tags.push([b, colour]);
     };
     const above = (z) => this.sy(z.y) - 18 * u;
+    // Without GPS the map can only count, so the gates and weighbridges carry their numbers too.
+    const counted = (key) => (gps ? '' : places[key]?.length ?? 0);
     tag(this.sx(site.borderX) + 8 * u, 78 * u, { name: tr('Zero line'), align: 'left' });
     ['fy', 'stone'].forEach((key) => {
       const z = site.zones[key];
       const on = this.toScreen(z);
       if (on.x > 0 && on.x + on.w < this.w) tag(on.x, above(z), { name: say(tr, z.name), count: far[key] || '', align: 'left' }, tone[key]);
     });
-    site.gates.forEach((g) => tag(this.sx(g.x), this.sy(ROAD + 40) + 16 * u, { name: say(tr, g.name) }, tone[g.key]));
+    if (site.newZone) {
+      const on = this.toScreen(site.newZone);
+      if (on.x > 0 && on.x + on.w < this.w) tag(on.x, above(site.newZone), { name: tr('New zone'), tail: tr('under development'), align: 'left' });
+    }
+    site.gates.forEach((g) => tag(this.sx(g.x), this.sy(ROAD + 40) + 16 * u, { name: say(tr, g.name), count: counted(g.key) }, tone[g.key]));
     const standing = (key) => site.pools[key].filter((s) => s.used).length;
-    ['hold', 'ts', 'ett', 'xhold', 'customs', 'wbI', 'wbX', 'yard', 'pax', 'bus'].map((key) => site.zones[key]).filter(Boolean).sort((a, b) => a.x - b.x).forEach((z) => {
+    ['hold', 'ts', 'xhold', 'wbI', 'wbX', 'pax', 'bus'].map((key) => site.zones[key]).filter(Boolean).sort((a, b) => a.x - b.x).forEach((z) => {
       const parking = YARDS.includes(z.key);
+      const weighbridge = z.kind === 'weighbridge';
       const down = z.key === 'wbI' && site.weighbridgeDown && say(tr, ['Down since {at}', { at: site.weighbridgeDownSince }]);
       tag(this.sx(z.x), above(z), {
-        name: parking ? tr(SHORT[z.key]) : say(tr, z.name), align: 'left',
-        count: parking ? Math.max(standing(z.key), places[z.key]?.length ?? 0) : '', tail: parking ? say(tr, ['of {n}', { n: site.pools[z.key].length }]) : down || '',
+        name: parking || (weighbridge && !gps) ? tr(SHORT[z.key]) : say(tr, z.name), align: 'left',
+        count: parking ? Math.max(standing(z.key), places[z.key]?.length ?? 0) : weighbridge ? counted(z.key) : '',
+        tail: parking ? say(tr, ['of {n}', { n: site.pools[z.key].length }]) : down || '',
       }, down ? 'blocked' : tone[z.key]);
     });
-    const full = site.sheds.filter((s) => s.full >= 0.95).length;
-    const last = site.sheds[site.sheds.length - 1];
-    tag(this.sx(site.sheds[0].x), this.sy(last.y + last.h) + 22 * u, { name: say(tr, site.clusters.sheds.name), count: full || '', tail: full ? tr('full') : '', align: 'left' }, full ? 'over' : tone.sheds);
+    if (!gps && places.road) {
+      const x = site.gateX + (site.inlandX - site.gateX) * 0.72;
+      tag(this.sx(x), this.sy(ROAD), { name: tr(SHORT.road), count: places.road.length });
+    }
     return tags;
   }
 
+  // Every roof carries its shed's name and how full it is, as soon as the roof is large enough; a small roof carries
+  // the number alone.
+  roofLabels(site) {
+    const { colours: k, unit: u } = this.settings;
+    const size = clamp(15 * this.scale, 9.5 * u, 16 * u);
+    if (!site.sheds.length || site.sheds[0].h * this.scale <= size * 2) return;
+    site.sheds.forEach((s) => {
+      const x = this.sx(s.x + s.w / 2);
+      const y = this.sy(s.y + s.h * 0.4);
+      const room = s.w * this.scale - 10 * u;
+      const level = `${Math.round(s.full * 100)}%`;
+      const long = say(tr, ['Shed {n}', { n: s.n }]);
+      const name = this.measure(long, size, 700) + size * 0.6 < room ? long : String(s.n);
+      const nameW = this.measure(name, size, 700);
+      const levelW = this.measure(level, size, 500);
+      const gap = size * 0.55;
+      const both = nameW + gap + levelW;
+      if (both < room) {
+        this.text(name, x - both / 2, y, size, k.roofText, { align: 'left' });
+        this.text(level, x + both / 2, y, size, k.roofText, { weight: 500, align: 'right' });
+      } else if (nameW < room) this.text(name, x, y, size, k.roofText);
+    });
+  }
+
   looseLabels(site) {
-    const { colours: k, unit: u, gps } = this.settings;
+    const { colours: k, unit: u } = this.settings;
     const near = this.scale / this.fit;
     site.breaks.forEach((b) => this.looseText(`≈ ${b.metres / 1000} km`, this.sx(b.x), this.sy(ROAD) + 32 * u, 11 * u, k.ink));
-    if (site.weighbridgeDown && !gps) {
-      const z = site.zones.wbI;
-      this.looseText(say(tr, ['Down since {at}', { at: site.weighbridgeDownSince }]), this.sx(z.cx), this.sy(z.y + z.h) + 10 * u, 12 * u, k.blocked);
-    }
-    if (!gps) return;
     site.buildings.forEach((b) => this.looseText(say(tr, b.name), this.sx(b.x + b.w / 2), this.sy(b.y + b.h) + 9 * u, 11 * u, k.ink, { weight: 600 }));
-    const size = clamp(15 * this.scale, 10 * u, 16 * u);
-    const showLevel = near > 3.2;
-    if (site.sheds[0].w * this.scale > size * 1.7) {
-      site.sheds.forEach((s) => {
-        const x = this.sx(s.x + s.w / 2);
-        this.text(String(s.n), x, this.sy(s.y + s.h * (showLevel ? 0.46 : 0.58)), size, k.roofText);
-        if (showLevel) this.text(`${Math.round(s.full * 100)}%`, x, this.sy(s.y + s.h * 0.72), size * 0.74, k.roofText, { weight: 600 });
-      });
-    }
     if (near > 2.2) site.pads.forEach((p) => this.looseText(String(p.n), this.sx(p.x + p.w / 2), this.sy(p.y) - 7 * u, 11 * u, k.ink));
     if (site.rail) this.looseText(say(tr, ['Rail siding, {n} wagons', { n: site.rail.wagons }]), this.sx(site.rail.x0 + 300), this.sy(site.rail.y) + 16 * u, 11 * u, k.ink, { weight: 600, align: 'left' });
   }
@@ -618,8 +612,9 @@ export default class MapView {
     const { c, settings: { colours: k, unit: u } } = this;
     [...YARDS, 'wbI', 'wbX'].forEach((key) => this.boxThing({ type: 'place', place: key }, this.toScreen(site.zones[key])));
     site.gates.forEach((g) => this.boxThing({ type: 'place', place: g.key }, this.toScreen({ x: g.x - 35, y: ROAD - 50, w: 70, h: 100 })));
+    if (site.newZone) this.boxThing({ type: 'edge', place: 'newZone' }, this.toScreen(site.newZone));
     this.shedThings(site);
-    site.cameras.forEach((camera) => {
+    site.cameras.filter((camera) => camera.pin).forEach((camera) => {
       const [x, y] = this.onMap(camera);
       this.circle(x, y, 9 * u);
       Object.assign(c, { fillStyle: k.pill, strokeStyle: k.pillDash, lineWidth: u });
