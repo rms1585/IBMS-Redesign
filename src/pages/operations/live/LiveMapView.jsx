@@ -151,18 +151,19 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
           </Card>
           <LiveBand port={port} onOpen={open} />
           <Card ref={panelRef} component="section" aria-label={t('Live map details')} sx={{ gridArea: 'side', display: 'flex', flexDirection: 'column', minHeight: 0, scrollMarginTop: 80 }}>
-            {/* One fixed height for the title and for the Back bar, so opening a place does not move the panel's content. */}
-            <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, height: 56, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
+            {/* One fixed height for the title and for the Back bar, so opening a place does not move the panel's content.
+                Kept short (40px) so the cameras get the room (product owner, 2026-12-21). */}
+            <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, height: 40, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
               {pick ? (
                 <>
                   <Tooltip title={t('Back')}><IconButton edge="start" size="small" aria-label={t('Back')} onClick={back}><ChevronLeftRoundedIcon /></IconButton></Tooltip>
-                  <Typography variant="subtitle1" component="h2" noWrap title={typeof title === 'string' ? title : undefined} sx={{ flex: 1, minWidth: 0 }}>{title}</Typography>
+                  <Typography variant="subtitle2" component="h2" noWrap title={typeof title === 'string' ? title : undefined} sx={{ flex: 1, minWidth: 0 }}>{title}</Typography>
                   <Tooltip title={t('Close')}><IconButton edge="end" size="small" aria-label={t('Close')} onClick={close}><CloseRoundedIcon /></IconButton></Tooltip>
                 </>
               ) : (
                 <>
-                  <Typography variant="subtitle1" component="h2" sx={{ flex: 1, minWidth: 0 }}>{t(port ? 'Cameras' : 'Ports')}</Typography>
-                  <Typography variant="caption" color="text.secondary" noWrap>
+                  <Typography variant="subtitle2" component="h2" sx={{ flex: 1, minWidth: 0 }}>{t(port ? 'Cameras' : 'Ports')}</Typography>
+                  <Typography variant="micro" color="text.secondary" noWrap>
                     {port ? say(t, ['{n} live', { n: port.site.cameras.length }]) : `${dayLabel(bangladeshClock(dateNow()).date)} ${hhmm(now())}`}
                   </Typography>
                 </>

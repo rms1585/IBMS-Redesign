@@ -1396,7 +1396,7 @@ they differ.
   the mock-up, since the map's labels already show them.
 - **Right-hand column**: the four cameras, one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), sharing the height (each feed at least 110px; in a short
   window the column scrolls). All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
-  same height; its title stays on one line. The mock-up's stepping through several cameras per place was left out: the demo has
+  same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21). The mock-up's stepping through several cameras per place was left out: the demo has
   one camera per place.
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
   the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). 720 to 1,000px: the band
