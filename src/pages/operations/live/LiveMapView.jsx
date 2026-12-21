@@ -174,7 +174,7 @@ function Strip({ ports, today }) {
   };
   const [trucksIn, trucksOut] = [sum((p) => p.E), sum((p) => p.L)];
   const figures = [
-    ['In port now', count.inPort, say(t, ['{a} inside · {b} at gates', { a: formatCount(count.inside), b: count.queued }])],
+    ['In port now', count.inPort, say(t, ['{n} inside', { n: formatCount(count.inside) }])],
     ['Trucks in today', trucksIn, against(trucksIn, sum((p) => p.prev.E))],
     ['Trucks out today', trucksOut, against(trucksOut, sum((p) => p.prev.L))],
     ['Outside the port, tracked', count.outside, say(t, ['{a} across · {b} with stone', { a: count.across, b: count.stone }])],

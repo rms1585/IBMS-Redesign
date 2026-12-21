@@ -2729,7 +2729,7 @@ const bn = {
   '+{n} vs yesterday': 'গতকালের চেয়ে +{n}',
   '−{n} vs yesterday': 'গতকালের চেয়ে −{n}',
   'Same as yesterday': 'গতকালের সমান',
-  '{a} inside · {b} at gates': 'ভেতরে {a} · গেটে {b}',
+  '{n} inside': 'ভেতরে {n}',
   'Trucks in today': 'আজ ঢুকেছে',
   'Trucks out today': 'আজ বেরিয়েছে',
   'Outside the port, tracked': 'বন্দরের বাইরে, ট্র্যাক হচ্ছে',
