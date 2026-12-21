@@ -16,6 +16,7 @@ import InOutChart from './operations/InOutChart';
 import { DEFAULT_JOURNEY, fill, JOURNEYS, journeysOf, PERIODS } from './operations/journeys';
 import JourneyTable from './operations/JourneyTable';
 import SpaceUsed from './operations/SpaceUsed';
+import TvFit from './operations/TvFit';
 import useFreshness from './operations/useFreshness';
 import useOperationsState, { ALL_PORTS } from './operations/useOperationsState';
 
@@ -138,17 +139,24 @@ export default function PortOperations({ tv = false }) {
           </Stack>
         </Stack>
       </Box>
-      {isLive && (
-        <Suspense fallback={<Box role="status" sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>{t('Loading the map…')}</Box>}>
-          <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} />
-        </Suspense>
-      )}
-      {!isLive && state.allPorts && <HqView period={state.period} now={now} onOpenPort={state.setPort} />}
-      {!isLive && !state.allPorts && (JourneyView
-        ? <JourneyView port={port} period={state.period} />
-        : <Overview port={port} period={state.period} onOpen={state.setJourney} tv={tv} />)}
+      <TvBody tv={tv} viewKey={state.search}>
+        {isLive && (
+          <Suspense fallback={<Box role="status" sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>{t('Loading the map…')}</Box>}>
+            <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} />
+          </Suspense>
+        )}
+        {!isLive && state.allPorts && <HqView period={state.period} now={now} onOpenPort={state.setPort} />}
+        {!isLive && !state.allPorts && (JourneyView
+          ? <JourneyView port={port} period={state.period} />
+          : <Overview port={port} period={state.period} onOpen={state.setJourney} tv={tv} />)}
+      </TvBody>
     </>
   );
+}
+
+// On the TV the view under the tab row shrinks to fit the screen; on a desk it is the page as it is.
+function TvBody({ tv, viewKey, children }) {
+  return tv ? <TvFit viewKey={viewKey}>{children}</TvFit> : children;
 }
 
 // Every journey at once: the journey table, the in-and-out charts and the space used. The Needs attention strip

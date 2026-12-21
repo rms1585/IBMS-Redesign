@@ -246,7 +246,9 @@ function useFitToScreen(ref, tv) {
           below += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth) + parseFloat(style.marginBottom);
         }
       }
-      setHeight(Math.max(tv ? TV_HEIGHT : MIN_FIT, Math.floor(bottom - top - below)));
+      // The TV stage scales its whole canvas to the set: on-screen distances are turned back into canvas pixels.
+      const stage = tv ? screen.getBoundingClientRect().height / screen.offsetHeight || 1 : 1;
+      setHeight(Math.max(tv ? TV_HEIGHT : MIN_FIT, Math.floor((bottom - top) / stage - below)));
     };
     fit();
     // Anything above the map changing height (a notice, a wrapped title) moves it down, so watch the whole page.

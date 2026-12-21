@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { createTheme, ThemeProvider, useTheme } from '@mui/material/styles';
@@ -67,51 +67,18 @@ function TvScreen() {
   }, [state]);
   useArrowNavigation(rootRef, { onBack });
 
-  const contentRef = useRef(null);
-  const { fit, settled } = useFitToScreen(rootRef, contentRef, state.search);
-
-  // Focus starts on the selected journey tab, so the remote has somewhere to begin. A view is hidden while it is
-  // measured, which drops focus, so focus comes back to the tab once it shows, unless it is already on the screen.
+  // Focus starts on the selected journey tab, so the remote has somewhere to begin, and comes back to it after a
+  // change of view unless it is already on the screen. The tab row is never hidden or shrunk (see TvFit).
   useEffect(() => {
-    if (!settled) return;
     const root = rootRef.current;
     if (root && root.contains(document.activeElement)) return;
     root?.querySelector('[role="tab"][aria-selected="true"]')?.focus();
-  }, [state.journey, settled]);
+  }, [state.journey]);
 
 
   return (
     <Box ref={rootRef} component="main" sx={{ flex: 1, minHeight: 0, overflow: 'hidden', px: 4, pt: 3, pb: 3, bgcolor: 'background.default', color: 'text.primary' }}>
-      {/* A view taller than the screen is drawn smaller, and wider to keep the screen's shape, so it always fits
-          without scrolling (product owner, 2026-12-13). */}
-      {/* Hidden for the moment it takes to measure, so the screen never shows a view jumping to size. */}
-      <Box ref={contentRef} sx={{ width: `${100 / fit}%`, transform: `scale(${fit})`, transformOrigin: 'top left', visibility: settled ? 'visible' : 'hidden' }}>
-        <PortOperations tv />
-      </Box>
+      <PortOperations tv />
     </Box>
   );
-}
-
-// The scale (at most 1) that fits the content in the screen's height. Worked out afresh when the view changes:
-// measured at full size, then checked again once drawn, since the wider reflow can make some cards a little taller.
-function useFitToScreen(rootRef, contentRef, viewKey) {
-  const [fit, setFit] = useState(1);
-  const [settled, setSettled] = useState(false);
-  useLayoutEffect(() => { setFit(1); setSettled(false); }, [viewKey]);
-  useEffect(() => {
-    const measure = () => {
-      const root = rootRef.current;
-      const content = contentRef.current;
-      if (!root || !content) return;
-      const style = getComputedStyle(root);
-      const room = root.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-      const drawn = content.scrollHeight * fit;
-      if (drawn > room + 0.5) setFit(Math.floor(fit * (room / drawn) * 1000) / 1000);
-      else setSettled(true);
-    };
-    // Charts and fonts settle just after the first paint.
-    const timer = setTimeout(measure, 200);
-    return () => clearTimeout(timer);
-  }, [fit, rootRef, contentRef, viewKey]);
-  return { fit, settled };
 }
