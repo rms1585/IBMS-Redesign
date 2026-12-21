@@ -6,7 +6,7 @@ import { changeText, fill, PERIODS } from './journeys';
 
 // The row of six headline cards at the top of a journey view: 2 across on a tablet, 3 on a laptop, 6 on a wide screen.
 // On the TV (theme.tv) the gaps between the blocks are tighter, so a journey fits one screen.
-const useGap = () => (useTheme().tv ? 2 : 3);
+export const useGap = () => (useTheme().tv ? 2 : 3);
 
 export function StatRow({ children }) {
   const gap = useGap();

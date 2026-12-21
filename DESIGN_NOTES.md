@@ -862,6 +862,9 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   their name. In the chart, in is brand green and out brand blue, as on the Dashboard (product owner, overriding the
   audit's neutral-grey advice). Status stays as before: slow is amber, red only for holds and stops, and attention
   items are tinted in their status colour with the word in a pill.
+- **Rail tab, wagons in the siding now** (2026-12-21, from the second mock-up): under the figures, one block per wagon in the
+  siding, coupled like a train with two wheels each. Violet for unloading into a shed or yard, light violet for going onto
+  road trucks, outlined for waiting, with a count key under the track.
 - **Formats:** money in M2's form, `BDT 1,234.56` on desktop and whole taka on the wall (product owner: follow M2,
   no lakh). Durations as text, "2 h 40 min". Dates `2026-12-10 (Thu)`.
 - **No automatic return** to the overview (product owner, following Annex 24.8). On the TV screen, "All journeys" and

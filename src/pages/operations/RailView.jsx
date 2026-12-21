@@ -1,4 +1,4 @@
-import { Box, Divider, Typography } from '@mui/material';
+import { Box, Divider, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { SectionCard } from '../../components/common';
@@ -10,7 +10,7 @@ import { Lane } from './ImportView';
 import { fill, PERIODS } from './journeys';
 import StageCard, { B, FlowArrow } from './StageCard';
 import StatCard from './StatCard';
-import { FlowCard, LaneLabel, LowRow, periodWord, StatRow, useCompare } from './viewParts';
+import { FlowCard, LaneLabel, LowRow, periodWord, StatRow, useCompare, useGap } from './viewParts';
 
 const VAT = 0.15;
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -51,6 +51,8 @@ export default function RailView({ port, period }) {
             parts={[{ label: '', value: p.railRev, color: rail }, { label: 'VAT for govt, on top', value: Math.round(p.railRev * VAT), display: formatBDT(Math.round(p.railRev * VAT)), color: grey }]} />,
         ]}
       </StatRow>
+
+      <SidingWagons unloading={live.railUnloading} toRoad={live.railToRoad} waiting={Math.max(0, siding - handled)} />
 
       <FlowCard
         title="Rail import journey"
@@ -126,6 +128,55 @@ function WagonsByDay({ days, colour }) {
         {fill(t('{n} wagons over the 7 days.'), { n: formatCount(days.reduce((s, d) => s + d.wagons, 0)) })}
         {none.length > 0 && ` ${fill(t('No train on {days}.'), { days: none.join(', ') })}`}
       </Typography>
+    </SectionCard>
+  );
+}
+
+// The wagons in the siding right now, one block each, coupled like a train: filled for being unloaded, light for
+// going onto road trucks, outlined for waiting (product owner, 2026-12-21, from the second mock-up).
+function SidingWagons({ unloading, toRoad, waiting }) {
+  const t = useT();
+  const gap = useGap();
+  const kinds = [
+    { key: 'unloading', n: unloading, fill: 'violet.main', label: 'unloading into shed or yard' },
+    { key: 'road', n: toRoad, fill: 'violet.light', label: 'onto road trucks' },
+    { key: 'waiting', n: waiting, fill: null, label: 'waiting' },
+  ];
+  const wagons = kinds.flatMap((k) => Array.from({ length: k.n }, (_, i) => ({ id: `${k.key}-${i}`, fill: k.fill })));
+  const swatch = (fill) => ({
+    width: 10, height: 10, borderRadius: '2px', flexShrink: 0,
+    ...(fill ? { bgcolor: fill } : { bgcolor: 'background.paper', boxShadow: (th) => `inset 0 0 0 1.5px ${th.palette.grey[400]}` }),
+  });
+  return (
+    <SectionCard title="Wagons in the siding now" sx={{ mb: gap }} contentSx={{ px: 3, pb: 3 }}>
+      {wagons.length === 0 ? (
+        <Typography variant="body2" color="text.secondary">{t('No wagons in the siding.')}</Typography>
+      ) : (
+        <Stack direction="row" flexWrap="wrap" columnGap="6px" rowGap={2} role="img"
+          aria-label={fill(t('{u} unloading, {r} onto road trucks, {w} waiting'), { u: unloading, r: toRoad, w: waiting })}
+          sx={{ pt: 0.5, pb: 1.5, mb: 1.5, borderBottom: 2, borderColor: 'divider' }}>
+          {wagons.map((w, i) => (
+            <Box key={w.id} sx={{
+              position: 'relative', width: 46, height: 24, borderRadius: 1,
+              ...(w.fill ? { bgcolor: w.fill } : { bgcolor: 'background.paper', boxShadow: (th) => `inset 0 0 0 1.5px ${th.palette.grey[400]}` }),
+              // The coupling to the wagon before, then two wheels under each wagon.
+              ...(i > 0 && { '&::before': { content: '""', position: 'absolute', left: -6, top: 11, width: 6, height: 2, bgcolor: 'grey.400' } }),
+              '&::after': {
+                content: '""', position: 'absolute', left: 6, right: 6, bottom: -5, height: 6,
+                background: (th) => `radial-gradient(circle at 3px 3px, ${th.palette.grey[500]} 2.6px, transparent 3px) left / 6px 6px no-repeat, radial-gradient(circle at 3px 3px, ${th.palette.grey[500]} 2.6px, transparent 3px) right / 6px 6px no-repeat`,
+              },
+            }} />
+          ))}
+        </Stack>
+      )}
+      <Stack direction="row" flexWrap="wrap" columnGap={2.5} rowGap={0.5}>
+        {kinds.map((k) => (
+          <Stack key={k.key} direction="row" alignItems="center" gap={1}>
+            <Box sx={swatch(k.fill)} />
+            <Typography variant="body2" color="text.secondary"><B>{formatCount(k.n)}</B> {t(k.label)}</Typography>
+          </Stack>
+        ))}
+      </Stack>
     </SectionCard>
   );
 }
