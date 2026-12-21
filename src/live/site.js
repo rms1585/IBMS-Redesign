@@ -173,7 +173,10 @@ export function buildSite({ code, live, hasPax, hasBus, hasRail }) {
   // weighbridges and the inland gate's outbound lanes (product owner, 2026-12-21). Each place has two to four views: a
   // plate camera per lane, a side camera per weighbridge, and a deck camera as well where a place has one weighbridge.
   // The first camera of a place carries that place's mark on the map.
-  const camera = (id, name, view, kind, at, x, y, look) => site.cameras.push({ id, name, view, kind, at, x, y, look, pin: !site.cameras.some((c) => c.at === at) });
+  const camera = (id, name, view, kind, at, x, y, look) => {
+    const slot = site.cameras.filter((c) => c.at === at).length;
+    site.cameras.push({ id, name, view, kind, at, x, y, look, slot, pin: slot === 0 });
+  };
   const laneCount = code === 'BEN' ? 3 : 2;
   for (let n = 1; n <= laneCount; n++) camera(`bgate${n}`, ['Border gate in, lane {n}', { n }], ['Lane {n}', { n }], 'gate', 'bgate', gateX + 4, ROAD - 30, { x: borderX - 10, y: ROAD - 80, w: 280, h: 160 });
   ['wbI', 'wbX'].forEach((at) => {

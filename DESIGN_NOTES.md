@@ -1417,7 +1417,7 @@ they differ.
   mock-up ("2/3" with previous and next arrows, which keep focus and wrap round). LIVE and the view ("Lane 2", "Weighbridge 3",
   "Side") sit on the picture's top-left corner, since the 220px column has no room for them beside the switcher. A place also
   steps to its next view every ten seconds, the tiles one after another; stepping by hand restarts the wait, and a tile under
-  the pointer or keyboard focus stays put. The header says "4 of 13 on screen". The tiles sit one above the other (opening a camera from the map shows its full name and kind), 220px wide, sharing the height: all four always in view and the
+  the pointer or keyboard focus stays put. The header says "4 of 13 on screen". The demo has one short recording per kind of camera (gate, weighbridge side, deck; the mock-up has two), so each view of a place frames it differently (zoom and corner) and starts it at another point; a playing tile has no player controls, as in the mock-up (on the TV, or with less motion, it keeps Play and the plain picture). Different trucks per view need more recordings. The tiles sit one above the other (opening a camera from the map shows its full name and kind), 220px wide, sharing the height: all four always in view and the
   column never scrolls (2026-12-21); a short window makes the pictures smaller. All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
   same height; its title stays on one line. Both bars are 40px, with a 14px title and an 11px note (2026-12-21).
 - **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
