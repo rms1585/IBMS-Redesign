@@ -1373,7 +1373,7 @@ they differ.
 - Map layers: satellite or plan; GPS or "Scans only", which shows what the map could tell without GPS devices.
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
 - **One screen, no page scroll** (product owner, 2026-12-21): the map and side panel sit at the top and take the height left above the figures
-  (moved below them on 2026-12-21),
+  (moved below them on 2026-12-21), with a 24px gap at the foot instead of the page's usual 64px,
   measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
   scrolls instead. The figure strip uses smaller type (caption labels, h6 numbers) to leave the map more room.
 - **Side panel tabs** (product owner, 2026-12-21): Cameras, Now, Activity, with Cameras first and open by default, in the
