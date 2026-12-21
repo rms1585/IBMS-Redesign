@@ -1381,17 +1381,26 @@ they differ.
   flickered; it now resets on a tab change without rebuilding, in every module with URL tabs); the all-ports map opens on satellite. Hovering a
   shed shows its number and how full it is on every layer, Scans only included (2026-12-21).
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
-- **One screen, no page scroll** (product owner, 2026-12-21): the figures sit on top (briefly below the map on 2026-12-21, then
-  back on top) and the map and side panel take the height left below them, with a 24px gap at the foot instead of the page's usual 64px,
-  measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
-  scrolls instead. The figure strip is two lines per figure (2026-12-21): the label, then the number with a short note beside it
-  ("166 inside", "+4 vs yesterday", compared at the same time of day). A note too long for its column is cut
-  with "…" and shown whole on hover.
-- **Side panel tabs** (product owner, 2026-12-21): Cameras, Now, Activity, with Cameras first and open by default, in the
-  level-one tab style. Four cameras, two by two, share the panel's height and never scroll; each picture is cropped to fit
-  (one column at 16:9 on phones), and "Show on map" is an icon button there. The fourth is a deck camera on Weighbridge 1,
-  added 2026-12-21; it plays the overhead weighbridge recording the Weighbridge screen uses.
-  Opening a place swaps the tabs for a Back bar of the same height.
+- **One screen, no page scroll** (product owner, 2026-12-21): the figures sit on top and the map, the band under it and the
+  right-hand panel take the height left below them, with a 24px gap at the foot instead of the page's usual 64px, measured, not
+  assumed. Under 560px for the three together (a window under about 870px tall, with the menu open) the page scrolls instead. The figure strip is
+  two lines per figure: the label, then the number with a short note beside it ("166 inside", "+4 vs yesterday", compared at
+  the same time of day). A note too long for its column is cut with "…" and shown whole on hover.
+- **Layout from the second mock-up** (product owner, 2026-12-21, `ibms-live-dashboard 2`): the map at top left; a band of
+  small panels under it (232px); a 300px column down the right. The band, for a port: **Needs attention** (worst three places,
+  name and count, then why and the longest wait), **Storage** (one column per shed, as tall as it is full, amber at 95%; up to
+  eight sheds are named with their percentage, a big port like Benapole's 42 shows thin columns with "13 of 42 sheds full"),
+  **Last hour** (in and out every five minutes, GPS devices in trucks at the foot) and **Activity** (one line per movement,
+  scrolling). For all ports: Needs attention by port, Last hour, Activity. Each panel's note has a line of its own, so the
+  panels start level. This replaced the Cameras / Now / Activity tabs; the Now tab's gate queues and yard levels went, as in
+  the mock-up, since the map's labels already show them.
+- **Right-hand column**: the four cameras, one above the other, sharing the height (each picture at least 120px; in a short
+  window the column scrolls). All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
+  same height; its title stays on one line. The mock-up's stepping through several cameras per place was left out: the demo has
+  one camera per place.
+- **Width rule**: the layout follows the room the dashboard has (a CSS container query), not the window, so it is the same with
+  the menu open or closed. Under 720px: stacked (map, band, panel; the band two across from 480px). 720 to 1,000px: the band
+  runs under both map and panel. From 1,000px: the band sits under the map only, as in the mock-up.
 - The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
 - On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.

@@ -1,171 +1,259 @@
 import { useMemo } from 'react';
-import { Box, Stack, Typography } from '@mui/material';
-import { bangladeshClock, dayLabel } from '../../../data/portOperations';
+import { Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import { formatCount } from '../../../demo/format';
 import { Plate } from '../../../demo/ui';
 import { useT } from '../../../i18n/LanguageContext';
-import { dateNow, hhmm, now } from '../../../live/clock';
-import { attentionPlaces, countTrucks, findTruck, lastHour, PORT_CODES, queueAt, trucksAt, world } from '../../../live/trucks';
+import { hhmm, now } from '../../../live/clock';
+import { attentionPlaces, countTrucks, findTruck, lastHour, PORT_CODES, world } from '../../../live/trucks';
 import { duration, REASON, say, STATUS } from '../../../live/wording';
 import CameraFeed from './CameraFeed';
-import { placeName, RowArrow, RowButton, Section } from './parts';
+import { placeName, RowArrow, RowButton } from './parts';
 
-const AT_MOST = 4;
+const AT_MOST = 3;
+const FEW_SHEDS = 8;
 
-// The side panel when nothing is picked: what needs attention, how full the port is, how it is flowing.
-export function NowPanel({ port, onOpen }) {
+// The band under the map (product owner's mock-up, 2026-12-21): a few small panels side by side, each one short look.
+// A port has four: what needs attention, how full the sheds are, the last hour and what has just happened. All
+// ports drop the sheds. On narrow screens the panels wrap; the hairlines between them are the band's own colour
+// showing through a 1px gap, so they stay right however the panels wrap.
+export function LiveBand({ port, onOpen }) {
+  const codes = port ? [port.code] : PORT_CODES;
+  return (
+    <Box
+      sx={{
+        gridArea: 'band', minWidth: 0, minHeight: 0, display: 'grid', gap: '1px', bgcolor: 'divider', borderRadius: 2, overflow: 'hidden', boxShadow: (th) => th.customShadows?.card,
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        '@container (min-width: 480px)': { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' },
+        '@container (min-width: 720px)': { gridTemplateColumns: port ? '1.45fr 1.05fr 1.2fr 1.3fr' : '1.3fr 1fr 1.7fr', gridTemplateRows: 'minmax(0, 1fr)' },
+      }}
+    >
+      {port ? <PlacesAttention port={port} onOpen={onOpen} /> : <PortsAttention onOpen={onOpen} />}
+      {port && <Storage port={port} onOpen={onOpen} />}
+      <LastHour codes={codes} port={port} />
+      <Activity code={port?.code ?? null} onOpen={onOpen} />
+    </Box>
+  );
+}
+
+function Column({ title, note, children, footer }) {
   const t = useT();
-  const places = attentionPlaces(port);
-  const count = countTrucks(port.trucks);
-  const { site } = port;
-  const stored = site.sheds.reduce((s, shed) => s + shed.full * shed.capacity, 0);
-  const capacity = site.sheds.reduce((s, shed) => s + shed.capacity, 0);
-  const fullSheds = site.sheds.filter((s) => s.full >= 0.95).length;
-  const openPlace = (place) => onOpen({ type: 'place', place });
+  return (
+    <Box component="section" sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', px: 2, py: 1.5 }}>
+      {/* The note has a line of its own, kept even when empty, so every panel's content starts at the same height. */}
+      <Box sx={{ mb: 0.5, minWidth: 0, flexShrink: 0 }}>
+        <Typography variant="subtitle2" component="h3" noWrap>{t(title)}</Typography>
+        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ minHeight: '1.5em' }}>{note}</Typography>
+      </Box>
+      {children}
+      {footer && <Typography variant="caption" color="text.secondary" noWrap component="p" title={typeof footer === 'string' ? footer : undefined} sx={{ mt: 'auto', pt: 0.75, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{footer}</Typography>}
+    </Box>
+  );
+}
+
+// "47 trucks, 2 held up": how many are late, red only for the held-up part.
+function lateNote(t, count) {
+  const late = count.over + count.blocked;
+  if (!late) return null;
   return (
     <>
-      <Section title="Needs attention" note={places.length > AT_MOST ? say(t, ['worst {n} of {of} places', { n: AT_MOST, of: places.length }]) : null}>
-        {!places.length && <Typography variant="body2" color="text.secondary">{t('No truck has waited longer than usual.')}</Typography>}
-        {places.slice(0, AT_MOST).map((p) => (
-          <RowButton key={p.place} onClick={() => openPlace(p.place)}>
-            <Box aria-hidden sx={{ width: 4, alignSelf: 'stretch', borderRadius: 1, bgcolor: p.held ? 'error.main' : 'warning.main' }} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="subtitle2">{say(t, placeName(port, p.place))}</Typography>
-              <Typography variant="body2" color="text.secondary">{t(REASON[p.why])}</Typography>
-            </Box>
-            <Box sx={{ textAlign: 'right' }}>
-              <Typography variant="subtitle2">{p.count}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{say(t, ['longest {time}', { time: duration(p.longest) }])}</Typography>
-            </Box>
-            <RowArrow />
-          </RowButton>
-        ))}
-      </Section>
-      <Section title="Storage" note={say(t, ['{used} of {cap} t in the sheds', { used: formatCount(stored), cap: formatCount(capacity) }])}>
-        <Level name={say(t, site.clusters.sheds.name)} part={stored / capacity} value={`${Math.round((stored / capacity) * 100)}%`} note={fullSheds ? say(t, [fullSheds === 1 ? '1 shed is full' : '{n} sheds are full', { n: fullSheds }]) : null} onClick={() => openPlace('sheds')} />
-        {['hold', 'xhold', 'ett', 'ts'].map((place) => {
-          const used = trucksAt(port, place).length;
-          const spaces = site.pools[place].length;
-          return <Level key={place} name={say(t, placeName(port, place))} part={used / spaces} value={say(t, ['{n} of {of}', { n: used, of: spaces }])} onClick={() => openPlace(place)} />;
-        })}
-      </Section>
-      <Section title="Gates and weighbridges">
-        {[['bgate', 'queueB'], ['wbI'], ['wbX'], ['igate', 'queueI']].map(([place, queue]) => (
-          <RowButton key={place} onClick={() => openPlace(place)}>
-            <Typography variant="body2" sx={{ flex: 1 }}>{say(t, placeName(port, place))}</Typography>
-            <Typography variant="body2" color="text.secondary">
-              {say(t, queue ? ['{n} here, {q} queued outside', { n: trucksAt(port, place).length, q: queueAt(port, queue).length }] : ['{n} here', { n: trucksAt(port, place).length }])}
-            </Typography>
-            <RowArrow />
-          </RowButton>
-        ))}
-      </Section>
-      <LastHour codes={[port.code]} />
-      <Section title="GPS devices" note={say(t, ['{n} of {of} in trucks', { n: count.tracked, of: Math.max(port.devices, count.tracked) }])}>
-        <Typography variant="body2" color="text.secondary">
-          {say(t, ['{lost} without a signal, {low} with a low battery', { lost: count.noSignal, low: count.lowBattery }])}
-        </Typography>
-      </Section>
+      {say(t, [late === 1 ? '1 truck' : '{n} trucks', { n: formatCount(late) }])}
+      {count.blocked > 0 && <>, <Box component="span" sx={{ color: 'error.text', fontWeight: 600 }}>{say(t, ['{n} held up', { n: count.blocked }])}</Box></>}
     </>
   );
 }
 
-function Level({ name, part, value, note, onClick }) {
+function AttentionRow({ held, name, why, count, note, onClick }) {
   return (
-    <RowButton onClick={onClick}>
+    <RowButton onClick={onClick} sx={{ py: 0.5, gap: 1, alignItems: 'center' }}>
+      <Box aria-hidden sx={{ width: 3, alignSelf: 'stretch', borderRadius: 1, bgcolor: held ? 'error.main' : 'warning.main', flexShrink: 0 }} />
+      {/* Name and count on the first line, why and how long on the second, so the name has the row's whole width. */}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Stack direction="row" justifyContent="space-between" gap={1}>
-          <Typography variant="body2">{name}</Typography>
-          <Typography variant="subtitle2" sx={{ whiteSpace: 'nowrap' }}>{value}</Typography>
+        <Stack direction="row" alignItems="baseline" gap={1}>
+          <Typography variant="body2" fontWeight={600} noWrap sx={{ flex: 1 }}>{name}</Typography>
+          <Typography variant="subtitle2" sx={{ fontVariantNumeric: 'tabular-nums' }}>{count}</Typography>
         </Stack>
-        <Box aria-hidden sx={{ height: 6, mt: 0.5, borderRadius: 1, bgcolor: 'background.neutral', overflow: 'hidden' }}>
-          <Box sx={{ height: '100%', width: `${Math.min(100, part * 100)}%`, bgcolor: part >= 0.9 ? 'warning.main' : 'grey.600' }} />
-        </Box>
-        {note && <Typography variant="caption" sx={{ color: 'warning.text' }}>{note}</Typography>}
+        <Stack direction="row" alignItems="baseline" gap={1}>
+          <Typography variant="caption" color="text.secondary" noWrap component="p" title={why} sx={{ flex: 1 }}>{why}</Typography>
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ whiteSpace: 'nowrap' }}>{note}</Typography>
+        </Stack>
       </Box>
-      <RowArrow />
     </RowButton>
   );
 }
 
-// Trucks in and out over the last hour, in five-minute steps.
-function LastHour({ codes }) {
+const Calm = () => { const t = useT(); return <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('No truck has waited longer than usual.')}</Typography>; };
+
+function PlacesAttention({ port, onOpen }) {
+  const t = useT();
+  const places = attentionPlaces(port);
+  return (
+    <Column title="Needs attention" note={lateNote(t, countTrucks(port.trucks))}>
+      {!places.length && <Calm />}
+      {places.slice(0, AT_MOST).map((p) => (
+        <AttentionRow
+          key={p.place} held={p.held > 0} name={say(t, placeName(port, p.place))} why={t(REASON[p.why])} count={p.count}
+          note={say(t, ['longest {time}', { time: duration(p.longest) }])} onClick={() => onOpen({ type: 'place', place: p.place })}
+        />
+      ))}
+    </Column>
+  );
+}
+
+// All ports: the ports with the most trucks waiting too long, held up first.
+function PortsAttention({ onOpen }) {
+  const t = useT();
+  const rows = PORT_CODES.map((code) => ({ port: world.ports[code], count: countTrucks(world.ports[code].trucks) }))
+    .filter(({ count }) => count.over + count.blocked)
+    .sort((a, b) => (b.count.blocked > 0) - (a.count.blocked > 0) || (b.count.over + b.count.blocked) - (a.count.over + a.count.blocked));
+  return (
+    <Column title="Needs attention" note={lateNote(t, countTrucks(PORT_CODES.flatMap((code) => world.ports[code].trucks)))}>
+      {!rows.length && <Calm />}
+      {rows.slice(0, AT_MOST).map(({ port, count }) => (
+        <AttentionRow
+          key={port.code} held={count.blocked > 0} name={t(port.name)} why={count.blocked ? say(t, ['{n} held up', { n: count.blocked }]) : t('Waiting too long')}
+          count={count.over + count.blocked} note={say(t, ['of {n} in port', { n: formatCount(count.inPort) }])} onClick={() => onOpen({ type: 'port', port: port.code })}
+        />
+      ))}
+    </Column>
+  );
+}
+
+// One column per shed, as tall as the shed is full; amber when it is full, as on the map. A port with a few sheds
+// names each one and its level; a big port (Benapole has 42) shows them all as thin columns, so the band still
+// shows which part of the port is full, and each opens on hover and click like the rest.
+function Storage({ port, onOpen }) {
+  const t = useT();
+  const { sheds } = port.site;
+  const stored = sheds.reduce((s, shed) => s + shed.full * shed.capacity, 0);
+  const capacity = sheds.reduce((s, shed) => s + shed.capacity, 0);
+  const full = sheds.filter((shed) => shed.full >= 0.95).length;
+  const few = sheds.length <= FEW_SHEDS;
+  return (
+    <Column
+      title="Storage" note={say(t, ['{used} of {cap} t', { used: formatCount(Math.round(stored)), cap: formatCount(capacity) }])}
+      footer={few ? null : say(t, [full === 1 ? '1 of {of} sheds full' : '{n} of {of} sheds full', { n: full, of: sheds.length }])}
+    >
+      <Stack direction="row" gap={few ? 0.75 : '2px'} sx={{ flex: 1, minHeight: 96, mt: 0.5 }}>
+        {sheds.map((shed) => {
+          const percent = Math.round(shed.full * 100);
+          const label = say(t, ['Shed {n}, {p}% full', { n: shed.n, p: percent }]);
+          return (
+            <Tooltip key={shed.n} title={few ? '' : label} disableInteractive>
+              <ButtonBase
+                onClick={() => onOpen({ type: 'shed', shed: shed.n })} aria-label={label}
+                sx={{
+                  flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.25, borderRadius: 0.5,
+                  '&:hover .shed-name': { color: 'text.primary', textDecoration: 'underline' }, '&:hover .shed-level': { opacity: 0.8 },
+                  '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' },
+                }}
+              >
+                {few && <Typography variant="caption" fontWeight={600} aria-hidden sx={{ fontVariantNumeric: 'tabular-nums' }}>{percent}%</Typography>}
+                <Box aria-hidden sx={{ flex: 1, width: '100%', maxWidth: 36, display: 'flex', alignItems: 'flex-end', bgcolor: 'background.neutral', borderRadius: '2px 2px 0 0', overflow: 'hidden' }}>
+                  <Box className="shed-level" sx={{ width: '100%', height: `${Math.min(100, percent)}%`, bgcolor: shed.full >= 0.95 ? 'warning.main' : 'grey.500' }} />
+                </Box>
+                {few && <Typography className="shed-name" variant="caption" color="text.secondary" aria-hidden noWrap>{shed.n === 1 ? say(t, ['Shed {n}', { n: 1 }]) : shed.n}</Typography>}
+              </ButtonBase>
+            </Tooltip>
+          );
+        })}
+      </Stack>
+      {!few && (
+        <Stack direction="row" justifyContent="space-between" aria-hidden sx={{ mt: 0.25, flexShrink: 0 }}>
+          {[1, sheds.length].map((n) => <Typography key={n} variant="caption" color="text.secondary">{say(t, ['Shed {n}', { n }])}</Typography>)}
+        </Stack>
+      )}
+    </Column>
+  );
+}
+
+// Trucks in and out over the last hour, in five-minute steps. A port adds how many GPS devices are out in trucks.
+function LastHour({ codes, port }) {
   const t = useT();
   const minute = hhmm(now());
   const steps = useMemo(() => lastHour(codes), [codes.join(), minute]);
   const highest = Math.max(2, ...steps.flatMap((s) => [s.in, s.out]));
   const total = (key) => steps.reduce((s, step) => s + step[key], 0);
-  const words = say(t, ['{in} in, {out} out', { in: total('in'), out: total('out') }]);
+  const count = port && countTrucks(port.trucks);
+  const devices = port && say(t, ['{n} of {of} GPS devices in trucks', { n: formatCount(count.tracked), of: formatCount(Math.max(port.devices, count.tracked)) }]);
+  const lost = port && (count.noSignal || count.lowBattery) ? say(t, ['{lost} without a signal, {low} with a low battery', { lost: count.noSignal, low: count.lowBattery }]) : '';
+  const key = (word, colour, n) => (
+    <Stack component="span" direction="row" alignItems="center" gap={0.5}>
+      <Box component="span" sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: colour }} />
+      {n} {t(word)}
+    </Stack>
+  );
   return (
-    <Section title="Last hour" note={words}>
-      <Stack direction="row" alignItems="flex-end" gap={0.75} aria-hidden sx={{ height: 56 }}>
+    <Column
+      title="Last hour"
+      note={<Stack component="span" direction="row" gap={1.25}>{key('in', 'text.primary', total('in'))}{key('out', 'grey.400', total('out'))}</Stack>}
+      footer={devices && <Box component="span" title={lost ? `${devices}. ${lost}` : devices}>{devices}</Box>}
+    >
+      <Stack direction="row" alignItems="flex-end" gap={0.5} aria-label={say(t, ['{in} in, {out} out', { in: total('in'), out: total('out') }])} role="img" sx={{ flex: 1, minHeight: 56, mt: 0.5 }}>
         {steps.map((s, i) => (
-          <Stack key={i} direction="row" alignItems="flex-end" gap="2px" sx={{ flex: 1, height: '100%' }}>
+          <Stack key={i} direction="row" alignItems="flex-end" gap="1px" sx={{ flex: 1, height: '100%' }}>
             {[[s.in, 'text.primary'], [s.out, 'grey.400']].map(([v, colour]) => <Box key={colour} sx={{ flex: 1, minHeight: 2, height: `${(v / highest) * 100}%`, bgcolor: colour, borderRadius: '2px 2px 0 0' }} />)}
           </Stack>
         ))}
       </Stack>
-      <Stack direction="row" justifyContent="space-between" aria-hidden sx={{ mt: 0.5 }}>
+      <Stack direction="row" justifyContent="space-between" aria-hidden sx={{ mt: 0.25, flexShrink: 0 }}>
         {[hhmm(now() - 3600), hhmm(now() - 1800), t('now')].map((x) => <Typography key={x} variant="caption" color="text.secondary">{x}</Typography>)}
       </Stack>
-      <Stack direction="row" gap={2} aria-hidden sx={{ mt: 0.5 }}>
-        {[['In', 'text.primary'], ['Out', 'grey.400']].map(([word, colour]) => (
-          <Stack key={word} direction="row" alignItems="center" gap={0.75}>
-            <Box sx={{ width: 8, height: 8, borderRadius: '2px', bgcolor: colour }} />
-            <Typography variant="caption" color="text.secondary">{t(word)}</Typography>
-          </Stack>
-        ))}
-      </Stack>
-    </Section>
+    </Column>
   );
 }
 
-// Movements as they happen, newest first. `code` limits it to one port.
-export function ActivityPanel({ code, onOpen }) {
+// Movements as they happen, newest first, one line each; the list scrolls for the earlier ones. `code` limits it to
+// one port. A truck still in the port opens from its row.
+function Activity({ code, onOpen }) {
   const t = useT();
-  const rows = world.feed.filter((f) => !code || f.port === code).slice(0, 40);
+  const rows = world.feed.filter((f) => !code || f.port === code).slice(0, 30);
   return (
-    <>
-      {!code && <LastHour codes={PORT_CODES} />}
-      <Section title="Movements">
-        {!rows.length && <Typography variant="body2" color="text.secondary">{t('Movements appear here as they happen.')}</Typography>}
+    <Column title="Activity">
+      {!rows.length && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{t('Movements appear here as they happen.')}</Typography>}
+      <Box sx={{ flex: 1, minHeight: 0, maxHeight: 240, overflowY: 'auto', mx: -1, px: 1, scrollbarWidth: 'thin' }}>
         {rows.map((f) => {
-          const truck = findTruck(f.truck);
+          const truck = code && findTruck(f.truck);
           const body = (
             <>
-              <Typography variant="body2" color="text.secondary" component="time" sx={{ fontVariantNumeric: 'tabular-nums' }}>{hhmm(f.at)}</Typography>
-              <Typography variant="body2" component="span" sx={{ minWidth: 0 }}>
-                <Plate>{f.plate}</Plate> {!code && <>({t(f.portName)}) </>}
+              <Typography variant="caption" color="text.secondary" component="time" sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, width: 36 }}>{hhmm(f.at)}</Typography>
+              <Typography variant="body2" component="span" noWrap sx={{ minWidth: 0, flex: 1 }}>
+                {!code && <Box component="b" sx={{ fontWeight: 600 }}>{t(f.portName)} </Box>}
+                <Plate>{f.plate}</Plate>{' '}
                 <Box component="span" sx={{ color: f.kind === 'held' ? 'error.text' : 'text.secondary' }}>{say(t, f.text)}</Box>
               </Typography>
             </>
           );
           const key = `${f.truck}-${f.at}-${f.text[0]}`;
-          // A truck that has left cannot be opened any more.
-          return truck && code
-            ? <RowButton key={key} onClick={() => onOpen({ type: 'truck', truck })} sx={{ alignItems: 'flex-start' }}>{body}</RowButton>
-            : <Stack key={key} direction="row" gap={1.5} sx={{ py: 1 }}>{body}</Stack>;
+          return truck
+            ? <RowButton key={key} onClick={() => onOpen({ type: 'truck', truck })} sx={{ py: 0.5, gap: 1, alignItems: 'center' }}>{body}</RowButton>
+            : <Stack key={key} direction="row" alignItems="center" gap={1} sx={{ py: 0.5 }}>{body}</Stack>;
         })}
-      </Section>
-    </>
+      </Box>
+    </Column>
   );
 }
 
 export function CamerasPanel({ port, onShow }) {
-  // Two by two, filling the panel (product owner, 2026-12-21); one column on phones.
+  // One column filling the panel's height, as in the mock-up (product owner, 2026-12-21); two across where the layout
+  // is stacked and the panel is wide. A short window keeps each picture at least 120px tall and the column scrolls.
   return (
-    <Box sx={{ py: 1.5, height: { md: '100%' }, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gridAutoRows: { md: 'minmax(0, 1fr)' } }}>
+    <Box
+      sx={{
+        py: 1.5, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+        '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(120px, 1fr)' },
+      }}
+    >
       {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}
     </Box>
   );
 }
 
-// All ports, busiest first. Opening one shows its card.
+// All ports, busiest first. Opening one shows its card. The panel's own header names the list.
 export function PortsPanel({ onOpen }) {
   const t = useT();
   const rows = PORT_CODES.map((code) => ({ port: world.ports[code], count: countTrucks(world.ports[code].trucks) })).sort((a, b) => b.count.inPort - a.count.inPort);
   return (
-    <Section title="Ports" note={`${dayLabel(bangladeshClock(dateNow()).date)} ${hhmm(now())}`}>
+    <Box sx={{ py: 1 }}>
       {rows.map(({ port, count }) => {
         const late = count.over + count.blocked;
         return (
@@ -184,7 +272,7 @@ export function PortsPanel({ onOpen }) {
           </RowButton>
         );
       })}
-    </Section>
+    </Box>
   );
 }
 

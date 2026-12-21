@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, IconButton, Stack, Tooltip, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { ChevronLeftRoundedIcon, CloseRoundedIcon } from '../../../components/icons';
-import { portOperations } from '../../../data/portOperations';
+import { bangladeshClock, dayLabel, portOperations } from '../../../data/portOperations';
 import { formatCount } from '../../../demo/format';
 import { Confirmation } from '../../../demo/ui';
 import { useT } from '../../../i18n/LanguageContext';
@@ -12,17 +12,21 @@ import { countTrucks, isQueued, PORT_CODES, setSpeed, start, startJourney, world
 import { say } from '../../../live/wording';
 import { Detail, titleOf } from './details';
 import MapStage, { plain } from './MapStage';
-import { ActivityPanel, CamerasPanel, NowPanel, PortsPanel } from './panels';
+import { CamerasPanel, LiveBand, PortsPanel } from './panels';
 import { useEverySecond } from './parts';
 
-// Cameras come first (product owner, 2026-12-21): the live pictures are what the desk watches most.
-const PORT_TABS = [{ value: 'cameras', label: 'Cameras' }, { value: 'now', label: 'Now' }, { value: 'activity', label: 'Activity' }];
-const COUNTRY_TABS = [{ value: 'now', label: 'Ports' }, { value: 'activity', label: 'Activity' }];
 const TV_HEIGHT = 780;
+// The band of small panels under the map: tall enough for three attention rows or five movements.
+const BAND_HEIGHT = 232;
+const STACKED_BELOW = 720;
+// As narrow as the mock-up's camera column allows, so the map and the band under it keep the width.
+const SIDE_WIDTH = 300;
 
-// The Live map (from the product owner's mock-up, 2026-12-20): every truck with a GPS device on the port's site plan,
-// or, with no `code`, every port on the country. What is picked on the map opens in the side panel, so nothing covers
-// the map and the same information is there by keyboard. Demonstration: the trucks are simulated (live/trucks.js).
+// The Live map (from the product owner's mock-ups, 2026-12-20 and 12-21): every truck with a GPS device on the port's
+// site plan, or, with no `code`, every port on the country. The cameras (or, for all ports, the ports) run down the
+// right; a band of small panels sits under the map. What is picked on the map opens in the right-hand panel, so
+// nothing covers the map and the same information is there by keyboard. Demonstration: the trucks are simulated
+// (live/trucks.js).
 export default function LiveMapView({ code = null, tv = false, onOpenPort }) {
   const t = useT();
   const theme = useTheme();
@@ -42,7 +46,6 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   // today, before GPS devices are fitted. Satellite and GPS are one tap away in Map layers. The all-ports map keeps
   // its satellite picture, which is what makes the country readable.
   const [options, setOptions] = useState({ filter: 'all', picture: !code, gps: !code });
-  const [tab, setTab] = useState((code ? PORT_TABS : COUNTRY_TABS)[0].value);
   // What is open in the panel, with the way back: a place, then a truck in it.
   const [trail, setTrail] = useState([]);
   const [follow, setFollow] = useState(false);
@@ -55,6 +58,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   const port = code ? world.ports[code] : null;
   const pick = trail[trail.length - 1];
   const truck = pick?.type === 'truck' ? pick.truck : null;
+  const title = pick && titleOf(pick, port, t);
   const minute = hhmm(now());
   const today = useMemo(() => Object.fromEntries(PORT_CODES.map((c) => [c, portOperations(c, dateNow()).periods.today])), [minute]);
   const colours = useMemo(() => mapColours(theme), [theme]);
@@ -65,10 +69,10 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
     const timer = setTimeout(() => setHighlight(null), 6000);
     return () => clearTimeout(timer);
   }, [highlight]);
-  // On a narrow screen the panel is under the map, so what was picked comes into view.
+  // When the layout is stacked (narrower than STACKED_BELOW) the panel is under the map, so what was picked comes into view.
   useEffect(() => {
     const panel = panelRef.current;
-    if (pick && !tv && window.matchMedia(theme.breakpoints.down('md').replace('@media ', '')).matches) panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (pick && !tv && gridRef.current?.clientWidth < STACKED_BELOW) panel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     panel?.querySelector('[data-panel-body]')?.scrollTo(0, 0);
   }, [pick]);
 
@@ -114,51 +118,62 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   return (
     <>
       <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
-      <Box
-        ref={gridRef}
-        sx={{
-          display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) ${tv ? 460 : 380}px` },
-          ...(tv ? { height: TV_HEIGHT } : { height: { md: fitHeight ?? 540 } }),
-        }}
-      >
-        <Card sx={{ position: 'relative', height: { xs: 420, md: 'auto' }, minHeight: 0 }}>
-          <MapStage
-            port={port} view={view} mapRef={mapRef} options={options} onOptions={(change) => { if (change.gps === false) close(); setOptions((o) => ({ ...o, ...change })); }}
-            onPick={pickOnMap} onLetGo={letGo} onSearch={search} onSpeed={setSpeed} onJourney={followJourney} tv={tv}
-          />
-          {speed() > 1 && (
-            <Alert
-              severity="info" data-map-overlay
-              action={<Button size="small" color="inherit" onClick={() => setSpeed(1)}>{t('Back to live')}</Button>}
-              sx={{ position: 'absolute', top: 64, left: 12, boxShadow: 4, py: 0, alignItems: 'center' }}
-            >
-              {say(t, ['Demo speed ×{n}: {at} in the port', { n: speed(), at: hhmm(now()) }])}
-            </Alert>
-          )}
-        </Card>
-        <Card ref={panelRef} component="section" aria-label={t('Live map details')} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, scrollMarginTop: 80 }}>
-          {/* One fixed height for the tabs and for the Back bar, so opening a place does not move the panel's content. */}
-          <Stack direction="row" alignItems={pick ? 'center' : 'flex-end'} gap={1} sx={{ px: 2, height: 56, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
-            {pick ? (
-              <>
-                <Tooltip title={t('Back')}><IconButton edge="start" size="small" aria-label={t('Back')} onClick={back}><ChevronLeftRoundedIcon /></IconButton></Tooltip>
-                <Typography variant="h6" component="h2" sx={{ flex: 1, minWidth: 0 }}>{titleOf(pick, port, t)}</Typography>
-                <Tooltip title={t('Close')}><IconButton edge="end" size="small" aria-label={t('Close')} onClick={close}><CloseRoundedIcon /></IconButton></Tooltip>
-              </>
-            ) : (
-              <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={t('Live map details')} variant="scrollable" sx={{ minHeight: 48, boxShadow: 'none' }}>
-                {(port ? PORT_TABS : COUNTRY_TABS).map((o) => <Tab key={o.value} value={o.value} label={t(o.label)} sx={{ minHeight: 48 }} />)}
-              </Tabs>
+      {/* The layout follows the room the dashboard has, not the window, so it is the same with the menu open or
+          closed: stacked when narrow, the band across the whole width in between, and under the map only once the
+          map keeps a useful width beside the right-hand panel. */}
+      <Box sx={{ containerType: 'inline-size' }}>
+        <Box
+          ref={gridRef}
+          sx={{
+            display: 'grid', gap: 2, gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateAreas: '"map" "band" "side"',
+            [`@container (min-width: ${STACKED_BELOW}px)`]: {
+              gridTemplateColumns: `minmax(0, 1fr) ${tv ? SIDE_WIDTH + 120 : SIDE_WIDTH}px`, gridTemplateRows: `minmax(0, 1fr) ${tv ? BAND_HEIGHT + 24 : BAND_HEIGHT}px`,
+              gridTemplateAreas: '"map side" "band band"', height: tv ? TV_HEIGHT : fitHeight ?? 640,
+            },
+            '@container (min-width: 1000px)': { gridTemplateAreas: '"map side" "band side"' },
+          }}
+        >
+          <Card sx={{ gridArea: 'map', position: 'relative', height: 420, minHeight: 0, [`@container (min-width: ${STACKED_BELOW}px)`]: { height: 'auto' } }}>
+            <MapStage
+              port={port} view={view} mapRef={mapRef} options={options} onOptions={(change) => { if (change.gps === false) close(); setOptions((o) => ({ ...o, ...change })); }}
+              onPick={pickOnMap} onLetGo={letGo} onSearch={search} onSpeed={setSpeed} onJourney={followJourney} tv={tv}
+            />
+            {speed() > 1 && (
+              <Alert
+                severity="info" data-map-overlay
+                action={<Button size="small" color="inherit" onClick={() => setSpeed(1)}>{t('Back to live')}</Button>}
+                sx={{ position: 'absolute', top: 64, left: 12, boxShadow: 4, py: 0, alignItems: 'center' }}
+              >
+                {say(t, ['Demo speed ×{n}: {at} in the port', { n: speed(), at: hhmm(now()) }])}
+              </Alert>
             )}
-          </Stack>
-          {/* The cameras share the panel's height instead of scrolling; every other view scrolls inside the panel. */}
-          <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: { md: !pick && tab === 'cameras' ? 'hidden' : 'auto' }, px: 2, ...(pick && { py: 2 }) }}>
-            {pick && <Detail pick={pick} port={port} today={today} onOpen={open} onOpenPort={onOpenPort} onShowCamera={showCamera} truckActions={truckActions} />}
-            {!pick && tab === 'now' && (port ? <NowPanel port={port} onOpen={open} /> : <PortsPanel onOpen={open} />)}
-            {!pick && tab === 'activity' && <ActivityPanel code={code} onOpen={open} />}
-            {!pick && tab === 'cameras' && <CamerasPanel port={port} onShow={showCamera} />}
-          </Box>
-        </Card>
+          </Card>
+          <LiveBand port={port} onOpen={open} />
+          <Card ref={panelRef} component="section" aria-label={t('Live map details')} sx={{ gridArea: 'side', display: 'flex', flexDirection: 'column', minHeight: 0, scrollMarginTop: 80 }}>
+            {/* One fixed height for the title and for the Back bar, so opening a place does not move the panel's content. */}
+            <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, height: 56, flexShrink: 0, borderBottom: 1, borderColor: 'divider' }}>
+              {pick ? (
+                <>
+                  <Tooltip title={t('Back')}><IconButton edge="start" size="small" aria-label={t('Back')} onClick={back}><ChevronLeftRoundedIcon /></IconButton></Tooltip>
+                  <Typography variant="subtitle1" component="h2" noWrap title={typeof title === 'string' ? title : undefined} sx={{ flex: 1, minWidth: 0 }}>{title}</Typography>
+                  <Tooltip title={t('Close')}><IconButton edge="end" size="small" aria-label={t('Close')} onClick={close}><CloseRoundedIcon /></IconButton></Tooltip>
+                </>
+              ) : (
+                <>
+                  <Typography variant="subtitle1" component="h2" sx={{ flex: 1, minWidth: 0 }}>{t(port ? 'Cameras' : 'Ports')}</Typography>
+                  <Typography variant="caption" color="text.secondary" noWrap>
+                    {port ? say(t, ['{n} live', { n: port.site.cameras.length }]) : `${dayLabel(bangladeshClock(dateNow()).date)} ${hhmm(now())}`}
+                  </Typography>
+                </>
+              )}
+            </Stack>
+            {/* Whatever the panel shows scrolls inside it; the cameras share its height and scroll only in a short window. */}
+            <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, ...(pick && { py: 2 }) }}>
+              {pick && <Detail pick={pick} port={port} today={today} onOpen={open} onOpenPort={onOpenPort} onShowCamera={showCamera} truckActions={truckActions} />}
+              {!pick && (port ? <CamerasPanel port={port} onShow={showCamera} /> : <PortsPanel onOpen={open} />)}
+            </Box>
+          </Card>
+        </Box>
       </Box>
       <Confirmation text={message} severity="info" onClose={() => setMessage(null)} />
     </>
@@ -200,10 +215,11 @@ function Strip({ ports, today }) {
   );
 }
 
-// The map and its panel take the height left on screen, so the page itself never scrolls. What sits above and below
-// them (title, tabs, figures, page padding) is measured rather than assumed, because it wraps on narrow windows and in
-// Bangla. Below MIN_FIT the map would be too small to use, so a very short window scrolls instead.
-const MIN_FIT = 360;
+// The map, its band and its panel take the height left on screen, so the page itself never scrolls. What sits above
+// and below them (title, tabs, figures, page padding) is measured rather than assumed, because it wraps on narrow
+// windows and in Bangla. Below MIN_FIT the map would be too small to use beside the band, so a very short window
+// scrolls instead.
+const MIN_FIT = 560;
 function useFitToScreen(ref, on) {
   const [height, setHeight] = useState(null);
   useLayoutEffect(() => {
