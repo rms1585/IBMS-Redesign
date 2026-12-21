@@ -237,7 +237,7 @@ function Activity({ code, onOpen }) {
   );
 }
 
-export function CamerasPanel({ port, onShow }) {
+export function CamerasPanel({ port }) {
   // One column filling the panel's height, as in the mock-up (product owner, 2026-12-21); two across where the layout
   // is stacked and the panel is wide. A short window keeps each feed at least 110px tall and the column scrolls.
   return (
@@ -247,7 +247,7 @@ export function CamerasPanel({ port, onShow }) {
         '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(110px, 1fr)' },
       }}
     >
-      {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}
+      {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} fill />)}
     </Box>
   );
 }

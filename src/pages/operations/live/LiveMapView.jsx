@@ -171,7 +171,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
             {/* Whatever the panel shows scrolls inside it; the cameras share its height and scroll only in a short window. */}
             <Box data-panel-body sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, ...(pick && { py: 2 }) }}>
               {pick && <Detail pick={pick} port={port} today={today} onOpen={open} onOpenPort={onOpenPort} onShowCamera={showCamera} truckActions={truckActions} />}
-              {!pick && (port ? <CamerasPanel port={port} onShow={showCamera} /> : <PortsPanel onOpen={open} />)}
+              {!pick && (port ? <CamerasPanel port={port} /> : <PortsPanel onOpen={open} />)}
             </Box>
           </Card>
         </Box>

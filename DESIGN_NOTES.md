@@ -1394,7 +1394,7 @@ they differ.
   scrolling). For all ports: Needs attention by port, Last hour, Activity. Each panel's note has a line of its own, so the
   panels start level. This replaced the Cameras / Now / Activity tabs; the Now tab's gate queues and yard levels went, as in
   the mock-up, since the map's labels already show them.
-- **Right-hand column**: the four cameras, one above the other, sharing the height (each feed at least 110px; in a short
+- **Right-hand column**: the four cameras, one above the other, each under just its name (no kind note or map pin since 2026-12-21; opening a camera from the map still shows both), sharing the height (each feed at least 110px; in a short
   window the column scrolls). All ports show the port list there. Opening a place or truck shows it there with a Back bar of the
   same height; its title stays on one line. The mock-up's stepping through several cameras per place was left out: the demo has
   one camera per place.
