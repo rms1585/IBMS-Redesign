@@ -27,10 +27,11 @@ function useFit(ref, viewKey) {
       const screen = view?.closest('main');
       if (!view || !screen) return;
       const style = getComputedStyle(screen);
-      const screenBottom = screen.getBoundingClientRect().top + screen.clientTop + screen.clientHeight - parseFloat(style.paddingBottom);
-      // The TV stage scales the whole canvas to the set, so on-screen sizes are converted back to canvas sizes.
+      // The TV stage scales the whole canvas to the set, so on-screen distances are converted back to canvas pixels;
+      // the screen's own sizes (clientHeight, padding) are canvas pixels already.
       const stage = screen.getBoundingClientRect().height / screen.offsetHeight || 1;
-      const room = (screenBottom - view.getBoundingClientRect().top) / stage;
+      const viewTop = (view.getBoundingClientRect().top - screen.getBoundingClientRect().top) / stage;
+      const room = screen.clientTop + screen.clientHeight - parseFloat(style.paddingBottom) - viewTop;
       const drawn = view.scrollHeight * fit;
       if (drawn > room + 0.5) setFit(Math.floor(fit * (room / drawn) * 1000) / 1000);
       else setSettled(true);

@@ -236,8 +236,11 @@ function useFitToScreen(ref, tv) {
       const el = ref.current;
       if (!el) return;
       const screen = tv ? el.closest('main') : document.body;
-      const top = el.getBoundingClientRect().top + (tv ? 0 : window.scrollY);
-      const bottom = tv ? screen.getBoundingClientRect().top + screen.clientTop + screen.clientHeight - parseFloat(getComputedStyle(screen).paddingBottom) : window.innerHeight;
+      // The TV stage scales its whole canvas to the set: on-screen distances are turned back into canvas pixels, and
+      // the screen's own sizes (clientHeight, padding) are already canvas pixels.
+      const stage = tv ? screen.getBoundingClientRect().height / screen.offsetHeight || 1 : 1;
+      const top = tv ? (el.getBoundingClientRect().top - screen.getBoundingClientRect().top) / stage : el.getBoundingClientRect().top + window.scrollY;
+      const bottom = tv ? screen.clientTop + screen.clientHeight - parseFloat(getComputedStyle(screen).paddingBottom) : window.innerHeight;
       // Below the map: anything placed after it, then the padding of the boxes it sits in.
       let below = 0;
       for (let node = el; node && node !== screen; node = node.parentElement) {
@@ -251,9 +254,7 @@ function useFitToScreen(ref, tv) {
           below += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth) + parseFloat(style.marginBottom);
         }
       }
-      // The TV stage scales its whole canvas to the set: on-screen distances are turned back into canvas pixels.
-      const stage = tv ? screen.getBoundingClientRect().height / screen.offsetHeight || 1 : 1;
-      setHeight(Math.max(tv ? TV_HEIGHT : MIN_FIT, Math.floor((bottom - top) / stage - below)));
+      setHeight(Math.max(tv ? TV_HEIGHT : MIN_FIT, Math.floor(bottom - top - below)));
     };
     fit();
     // Anything above the map changing height (a notice, a wrapped title) moves it down, so watch the whole page.

@@ -1433,7 +1433,7 @@ they differ.
   All ports, with two tabs, keeps the names down to 900px.
 - The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
 - On the TV only the view under the tab row shrinks when it is taller than the screen; the tabs and controls keep one size on every tab (product owner, 2026-12-21; the whole page used to shrink, so tabs looked smaller on Import, Passengers and Rail). `src/pages/operations/TvFit.jsx`.
-- On the TV the map, band and camera column fill the screen's height, measured on the TV's 1920×1080 canvas like the desk's window, never under 780px (product owner, 2026-12-21; it was a fixed 780px and left about 100px empty at the foot).
+- On the TV the map, band and camera column fill the screen's height, measured on the TV's 1920×1080 canvas like the desk's window, never under 780px (product owner, 2026-12-21; it was a fixed 780px and left about 100px empty at the foot). The room is measured in canvas pixels, so it is the same on any screen shape: on a screen that is not 16:9 the canvas is scaled, and mixing screen and canvas pixels made the map too tall and cut off the band and cameras (fixed 2026-12-21; this applied to `TvFit` too).
 - On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.
 - **Before going public:** check the licence for the satellite imagery (Esri, Maxar, Earthstar Geographics; the credit on the map
