@@ -521,7 +521,7 @@ export default function DashboardLayout() {
           {!canOpen(pathname) ? <NotAllowed pathname={pathname} /> : moduleOff(pathname) && !SEES_OFF_MODULES.includes(role.id) ? <ModuleOff module={moduleOff(pathname)} /> : (
             <>
               {moduleOff(pathname) && <Alert severity="warning" sx={{ mb: 2 }}>{t(MODULE_NAMES[moduleOff(pathname)])}: {t('switched off at Benapole. You can open it as super admin; no one else at the port can, and nothing here takes effect for operations until it is switched on.')}</Alert>}
-              <ScreenErrorBoundary key={`${pathname}${search}-${lang}`}><Outlet key={lang} /></ScreenErrorBoundary>
+              <ScreenErrorBoundary key={`${pathname}-${lang}`} resetKey={search}><Outlet key={lang} /></ScreenErrorBoundary>
             </>
           )}
         </Box>

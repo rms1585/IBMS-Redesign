@@ -1376,7 +1376,9 @@ they differ.
   opens on Plan with Scans only (2026-12-21); the end of the tab row shows "● Live 15:07:10" on every tab, from the
   mock-up: a still dot, amber with "Demo time" while the demo clock is sped up, hidden on phones (the map's legend says
   Scans only or GPS, so the clock does not repeat it); the page always keeps the scrollbar's space, so switching to the
-  Live map, which does not scroll, no longer moves the right-hand controls; the all-ports map opens on satellite. Hovering a
+  Live map, which does not scroll, no longer moves the right-hand controls; clicking a tab no longer rebuilds the whole screen (the error
+  safety net was keyed to the full address, so on narrow screens the tab row lost its scroll arrows for a frame and
+  flickered; it now resets on a tab change without rebuilding, in every module with URL tabs); the all-ports map opens on satellite. Hovering a
   shed shows its number and how full it is on every layer, Scans only included (2026-12-21).
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
 - **One screen, no page scroll** (product owner, 2026-12-21): the figures sit on top (briefly below the map on 2026-12-21, then
