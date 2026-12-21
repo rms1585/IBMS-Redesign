@@ -1372,8 +1372,8 @@ they differ.
   therefore also reachable by keyboard; any tracked truck is found by search. The map itself takes arrows, plus, minus and 0.
 - Map layers: satellite or plan; GPS or "Scans only", which shows what the map could tell without GPS devices.
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
-- **One screen, no page scroll** (product owner, 2026-12-21): the map and side panel sit at the top and take the height left above the figures
-  (moved below them on 2026-12-21), with a 24px gap at the foot instead of the page's usual 64px,
+- **One screen, no page scroll** (product owner, 2026-12-21): the figures sit on top (briefly below the map on 2026-12-21, then
+  back on top) and the map and side panel take the height left below them, with a 24px gap at the foot instead of the page's usual 64px,
   measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
   scrolls instead. The figure strip is two lines per figure (2026-12-21): the label, then the number with a short note beside it
   ("166 inside", "+4 vs yesterday", compared at the same time of day). A note too long for its column is cut

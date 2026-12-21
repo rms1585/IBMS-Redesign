@@ -110,6 +110,7 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
 
   return (
     <>
+      <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
       <Box
         ref={gridRef}
         sx={{
@@ -156,7 +157,6 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
           </Box>
         </Card>
       </Box>
-      <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
       <Confirmation text={message} severity="info" onClose={() => setMessage(null)} />
     </>
   );
@@ -181,7 +181,7 @@ function Strip({ ports, today }) {
     ['Waiting too long', count.over + count.blocked, say(t, ['{n} held up', { n: count.blocked }])],
   ];
   return (
-    <Card sx={{ mt: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' } }}>
+    <Card sx={{ mb: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' } }}>
       {figures.map(([label, value, note], i) => (
         // Two lines: the label, then the figure with its short note beside it. A note too long for its column
         // (narrow windows, Bangla) is cut with "…" and shown whole on hover, so the strip never grows a third line.
@@ -198,7 +198,7 @@ function Strip({ ports, today }) {
 }
 
 // The map and its panel take the height left on screen, so the page itself never scrolls. What sits above and below
-// them (title, tabs, the figures below, page padding) is measured rather than assumed, because it wraps on narrow windows and in
+// them (title, tabs, figures, page padding) is measured rather than assumed, because it wraps on narrow windows and in
 // Bangla. Below MIN_FIT the map would be too small to use, so a very short window scrolls instead.
 const MIN_FIT = 360;
 function useFitToScreen(ref, on) {
@@ -209,7 +209,7 @@ function useFitToScreen(ref, on) {
       const el = ref.current;
       if (!el) return;
       const above = el.getBoundingClientRect().top + window.scrollY;
-      // Below the map: the figures, then the padding of the boxes it sits in.
+      // Below the map: anything placed after it, then the padding of the boxes it sits in.
       let below = 0;
       for (let node = el; node && node !== document.body; node = node.parentElement) {
         for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
