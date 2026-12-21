@@ -1372,6 +1372,9 @@ they differ.
   therefore also reachable by keyboard; any tracked truck is found by search. The map itself takes arrows, plus, minus and 0.
 - Map layers: satellite or plan; GPS or "Scans only", which shows what the map could tell without GPS devices.
 - The Demo menu (not on the TV) speeds up the clock or follows one truck through a whole journey. "Back to live" starts afresh.
+- **One screen, no page scroll** (product owner, 2026-12-21): the map and side panel take the height left below the figures,
+  measured, not assumed; the side panel scrolls inside itself. Under 360px of map (a window under about 680px tall) the page
+  scrolls instead. The figure strip uses smaller type (caption labels, h6 numbers) to leave the map more room.
 - The period control is off on this tab, since the map is always now; it keeps its place so the header does not move.
 - On the TV nothing pulses and cameras wait for Play (Annex 24.8). The mock-up's auto-touring views were left out for the same rule.
 - No map library: a canvas (`src/live/MapView.js`). The tab loads only when opened; the Benapole imagery is about 1.9 MB.

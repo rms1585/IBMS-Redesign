@@ -35,6 +35,8 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   useEverySecond();
   const mapRef = useRef(null);
   const panelRef = useRef(null);
+  const gridRef = useRef(null);
+  const fitHeight = useFitToScreen(gridRef, !tv);
   const [options, setOptions] = useState({ filter: 'all', picture: true, gps: true });
   const [tab, setTab] = useState('now');
   // What is open in the panel, with the way back: a place, then a truck in it.
@@ -109,9 +111,10 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
     <>
       <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
       <Box
+        ref={gridRef}
         sx={{
           display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `minmax(0, 1fr) ${tv ? 460 : 380}px` },
-          ...(tv ? { height: TV_HEIGHT } : { height: { md: 'max(540px, calc(100dvh - 348px))' } }),
+          ...(tv ? { height: TV_HEIGHT } : { height: { md: fitHeight ?? 540 } }),
         }}
       >
         <Card sx={{ position: 'relative', height: { xs: 420, md: 'auto' }, minHeight: 0 }}>
@@ -172,12 +175,42 @@ function Strip({ ports, today }) {
   return (
     <Card sx={{ mb: 2, display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(5, minmax(0, 1fr))' } }}>
       {figures.map(([label, value, note], i) => (
-        <Box key={label} sx={{ px: 2.5, py: 1.5, borderLeft: { md: i ? 1 : 0 }, borderColor: { md: 'divider' } }}>
-          <Typography variant="body2" color="text.secondary">{t(label)}</Typography>
-          <Typography variant="h5" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCount(value)}</Typography>
-          <Typography variant="caption" color="text.secondary" component="p">{note}</Typography>
+        <Box key={label} sx={{ px: 2, py: 1, borderLeft: { md: i ? 1 : 0 }, borderColor: { md: 'divider' } }}>
+          <Typography variant="caption" color="text.secondary" component="p">{t(label)}</Typography>
+          <Typography variant="h6" component="p" sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>{formatCount(value)}</Typography>
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ lineHeight: 1.4 }}>{note}</Typography>
         </Box>
       ))}
     </Card>
   );
+}
+
+// The map and its panel take the height left on screen, so the page itself never scrolls. What sits above and below
+// them (title, tabs, figures, page padding) is measured rather than assumed, because it wraps on narrow windows and in
+// Bangla. Below MIN_FIT the map would be too small to use, so a very short window scrolls instead.
+const MIN_FIT = 360;
+function useFitToScreen(ref, on) {
+  const [height, setHeight] = useState(null);
+  useLayoutEffect(() => {
+    if (!on) return undefined;
+    const fit = () => {
+      const el = ref.current;
+      if (!el) return;
+      const above = el.getBoundingClientRect().top + window.scrollY;
+      // Below the map there is only the padding of the boxes it sits in.
+      let below = 0;
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+        const style = getComputedStyle(box);
+        below += parseFloat(style.paddingBottom) + parseFloat(style.borderBottomWidth) + parseFloat(style.marginBottom);
+      }
+      setHeight(Math.max(MIN_FIT, Math.floor(window.innerHeight - above - below)));
+    };
+    fit();
+    // Anything above the map changing height (a notice, a wrapped title) moves it down, so watch the whole page.
+    const observer = new ResizeObserver(fit);
+    observer.observe(document.body);
+    window.addEventListener('resize', fit);
+    return () => { observer.disconnect(); window.removeEventListener('resize', fit); };
+  }, [ref, on]);
+  return height;
 }
