@@ -38,7 +38,7 @@ export function LiveBand({ port, onOpen }) {
 function Column({ title, note, children, footer }) {
   const t = useT();
   return (
-    <Box component="section" sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', px: 2, py: 1.5 }}>
+    <Box component="section" sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', px: 1.5, py: 1.25 }}>
       {/* The note has a line of its own, kept even when empty, so every panel's content starts at the same height. */}
       <Box sx={{ mb: 0.5, minWidth: 0, flexShrink: 0 }}>
         <Typography variant="subtitle2" component="h3" noWrap>{t(title)}</Typography>
@@ -64,7 +64,7 @@ function lateNote(t, count) {
 
 function AttentionRow({ held, name, why, count, note, onClick }) {
   return (
-    <RowButton onClick={onClick} sx={{ py: 0.5, gap: 1, alignItems: 'center' }}>
+    <RowButton onClick={onClick} sx={{ py: 0.25, gap: 1, alignItems: 'center' }}>
       <Box aria-hidden sx={{ width: 3, alignSelf: 'stretch', borderRadius: 1, bgcolor: held ? 'error.main' : 'warning.main', flexShrink: 0 }} />
       {/* Name and count on the first line, why and how long on the second, so the name has the row's whole width. */}
       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -133,7 +133,7 @@ function Storage({ port, onOpen }) {
       title="Storage" note={say(t, ['{used} of {cap} t', { used: formatCount(Math.round(stored)), cap: formatCount(capacity) }])}
       footer={few ? null : say(t, [full === 1 ? '1 of {of} sheds full' : '{n} of {of} sheds full', { n: full, of: sheds.length }])}
     >
-      <Stack direction="row" gap={few ? 0.75 : '2px'} sx={{ flex: 1, minHeight: 96, mt: 0.5 }}>
+      <Stack direction="row" gap={few ? 0.75 : '2px'} sx={{ flex: 1, minHeight: 72, mt: 0.5 }}>
         {sheds.map((shed) => {
           const percent = Math.round(shed.full * 100);
           const label = say(t, ['Shed {n}, {p}% full', { n: shed.n, p: percent }]);
@@ -235,12 +235,12 @@ function Activity({ code, onOpen }) {
 
 export function CamerasPanel({ port, onShow }) {
   // One column filling the panel's height, as in the mock-up (product owner, 2026-12-21); two across where the layout
-  // is stacked and the panel is wide. A short window keeps each picture at least 120px tall and the column scrolls.
+  // is stacked and the panel is wide. A short window keeps each feed at least 110px tall and the column scrolls.
   return (
     <Box
       sx={{
-        py: 1.5, display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
-        '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(120px, 1fr)' },
+        py: 1.25, display: 'grid', gap: 1.25, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' },
+        '@container (min-width: 720px)': { height: '100%', gridTemplateColumns: 'minmax(0, 1fr)', gridAutoRows: 'minmax(110px, 1fr)' },
       }}
     >
       {port.site.cameras.map((camera) => <CameraFeed key={camera.id} camera={camera} onShow={() => onShow(camera)} fill />)}
