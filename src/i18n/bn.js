@@ -34,6 +34,8 @@ const bn = {
   'Audit log': 'অডিট লগ',
   // Shell
   Lookup: 'খুঁজুন',
+  'Plate, manifest, Bill of Entry or pass': 'প্লেট, ম্যানিফেস্ট, বিল অব এন্ট্রি বা পাস',
+  'Nothing matches': 'কিছু মেলেনি',
   Language: 'ভাষা',
   Port: 'বন্দর',
   'Reset demo': 'ডেমো পুনরায় শুরু',
