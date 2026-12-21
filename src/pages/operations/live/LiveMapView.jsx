@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Alert, Box, Button, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { ChevronLeftRoundedIcon, CloseRoundedIcon } from '../../../components/icons';
@@ -7,7 +6,7 @@ import { portOperations } from '../../../data/portOperations';
 import { formatCount } from '../../../demo/format';
 import { Confirmation } from '../../../demo/ui';
 import { useT } from '../../../i18n/LanguageContext';
-import { dateNow, hhmm, hhmmss, now, speed } from '../../../live/clock';
+import { dateNow, hhmm, now, speed } from '../../../live/clock';
 import mapColours from '../../../live/mapColours';
 import { countTrucks, isQueued, PORT_CODES, setSpeed, start, startJourney, world } from '../../../live/trucks';
 import { say } from '../../../live/wording';
@@ -24,16 +23,16 @@ const TV_HEIGHT = 780;
 // The Live map (from the product owner's mock-up, 2026-12-20): every truck with a GPS device on the port's site plan,
 // or, with no `code`, every port on the country. What is picked on the map opens in the side panel, so nothing covers
 // the map and the same information is there by keyboard. Demonstration: the trucks are simulated (live/trucks.js).
-export default function LiveMapView({ code = null, tv = false, onOpenPort, statusSlot = null }) {
+export default function LiveMapView({ code = null, tv = false, onOpenPort }) {
   const t = useT();
   const theme = useTheme();
   // The trucks exist before the first draw and run while the map is on screen.
   const [ready, setReady] = useState(false);
   useLayoutEffect(() => { const stop = start(); setReady(true); return stop; }, []);
-  return ready ? <Screen key={code ?? 'all'} code={code} tv={tv} t={t} theme={theme} onOpenPort={onOpenPort} statusSlot={statusSlot} /> : null;
+  return ready ? <Screen key={code ?? 'all'} code={code} tv={tv} t={t} theme={theme} onOpenPort={onOpenPort} /> : null;
 }
 
-function Screen({ code, tv, t, theme, onOpenPort, statusSlot }) {
+function Screen({ code, tv, t, theme, onOpenPort }) {
   useEverySecond();
   const mapRef = useRef(null);
   const panelRef = useRef(null);
@@ -114,7 +113,6 @@ function Screen({ code, tv, t, theme, onOpenPort, statusSlot }) {
 
   return (
     <>
-      {statusSlot && createPortal(<LiveStatus port={port} gps={options.gps} />, statusSlot)}
       <Strip ports={port ? [port] : PORT_CODES.map((c) => world.ports[c])} today={today} />
       <Box
         ref={gridRef}
@@ -164,22 +162,6 @@ function Screen({ code, tv, t, theme, onOpenPort, statusSlot }) {
       </Box>
       <Confirmation text={message} severity="info" onClose={() => setMessage(null)} />
     </>
-  );
-}
-
-// The clock at the end of the tab row (from the product owner's mock-up): the map's time to the second, and what the
-// trucks on it are drawn from. A still dot, not a pulse: the TV must not pulse (Annex 24.8) and the desk does not need to.
-function LiveStatus({ port, gps }) {
-  const t = useT();
-  const demo = speed() > 1;
-  return (
-    // Phones need the whole row for the tabs, so the clock is left off there.
-    <Stack direction="row" alignItems="center" gap={1} sx={{ display: { xs: 'none', sm: 'flex' }, whiteSpace: 'nowrap', color: 'text.secondary' }}>
-      <Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: demo ? 'warning.main' : 'success.main' }} />
-      <Typography variant="body2" component="span" sx={{ color: 'text.primary', fontWeight: 600 }}>{t(demo ? 'Demo time' : 'Live')}</Typography>
-      <Typography variant="body2" component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>{hhmmss(now())}</Typography>
-      {port && <Typography variant="body2" component="span">· {t(gps ? 'GPS' : 'Scans only')}</Typography>}
-    </Stack>
   );
 }
 

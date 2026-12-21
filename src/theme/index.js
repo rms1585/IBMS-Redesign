@@ -70,6 +70,9 @@ export function createAppTheme(mode = 'light') {
       MuiCssBaseline: {
         styleOverrides: {
           body: { backgroundColor: palette.background.default },
+          // Space for the scrollbar is always kept, so a page that fits the screen (the Live map) and one that scrolls
+          // line up: nothing on the right edge jumps when switching between them.
+          html: { scrollbarGutter: 'stable' },
           // A reduced-motion setting makes every change instant: drawers, tabs, hovers and menus (M2 Annex 24.8).
           '@media (prefers-reduced-motion: reduce)': {
             '*, *::before, *::after': { animationDuration: '0.01ms !important', animationIterationCount: '1 !important', transitionDuration: '0.01ms !important', scrollBehavior: 'auto !important' },
