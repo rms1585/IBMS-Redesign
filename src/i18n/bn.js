@@ -2759,6 +2759,8 @@ const bn = {
   'Plan': 'নকশা',
   'GPS': 'জিপিএস',
   'Scans only': 'শুধু স্ক্যান',
+  'Demo time': 'ডেমো সময়',
+  'Live': 'লাইভ',
   'Scans only shows what the map can tell without GPS devices: a count at the last place each truck was scanned.': 'জিপিএস ডিভাইস ছাড়া মানচিত্র যা জানাতে পারে তা দেখায়: প্রতিটি ট্রাক শেষ যেখানে স্ক্যান হয়েছে সেখানকার সংখ্যা।',
   'Scans only: counted at the last scan': 'শুধু স্ক্যান: শেষ স্ক্যানের জায়গায় গণনা',
   '1 truck': '১টি ট্রাক',

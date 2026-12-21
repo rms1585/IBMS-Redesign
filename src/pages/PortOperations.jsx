@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Alert, Box, Button, Grid2 as Grid, MenuItem, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
@@ -39,6 +39,8 @@ export default function PortOperations({ tv = false }) {
   const isLive = state.journey === 'live';
   // All ports have a summary and the live map; one port has a tab for each of its journeys as well.
   const tabs = state.allPorts ? ['all', 'live'] : journeysOf(port);
+  // The right end of the tab row, where the Live map puts its clock (it knows the time and the layer).
+  const [tabRowEnd, setTabRowEnd] = useState(null);
 
   return (
     <>
@@ -82,20 +84,24 @@ export default function PortOperations({ tv = false }) {
           {fill(t(freshness === 'offline' ? 'Connection lost. The figures are from {at}.' : 'Not updated since {at}. The figures may be out of date.'), { at: clockLabel(updatedAt) })}
         </Alert>
       )}
-      <Tabs
-        value={tabs.includes(state.journey) ? state.journey : 'all'} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
-        // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
-        // off-centre; there the selected tab draws its own underline instead.
-        sx={{ mb: tv ? 2 : 3, ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
-      >
-        {tabs.map((j) => {
-          const Icon = JOURNEYS[j].Icon;
-          return <Tab key={j} value={j} label={t(state.allPorts && j === 'all' ? 'Summary' : JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
-        })}
-      </Tabs>
+      {/* The hairline runs under the whole row, so it reaches past the tabs to the clock on the Live map. */}
+      <Stack direction="row" alignItems="center" gap={2} sx={{ mb: tv ? 2 : 3, boxShadow: (th) => `inset 0 -1px 0 ${th.palette.divider}` }}>
+        <Tabs
+          value={tabs.includes(state.journey) ? state.journey : 'all'} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
+          // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
+          // off-centre; there the selected tab draws its own underline instead.
+          sx={{ flex: 1, minWidth: 0, boxShadow: 'none', ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}
+        >
+          {tabs.map((j) => {
+            const Icon = JOURNEYS[j].Icon;
+            return <Tab key={j} value={j} label={t(state.allPorts && j === 'all' ? 'Summary' : JOURNEYS[j].label)} icon={Icon ? <Icon fontSize="small" /> : undefined} iconPosition="start" sx={{ minHeight: 48 }} />;
+          })}
+        </Tabs>
+        <Box ref={setTabRowEnd} sx={{ flexShrink: 0 }} />
+      </Stack>
       {isLive && (
         <Suspense fallback={<Box role="status" sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>{t('Loading the map…')}</Box>}>
-          <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} />
+          <LiveMapView code={state.allPorts ? null : state.port} tv={tv} onOpenPort={state.setPort} statusSlot={tabRowEnd} />
         </Suspense>
       )}
       {!isLive && state.allPorts && <HqView period={state.period} now={now} onOpenPort={state.setPort} />}
