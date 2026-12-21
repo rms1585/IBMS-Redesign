@@ -7,6 +7,7 @@ import PortOperations from './PortOperations';
 import TvStage from './operations/TvStage';
 import useArrowNavigation from './operations/useArrowNavigation';
 import useOperationsState from './operations/useOperationsState';
+import { DEFAULT_JOURNEY } from './operations/journeys';
 
 // The Dashboard on a wall TV (product owner, 2026-12-13): the desktop design itself, outside the app's navigation,
 // laid out on a 1920×1080 canvas so the overview fits one 1080p screen without scrolling. Nothing changes
@@ -60,8 +61,8 @@ function TvScreen() {
   const rootRef = useRef(null);
   const state = useOperationsState();
   const onBack = useCallback(() => {
-    if (state.journey === 'all') return false;
-    state.setJourney('all');
+    if (state.journey === DEFAULT_JOURNEY) return false;
+    state.setJourney(DEFAULT_JOURNEY);
     return true;
   }, [state]);
   useArrowNavigation(rootRef, { onBack });

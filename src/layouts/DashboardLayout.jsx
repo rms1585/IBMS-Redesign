@@ -18,6 +18,7 @@ import { formatDateTime } from '../demo/format';
 import { useLanguage, useT } from '../i18n/LanguageContext';
 import { useSession } from '../SessionContext';
 import Logo from '../components/Logo';
+import { DEFAULT_JOURNEY } from '../pages/operations/journeys';
 import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, LogoutRoundedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, SearchRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 
 const NAV_WIDTH = 280;
@@ -440,7 +441,7 @@ function NotAllowed({ pathname }) {
 export default function DashboardLayout() {
   const theme = useTheme();
   const { pathname, search } = useLocation();
-  const onLiveMap = pathname === '/operations' && new URLSearchParams(search).get('journey') === 'live';
+  const onLiveMap = pathname === '/operations' && (new URLSearchParams(search).get('journey') ?? DEFAULT_JOURNEY) === 'live';
   const { moduleOff } = usePort();
   const { canOpen, role } = useRole();
   // ≥1200px: full navigation. 900–1199px (iPad landscape): icon rail by default.

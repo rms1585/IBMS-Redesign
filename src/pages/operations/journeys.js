@@ -12,7 +12,9 @@ export const JOURNEYS = {
   rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon, color: 'grey' },
 };
 
-export const journeysOf = (port) => ['all', 'live', 'imp', 'exp', ...(port.hasPax ? ['pax'] : []), ...(port.hasRail ? ['rail'] : [])];
+// The Live map comes first and opens by default (product owner, 2026-12-21).
+export const DEFAULT_JOURNEY = 'live';
+export const journeysOf = (port) => ['live', 'all', 'imp', 'exp', ...(port.hasPax ? ['pax'] : []), ...(port.hasRail ? ['rail'] : [])];
 
 export const PERIODS = {
   today: { label: 'Today', name: 'today since 00:00', comparison: 'compared with the same hours yesterday' },

@@ -12,7 +12,7 @@ import ImportView from './operations/ImportView';
 import PaxView from './operations/PaxView';
 import RailView from './operations/RailView';
 import InOutChart from './operations/InOutChart';
-import { fill, JOURNEYS, journeysOf, PERIODS } from './operations/journeys';
+import { DEFAULT_JOURNEY, fill, JOURNEYS, journeysOf, PERIODS } from './operations/journeys';
 import JourneyTable from './operations/JourneyTable';
 import SpaceUsed from './operations/SpaceUsed';
 import useFreshness from './operations/useFreshness';
@@ -38,7 +38,7 @@ export default function PortOperations({ tv = false }) {
   const JourneyView = JOURNEY_VIEWS[state.journey];
   const isLive = state.journey === 'live';
   // All ports have a summary and the live map; one port has a tab for each of its journeys as well.
-  const tabs = state.allPorts ? ['all', 'live'] : journeysOf(port);
+  const tabs = state.allPorts ? ['live', 'all'] : journeysOf(port);
   // The right end of the tab row, where the Live map puts its clock (it knows the time and the layer).
   const [tabRowEnd, setTabRowEnd] = useState(null);
 
@@ -87,7 +87,7 @@ export default function PortOperations({ tv = false }) {
       {/* The hairline runs under the whole row, so it reaches past the tabs to the clock on the Live map. */}
       <Stack direction="row" alignItems="center" gap={2} sx={{ mb: tv ? 2 : 3, boxShadow: (th) => `inset 0 -1px 0 ${th.palette.divider}` }}>
         <Tabs
-          value={tabs.includes(state.journey) ? state.journey : 'all'} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
+          value={tabs.includes(state.journey) ? state.journey : DEFAULT_JOURNEY} onChange={(_, v) => state.setJourney(v)} variant="scrollable" allowScrollButtonsMobile
           // The TV canvas is scaled, and the sliding indicator measures the scaled tab, so it lands short and
           // off-centre; there the selected tab draws its own underline instead.
           sx={{ flex: 1, minWidth: 0, boxShadow: 'none', ...(tv && { '& .MuiTabs-indicator': { display: 'none' }, '& .MuiTab-root.Mui-selected': { boxShadow: (th) => `inset 0 -2px 0 ${th.palette.primary.main}` } }) }}

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRole } from '../../RoleContext';
 import { PILOT_PORTS } from '../../data/portOperations';
-import { PERIODS } from './journeys';
+import { DEFAULT_JOURNEY, PERIODS } from './journeys';
 
 export const ALL_PORTS = 'ALL';
 
@@ -23,7 +23,7 @@ export default function useOperationsState() {
   // HQ can also look across every pilot port at once (port=ALL); `port` then stays a real port for the TV.
   const allPorts = canPickPort && asked === ALL_PORTS;
   const period = PERIODS[params.get('period')] ? params.get('period') : 'today';
-  const journey = params.get('journey') ?? 'all';
+  const journey = params.get('journey') ?? DEFAULT_JOURNEY;
 
   const set = useCallback((key, value) => {
     setParams((prev) => {
