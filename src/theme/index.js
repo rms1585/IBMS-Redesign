@@ -53,6 +53,8 @@ export function createAppTheme(mode = 'light') {
       caption: { fontWeight: 400, fontSize: pxToRem(12), lineHeight: 16 / 12 },
       overline: { fontWeight: 700, fontSize: pxToRem(12), lineHeight: 16 / 12, textTransform: 'uppercase' },
       button: { fontWeight: 600, fontSize: pxToRem(14), lineHeight: 20 / 14, textTransform: 'none' },
+      // Dense panels only: the Live map's short band under the map (product owner, 2026-12-21). Not in the Figma style guide yet.
+      micro: { fontWeight: 400, fontSize: pxToRem(11), lineHeight: 14 / 11 },
       // Wall display sizes (Port operations on a 55-inch screen read from 3 to 4 m; audit T2, product owner
       // 2026-12-10). Used only inside wall mode, never on desktop pages.
       wallHero: { fontWeight: 700, fontSize: pxToRem(72), lineHeight: 80 / 72 },

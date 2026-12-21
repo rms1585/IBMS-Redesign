@@ -35,21 +35,21 @@ export function LiveBand({ port, onOpen }) {
   );
 }
 
-// Every text in the band is the theme's smallest size, caption (12px), so the short band shows more; weight, not
-// size, tells the title, the names and the notes apart (product owner, 2026-12-21).
+// Every text in the band is the theme's dense size, micro (11px), so the short band shows more; weight, not size,
+// tells the title, the names and the notes apart (product owner, 2026-12-21).
 function Column({ title, note, children, footer }) {
   const t = useT();
   return (
-    <Box component="section" sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', px: 1.5, py: 1.25 }}>
+    <Box component="section" sx={{ minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', bgcolor: 'background.paper', px: 1.5, pt: 0.75, pb: 1 }}>
       {/* The note has a line of its own, kept even when empty, so every panel's content starts at the same height. */}
-      <Box sx={{ mb: 0.5, minWidth: 0, flexShrink: 0 }}>
-        <Typography variant="caption" component="h3" noWrap sx={{ display: 'block', fontWeight: 700 }}>{t(title)}</Typography>
-        <Typography variant="caption" color="text.secondary" noWrap component="div" sx={{ minHeight: '1.5em' }}>{note}</Typography>
+      <Box sx={{ mb: 0.25, minWidth: 0, flexShrink: 0 }}>
+        <Typography variant="micro" component="h3" noWrap sx={{ display: 'block', fontWeight: 700 }}>{t(title)}</Typography>
+        <Typography variant="micro" color="text.secondary" noWrap component="div" sx={{ display: 'block', minHeight: (th) => `${th.typography.micro.lineHeight}em` }}>{note}</Typography>
       </Box>
       {/* The band is short, so what does not fit scrolls inside the panel; the page does not. 8px each side is room
           for the rows' hover background, which reaches past the text; 240px caps a panel where the layout is stacked. */}
       <Box sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', maxHeight: 240, overflowY: 'auto', overflowX: 'hidden', mx: -1, px: 1, scrollbarWidth: 'thin' }}>{children}</Box>
-      {footer && <Typography variant="caption" color="text.secondary" noWrap component="p" title={typeof footer === 'string' ? footer : undefined} sx={{ mt: 'auto', pt: 0.75, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{footer}</Typography>}
+      {footer && <Typography variant="micro" color="text.secondary" noWrap component="p" title={typeof footer === 'string' ? footer : undefined} sx={{ mt: 'auto', pt: 0.75, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>{footer}</Typography>}
     </Box>
   );
 }
@@ -73,19 +73,19 @@ function AttentionRow({ held, name, why, count, note, onClick }) {
       {/* Name and count on the first line, why and how long on the second, so the name has the row's whole width. */}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" alignItems="baseline" gap={1}>
-          <Typography variant="caption" fontWeight={600} noWrap sx={{ flex: 1 }}>{name}</Typography>
-          <Typography variant="caption" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{count}</Typography>
+          <Typography variant="micro" fontWeight={600} noWrap sx={{ flex: 1 }}>{name}</Typography>
+          <Typography variant="micro" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{count}</Typography>
         </Stack>
         <Stack direction="row" alignItems="baseline" gap={1}>
-          <Typography variant="caption" color="text.secondary" noWrap component="p" title={why} sx={{ flex: 1 }}>{why}</Typography>
-          <Typography variant="caption" color="text.secondary" component="p" sx={{ whiteSpace: 'nowrap' }}>{note}</Typography>
+          <Typography variant="micro" color="text.secondary" noWrap component="p" title={why} sx={{ flex: 1 }}>{why}</Typography>
+          <Typography variant="micro" color="text.secondary" component="p" sx={{ whiteSpace: 'nowrap' }}>{note}</Typography>
         </Stack>
       </Box>
     </RowButton>
   );
 }
 
-const Calm = () => { const t = useT(); return <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1 }}>{t('No truck has waited longer than usual.')}</Typography>; };
+const Calm = () => { const t = useT(); return <Typography variant="micro" component="p" color="text.secondary" sx={{ mt: 1 }}>{t('No truck has waited longer than usual.')}</Typography>; };
 
 function PlacesAttention({ port, onOpen }) {
   const t = useT();
@@ -151,11 +151,11 @@ function Storage({ port, onOpen }) {
                   '&.Mui-focusVisible': { outline: 2, outlineColor: 'primary.main' },
                 }}
               >
-                {few && <Typography variant="caption" fontWeight={600} aria-hidden sx={{ fontVariantNumeric: 'tabular-nums' }}>{percent}%</Typography>}
+                {few && <Typography variant="micro" fontWeight={600} aria-hidden sx={{ fontVariantNumeric: 'tabular-nums' }}>{percent}%</Typography>}
                 <Box aria-hidden sx={{ flex: 1, width: '100%', maxWidth: 36, display: 'flex', alignItems: 'flex-end', bgcolor: 'background.neutral', borderRadius: '2px 2px 0 0', overflow: 'hidden' }}>
                   <Box className="shed-level" sx={{ width: '100%', height: `${Math.min(100, percent)}%`, bgcolor: shed.full >= 0.95 ? 'warning.main' : 'grey.500' }} />
                 </Box>
-                {few && <Typography className="shed-name" variant="caption" color="text.secondary" aria-hidden noWrap>{shed.n === 1 ? say(t, ['Shed {n}', { n: 1 }]) : shed.n}</Typography>}
+                {few && <Typography className="shed-name" variant="micro" color="text.secondary" aria-hidden noWrap>{shed.n === 1 ? say(t, ['Shed {n}', { n: 1 }]) : shed.n}</Typography>}
               </ButtonBase>
             </Tooltip>
           );
@@ -163,7 +163,7 @@ function Storage({ port, onOpen }) {
       </Stack>
       {!few && (
         <Stack direction="row" justifyContent="space-between" aria-hidden sx={{ mt: 0.25, flexShrink: 0 }}>
-          {[1, sheds.length].map((n) => <Typography key={n} variant="caption" color="text.secondary">{say(t, ['Shed {n}', { n }])}</Typography>)}
+          {[1, sheds.length].map((n) => <Typography key={n} variant="micro" color="text.secondary">{say(t, ['Shed {n}', { n }])}</Typography>)}
         </Stack>
       )}
     </Column>
@@ -200,7 +200,7 @@ function LastHour({ codes, port }) {
         ))}
       </Stack>
       <Stack direction="row" justifyContent="space-between" aria-hidden sx={{ mt: 0.25, flexShrink: 0 }}>
-        {[hhmm(now() - 3600), hhmm(now() - 1800), t('now')].map((x) => <Typography key={x} variant="caption" color="text.secondary">{x}</Typography>)}
+        {[hhmm(now() - 3600), hhmm(now() - 1800), t('now')].map((x) => <Typography key={x} variant="micro" color="text.secondary">{x}</Typography>)}
       </Stack>
     </Column>
   );
@@ -213,16 +213,16 @@ function Activity({ code, onOpen }) {
   const rows = world.feed.filter((f) => !code || f.port === code).slice(0, 30);
   return (
     <Column title="Activity">
-      {!rows.length && <Typography variant="caption" component="p" color="text.secondary" sx={{ mt: 1 }}>{t('Movements appear here as they happen.')}</Typography>}
+      {!rows.length && <Typography variant="micro" component="p" color="text.secondary" sx={{ mt: 1 }}>{t('Movements appear here as they happen.')}</Typography>}
       <>
         {rows.map((f) => {
           const truck = code && findTruck(f.truck);
           const body = (
             <>
-              <Typography variant="caption" color="text.secondary" component="time" sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, width: 36 }}>{hhmm(f.at)}</Typography>
-              <Typography variant="caption" component="span" noWrap sx={{ minWidth: 0, flex: 1 }}>
+              <Typography variant="micro" color="text.secondary" component="time" sx={{ fontVariantNumeric: 'tabular-nums', flexShrink: 0, width: 36 }}>{hhmm(f.at)}</Typography>
+              <Typography variant="micro" component="span" noWrap sx={{ minWidth: 0, flex: 1 }}>
                 {!code && <Box component="b" sx={{ fontWeight: 600 }}>{t(f.portName)} </Box>}
-                <Plate sx={{ typography: 'caption', fontWeight: 700 }}>{f.plate}</Plate>{' '}
+                <Plate sx={{ fontSize: 'inherit', lineHeight: 'inherit' }}>{f.plate}</Plate>{' '}
                 <Box component="span" sx={{ color: f.kind === 'held' ? 'error.text' : 'text.secondary' }}>{say(t, f.text)}</Box>
               </Typography>
             </>
