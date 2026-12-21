@@ -104,7 +104,7 @@ function JourneyName({ journey, Icon, label, unit }) {
   const theme = useTheme();
   const j = JOURNEYS[journey];
   const RowIcon = Icon ?? j.Icon;
-  const tone = j.color === 'grey' ? { main: theme.palette.grey[500], dark: theme.palette.text.secondary } : theme.palette[j.color];
+  const tone = theme.palette[j.color];
   return (
     <Stack direction="row" alignItems="center" gap={1.5}>
       <Box sx={{ width: 36, height: 36, borderRadius: 1.25, display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: alpha(tone.main, 0.12), color: theme.palette.mode === 'light' ? tone.dark : tone.light ?? tone.main }}>

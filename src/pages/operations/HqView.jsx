@@ -32,7 +32,7 @@ export default function HqView({ period, now, onOpenPort }) {
   const blue = theme.palette.info.main;
   const orange = theme.palette.warning.main;
   const grey = theme.palette.grey[400];
-  const railGrey = theme.palette.grey[600];
+  const violet = theme.palette.violet.main;
 
   // Time in port across the ports is weighted by each port's foreign trucks, so a quiet port does not skew it.
   const trucks = cur((p) => p.fIn) || 1;
@@ -53,7 +53,7 @@ export default function HqView({ period, now, onOpenPort }) {
           <StatCard key="pax" title="Passengers" value={formatCount(cur(pax))} compare={compare(cur(pax), prev(pax))}
             parts={[{ label: 'in', value: cur((p) => p.paxIn), color: orange }, { label: 'out', value: cur((p) => p.paxOut), color: grey }]} />,
           <StatCard key="bus" title="Buses and rail" value={fill(t('{n} buses'), { n: formatCount(cur((p) => p.bus)) })} compare={fill(t('{n} rail wagons'), { n: formatCount(cur((p) => p.wagons)) })}
-            parts={[{ label: 'buses', value: cur((p) => p.bus), color: orange }, { label: 'wagons', value: cur((p) => p.wagons), color: railGrey }]} />,
+            parts={[{ label: 'buses', value: cur((p) => p.bus), color: orange }, { label: 'wagons', value: cur((p) => p.wagons), color: violet }]} />,
           <StatCard key="time" title="Time in port, foreign truck" value={formatMinutes(minutes)} compare={againstUsual(minutes, usualMinutes)}
             footer={fill(t('1 in 10 over {t} at {port}'), { t: formatMinutes(slowest.p.importP90), port: slowest.port.name })}>
             <UsualBar mins={minutes} usual={usualMinutes} />
@@ -63,7 +63,7 @@ export default function HqView({ period, now, onOpenPort }) {
               { label: '', value: cur((p) => p.impRev), color: green },
               { label: '', value: cur((p) => p.expRev), color: blue },
               { label: '', value: cur((p) => p.paxRev + p.busRev), color: orange },
-              { label: '', value: cur((p) => p.railRev), color: railGrey },
+              { label: '', value: cur((p) => p.railRev), color: violet },
               { label: 'VAT for govt, on top', value: Math.round(cur((p) => p.rev) * VAT), display: formatBDT(Math.round(cur((p) => p.rev) * VAT)), color: grey },
             ]} />,
         ]}

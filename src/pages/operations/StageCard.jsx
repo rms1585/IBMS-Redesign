@@ -11,7 +11,8 @@ const SLOW_AT = 10;
 // One stage of a journey: how many are there now (big), minutes per truck against usual (bar, tick = usual),
 // and what was done in the period (last line). `kind`: 'stage' (in the port), 'outside' (beyond the port,
 // dashed) or 'other' (an exception or another agency's step, grey).
-export default function StageCard({ number, name, status, now, nowText, mins, usual, done, kind = 'stage' }) {
+// `accent` is the journey's palette colour for the stage's top edge (Rail draws in violet; the rest in green).
+export default function StageCard({ number, name, status, now, nowText, mins, usual, done, kind = 'stage', accent = 'primary' }) {
   const t = useT();
   const over = mins == null ? 0 : mins - usual;
   const slow = kind === 'stage' && over >= SLOW_AT;
@@ -21,7 +22,7 @@ export default function StageCard({ number, name, status, now, nowText, mins, us
         height: '100%', minWidth: 0, p: 1.25, borderRadius: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5,
         bgcolor: kind === 'stage' ? 'background.paper' : 'background.neutral',
         border: `1px ${kind === 'outside' ? 'dashed' : 'solid'} ${th.palette.divider}`,
-        borderTop: `3px solid ${slow ? th.palette.warning.main : kind === 'stage' ? th.palette.primary.main : th.palette.divider}`,
+        borderTop: `3px solid ${slow ? th.palette.warning.main : kind === 'stage' ? th.palette[accent].main : th.palette.divider}`,
       })}
     >
       {/* In a narrow card the status drops under the name, and a long name breaks, so nothing leaves the card. */}

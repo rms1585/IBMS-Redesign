@@ -857,7 +857,8 @@ wireframe: the overview, the four journey views and the HQ view across ports. Th
   passengers, time in port with usual), each port row opens that port, and three trends: the last 7 days and today,
   the chosen period drawn at full strength and the rest faint. The wireframe lists 20 ports; the demo has the three
   pilot ports, so the "N other ports" roll-up is not shown.
-- **Colour:** journeys have a coloured icon tile (import green, export blue, passengers orange, rail grey) and always
+- **Colour:** journeys have a coloured icon tile (import green, export blue, passengers orange, rail violet: #8A4FBF from the live-dashboard mock-up, a palette
+  colour added 2026-12-21 because grey made the Rail tab look like a wireframe; not in the Figma design system yet) and always
   their name. In the chart, in is brand green and out brand blue, as on the Dashboard (product owner, overriding the
   audit's neutral-grey advice). Status stays as before: slow is amber, red only for holds and stops, and attention
   items are tinted in their status colour with the word in a pill.

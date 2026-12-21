@@ -74,6 +74,19 @@ export const error = {
   contrastText: '#FFFFFF',
 };
 
+// Violet: the Rail journey's colour (product owner, 2026-12-21, from the live-dashboard mock-up's #8A4FBF). Not in the
+// Figma design system yet; the other journeys took its green, blue and orange, and red means a problem.
+// Text #6B3A99 is 7.8:1 on white and 6.4:1 on its own 14% tint; white on #8A4FBF is 5.3:1.
+export const violet = {
+  lighter: '#F5EEFC',
+  light: '#C9A9E6',
+  main: '#8A4FBF',
+  dark: '#6B3A99',
+  darker: '#45236A',
+  text: '#6B3A99',
+  contrastText: '#FFFFFF',
+};
+
 // Translucent overlays: the design system's Grey/8–48% styles are tints of Grey/800.
 // On dark surfaces Grey/800 disappears, so dark mode tints Grey/500 instead.
 export const overlayBase = (mode) => (mode === 'light' ? grey[800] : grey[500]);
@@ -91,6 +104,7 @@ export function createPalette(mode) {
     success: light ? success : { ...success, text: success.light },
     warning,
     error: light ? error : { ...error, text: error.light },
+    violet: light ? violet : { ...violet, text: violet.light },
     grey,
     common: { black: '#000000', white: '#FFFFFF' },
     divider: alpha(overlay, light ? 0.12 : 0.2),

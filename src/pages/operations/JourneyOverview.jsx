@@ -56,7 +56,7 @@ export default function JourneyOverview({ port, period, onOpen }) {
 function JourneyIcon({ journey }) {
   const theme = useTheme();
   const j = JOURNEYS[journey];
-  const c = j.color === 'grey' ? { main: theme.palette.grey[500], text: theme.palette.text.secondary } : theme.palette[j.color];
+  const c = theme.palette[j.color];
   const ink = theme.palette.mode === 'light' ? c.text ?? c.dark : c.light ?? theme.palette.text.secondary;
   return (
     <Box sx={{ width: 48, height: 48, borderRadius: '12px', display: 'grid', placeItems: 'center', flexShrink: 0, bgcolor: alpha(c.main, 0.14), color: ink }}>

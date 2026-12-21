@@ -9,7 +9,7 @@ export const JOURNEYS = {
   imp: { label: 'Import', unit: 'trucks', Icon: LocalShippingRoundedIcon, color: 'primary' },
   exp: { label: 'Export', unit: 'trucks', Icon: PublicRoundedIcon, color: 'info' },
   pax: { label: 'Passengers and buses', short: 'Passengers', unit: 'people', Icon: DirectionsBusRoundedIcon, color: 'warning' },
-  rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon, color: 'grey' },
+  rail: { label: 'Rail', unit: 'wagons', Icon: TrainRoundedIcon, color: 'violet' },
 };
 
 // The Live map comes first and opens by default (product owner, 2026-12-21).

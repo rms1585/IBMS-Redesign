@@ -28,7 +28,7 @@ export default function RailView({ port, period }) {
   const { live } = port;
   const when = periodWord(t, period);
   const grey = theme.palette.grey[400];
-  const rail = theme.palette.grey[600];
+  const rail = theme.palette.violet.main;
   const siding = live.wagonsInSiding ?? 0;
   const handled = live.railUnloading + live.railToRoad;
   const released = Math.max(0, p.wagons - p.wagonsPassThrough - siding);
@@ -58,27 +58,27 @@ export default function RailView({ port, period }) {
       >
         {/* On the TV the cargo and other lanes sit side by side, so the flow is half as tall. */}
         <Box sx={{ display: 'grid', gridTemplateColumns: tv ? '1fr 16px 1fr 16px 5fr 16px 1fr' : '1fr 16px 1fr 16px 2.6fr 16px 1fr', alignItems: 'stretch' }}>
-          <StageCard number={1} name="Train into the siding" now={siding} nowText={t('wagons now')}
+          <StageCard accent="violet" number={1} name="Train into the siding" now={siding} nowText={t('wagons now')}
             done={<><B>{formatCount(p.trains)}</B> {t(p.trains === 1 ? 'train' : 'trains')} · <B>{formatCount(p.wagons)}</B> {t('wagons')}</>} />
           <FlowArrow />
-          <StageCard number={2} name="Seal and condition check" done={t('rake record from the train manifest')} />
+          <StageCard accent="violet" number={2} name="Seal and condition check" done={t('rake record from the train manifest')} />
           <FlowArrow />
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: tv ? '1fr 1fr' : '1fr' }}>
             <Lane label={<LaneLabel title="Cargo" text="unloaded here or moved to a road truck" />}>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                <StageCard name="Unload into shed or yard" now={live.railUnloading} nowText={t('wagons now')} done={<><B>{formatCount(p.wagonsUnloaded)}</B> {t('wagons')} {when}</>} />
-                <StageCard name="Wagon to road truck" now={live.railToRoad} nowText={t('wagons now')} done={<><B>{formatCount(p.wagonsToRoad)}</B> {t('wagons · local truck at the inland gate')}</>} />
+                <StageCard accent="violet" name="Unload into shed or yard" now={live.railUnloading} nowText={t('wagons now')} done={<><B>{formatCount(p.wagonsUnloaded)}</B> {t('wagons')} {when}</>} />
+                <StageCard accent="violet" name="Wagon to road truck" now={live.railToRoad} nowText={t('wagons now')} done={<><B>{formatCount(p.wagonsToRoad)}</B> {t('wagons · local truck at the inland gate')}</>} />
               </Box>
             </Lane>
             <Lane label={<LaneLabel title="Other" text="vehicles and wagons passing through" />}>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
-                <StageCard name="Self-driven vehicles" now={live.railVehiclesWaiting} nowText={t('waiting')} done={<><B>{formatCount(p.wagonsSelfDriven)}</B> {t('wagons · drive out on own pass')}</>} />
-                <StageCard name="Pass-through wagons" now={0} nowText={t('now')} done={<><B>{formatCount(p.wagonsPassThrough)}</B> {t('recorded in and out')}</>} />
+                <StageCard accent="violet" name="Self-driven vehicles" now={live.railVehiclesWaiting} nowText={t('waiting')} done={<><B>{formatCount(p.wagonsSelfDriven)}</B> {t('wagons · drive out on own pass')}</>} />
+                <StageCard accent="violet" name="Pass-through wagons" now={0} nowText={t('now')} done={<><B>{formatCount(p.wagonsPassThrough)}</B> {t('recorded in and out')}</>} />
               </Box>
             </Lane>
           </Box>
           <FlowArrow />
-          <StageCard number={3} name="Empty wagons released" done={<><B>{formatCount(released)}</B> {t('handed back')}</>} />
+          <StageCard accent="violet" number={3} name="Empty wagons released" done={<><B>{formatCount(released)}</B> {t('handed back')}</>} />
         </Box>
       </FlowCard>
 
