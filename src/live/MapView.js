@@ -485,6 +485,8 @@ export default class MapView {
     boxes.forEach((b) => this.taken.push(grow(b, 2)));
     const tags = gps && !truck ? this.placeTags(site, sorted) : [];
     if (gps) this.placeThings(site);
+    // Sheds are drawn the same with or without GPS, so their hover card (number, how full) shows in Scans only too.
+    else this.shedThings(site);
     this.looseLabels(site);
 
     if (gps) {
@@ -607,12 +609,16 @@ export default class MapView {
     if (site.rail) this.looseText(say(tr, ['Rail siding, {n} wagons', { n: site.rail.wagons }]), this.sx(site.rail.x0 + 300), this.sy(site.rail.y) + 16 * u, 11 * u, k.ink, { weight: 600, align: 'left' });
   }
 
+  shedThings(site) {
+    site.sheds.forEach((s) => this.boxThing({ type: 'shed', shed: s.n }, this.toScreen(s)));
+  }
+
   // Places, sheds and cameras can be picked; a truck drawn on top still wins the click.
   placeThings(site) {
     const { c, settings: { colours: k, unit: u } } = this;
     [...YARDS, 'wbI', 'wbX'].forEach((key) => this.boxThing({ type: 'place', place: key }, this.toScreen(site.zones[key])));
     site.gates.forEach((g) => this.boxThing({ type: 'place', place: g.key }, this.toScreen({ x: g.x - 35, y: ROAD - 50, w: 70, h: 100 })));
-    site.sheds.forEach((s) => this.boxThing({ type: 'shed', shed: s.n }, this.toScreen(s)));
+    this.shedThings(site);
     site.cameras.forEach((camera) => {
       const [x, y] = this.onMap(camera);
       this.circle(x, y, 9 * u);
