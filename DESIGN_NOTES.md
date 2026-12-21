@@ -1359,7 +1359,7 @@ they differ.
 ## Live map on the Dashboard (2026-12-20, branch `live-gps-map`)
 
 - From the product owner's mock-up (`dashboard-live.html`). A new "Live map" tab, first in the row and the page's default
-  view since 2026-12-21 (the TV's Back key returns to it): every truck with
+  view since 2026-12-21 (the TV's Back key returns to it; "All journeys" got its own icon, an overview of tiles, the same day): every truck with
   a GPS device on the port's site plan, over satellite imagery at Benapole. "All ports" has Summary and Live map; its map shows
   the country with one bubble per port. The TV display has both.
 - **Simulated.** Trucks, drivers, plates and positions are invented in `src/live/` and are not in the demo record, so a truck on

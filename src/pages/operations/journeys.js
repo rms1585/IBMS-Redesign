@@ -1,9 +1,9 @@
-import { DirectionsBusRoundedIcon, LocalShippingRoundedIcon, LocationOnRoundedIcon, PublicRoundedIcon, TrainRoundedIcon } from '../../components/icons';
+import { AllJourneysIcon, DirectionsBusRoundedIcon, LocalShippingRoundedIcon, LocationOnRoundedIcon, PublicRoundedIcon, TrainRoundedIcon } from '../../components/icons';
 
 // Each journey has an icon, a name and a palette colour for its icon tile (product owner, 2026-12-10).
 // The name always goes with the colour, so colour is never the only key (Annex 24.8).
 export const JOURNEYS = {
-  all: { label: 'All journeys' },
+  all: { label: 'All journeys', Icon: AllJourneysIcon },
   // Not a journey but a view of them: where every truck is right now (product owner, 2026-12-20).
   live: { label: 'Live map', Icon: LocationOnRoundedIcon },
   imp: { label: 'Import', unit: 'trucks', Icon: LocalShippingRoundedIcon, color: 'primary' },

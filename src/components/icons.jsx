@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon, Layers01Icon, Location01Icon, MinusSignIcon, Analytics01Icon, AnalyticsDownIcon, AnalyticsUpIcon, ArrowDataTransferHorizontalIcon, ArrowDown01Icon,
   ArrowLeft01Icon, ArrowRight01Icon, ArrowUpRight01Icon, Briefcase01Icon, Bus01Icon, Cancel01Icon, CancelCircleIcon, Cash01Icon, CheckListIcon,
-  CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
+  CheckmarkCircle02Icon, Clock01Icon, ContainerTruck02Icon, CreditCardIcon, DashboardCircleIcon, DashboardSquare01Icon, DeliveryTruck01Icon,
   DocumentValidationIcon, Download01Icon, FileUploadIcon, ForkliftIcon, Globe02Icon, GridViewIcon, Home01Icon, InboxIcon, JusticeScale01Icon,
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   SmartPhone01Icon, Camera01Icon, IdentityCardIcon, Call02Icon,
@@ -125,6 +125,8 @@ export const TranslateRoundedIcon = createIcon(TranslateIcon, 'TranslateRoundedI
 export const ShieldRoundedIcon = createIcon(Shield01Icon, 'ShieldRoundedIcon');
 // Posting and holding area tabs (2026-12-15).
 export const AssignPostingIcon = createIcon(ClipboardListIcon, 'AssignPostingIcon');
+// Every journey at once on the Dashboard: an overview of tiles, unused elsewhere so it means only that.
+export const AllJourneysIcon = createIcon(DashboardCircleIcon, 'AllJourneysIcon');
 export const ProposedIcon = createIcon(SentIcon, 'ProposedIcon');
 export const HoldingAreaIcon = createIcon(SquareParkingIcon, 'HoldingAreaIcon');
 export const FilterListRoundedIcon = createIcon(FilterIcon, 'FilterListRoundedIcon');
