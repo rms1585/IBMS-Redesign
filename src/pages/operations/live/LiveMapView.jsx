@@ -26,7 +26,7 @@ const STACKED_BELOW = 720;
 // owner, 2026-12-21). The TV canvas is always 1920 wide, so the TV always takes the wide column.
 const SIDE_WIDTH = 220;
 const SIDE_WIDTH_WIDE = 360;
-const WIDE_SCREEN = 1600;
+const WIDE_SCREEN = 1920;
 
 // The Live map (from the product owner's mock-ups, 2026-12-20 and 12-21): every truck with a GPS device on the port's
 // site plan, or, with no `code`, every port on the country. The cameras (or, for all ports, the ports) run down the
