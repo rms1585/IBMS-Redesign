@@ -38,7 +38,10 @@ function Screen({ code, tv, t, theme, onOpenPort }) {
   const panelRef = useRef(null);
   const gridRef = useRef(null);
   const fitHeight = useFitToScreen(gridRef, !tv);
-  const [options, setOptions] = useState({ filter: 'all', picture: true, gps: true });
+  // A port's map opens on the drawn plan with scan counts (product owner, 2026-12-21): that is what the port can show
+  // today, before GPS devices are fitted. Satellite and GPS are one tap away in Map layers. The all-ports map keeps
+  // its satellite picture, which is what makes the country readable.
+  const [options, setOptions] = useState({ filter: 'all', picture: !code, gps: !code });
   const [tab, setTab] = useState((code ? PORT_TABS : COUNTRY_TABS)[0].value);
   // What is open in the panel, with the way back: a place, then a truck in it.
   const [trail, setTrail] = useState([]);
