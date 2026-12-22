@@ -9,6 +9,13 @@ import {
   ChevronRightRoundedIcon, PeopleAltRoundedIcon, HistoryRoundedIcon, BadgeRoundedIcon,
 } from '../components/icons';
 import Label from '../components/Label';
+import blpaLogo from '../assets/blpa-logo.png';
+import seliseLogo from '../assets/selise-logo.png';
+import portView from '../assets/login-port-illustration.svg';
+
+// Sky stops of login-port-illustration.svg (mock-up; not yet in the theme).
+const SKY_TOP = '#DDEDE6';
+const SKY_BOTTOM = '#EEF1DD';
 import PayDialog from '../components/PayDialog';
 import { withSeedDocs } from '../pages/CfExtras';
 import { INITIAL_BD, LiveStatus, bdSteps, indianSteps, routeOf } from '../pages/CfTrucks';
@@ -1096,13 +1103,29 @@ export function MobileLogin() {
   };
   const roles = [['cf', 'C&F Agent', 'Clearing and forwarding'], ['importer', 'Importer', 'Trader / consignee']];
   return (
-    <Box component="form" noValidate onSubmit={submit} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2.5, pt: 'calc(56px + env(safe-area-inset-top))', pb: 3, bgcolor: 'background.neutral', display: 'flex', flexDirection: 'column' }}>
-      <Stack alignItems="center" sx={{ mb: 3.5 }}>
-        <Box sx={{ width: 72, height: 72, borderRadius: '20px', bgcolor: 'primary.main', color: 'common.white', display: 'grid', placeItems: 'center', fontSize: 20, fontWeight: 800, letterSpacing: 0.5 }}>IBMS</Box>
-        <Typography sx={{ mt: 2, fontSize: 24, fontWeight: 700 }}>{t('Land Port Services')}</Typography>
-        <Typography variant="body2" color="text.secondary">{t('Integrated Border Management System')}</Typography>
+    <Box component="form" noValidate onSubmit={submit} sx={{
+      position: 'relative', flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column',
+      px: 2.5, pt: 'calc(64px + env(safe-area-inset-top))', pb: 'calc(24px + env(safe-area-inset-bottom))',
+      // The artwork's own sky colours, carried up the whole screen so the illustration can sit small at the bottom.
+      background: `linear-gradient(to bottom, ${SKY_TOP}, ${SKY_BOTTOM})`,
+    }}>
+      <Box aria-hidden sx={{
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, pointerEvents: 'none',
+        backgroundImage: `url("${portView}")`, backgroundSize: 'cover', backgroundPosition: 'center bottom',
+        // Fade the artwork's sky into the screen gradient so there is no seam.
+        maskImage: 'linear-gradient(to bottom, transparent, black 45%)', WebkitMaskImage: 'linear-gradient(to bottom, transparent, black 45%)',
+      }} />
+      <Stack alignItems="center" sx={{ position: 'relative', mb: 5.5, textAlign: 'center' }}>
+        <Box component="img" src={blpaLogo} alt={t('Bangladesh Land Port Authority')} sx={{ width: 72, height: 72, mb: 1.5 }} />
+        <Typography variant="h6">{t('Land Port Services')}</Typography>
+        <Typography variant="body2" color="grey.700">{t('Integrated Border Management System')}</Typography>
+        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mt: 1.5 }}>
+          <Typography variant="caption" sx={{ color: 'primary.dark' }}>{t('Developed by')}</Typography>
+          <Box component="img" src={seliseLogo} alt="SELISE digital platforms" sx={{ height: 32, width: 'auto', display: 'block' }} />
+        </Stack>
       </Stack>
-      <Box sx={{ bgcolor: 'background.paper', borderRadius: '20px', border: 1, borderColor: 'divider', p: 2.5 }}>
+      {/* See-through card with a hairline border, so the sky shows behind it (Figma "Mobile / Sign in", 2026-12-21). */}
+      <Box sx={{ position: 'relative', borderRadius: '20px', border: '0.25px solid', borderColor: 'primary.dark', p: 2.5 }}>
         <Typography variant="subtitle2" sx={{ mb: 1 }}>{t('Sign in as')}</Typography>
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2 }} role="radiogroup" aria-label={t('Sign in as')}>
           {roles.map(([k, label, sub]) => {
@@ -1110,15 +1133,15 @@ export function MobileLogin() {
             return (
               <ButtonBase key={k} role="radio" aria-checked={on} onClick={() => setRole(k)} sx={{
                 display: 'block', textAlign: 'left', p: 1.5, borderRadius: '14px', border: on ? 2 : 1, minHeight: 84,
-                borderColor: on ? 'primary.main' : 'divider', bgcolor: on ? (th) => alpha(th.palette.primary.main, 0.08) : 'background.paper',
+                borderColor: on ? 'primary.main' : 'divider', bgcolor: on ? (th) => alpha(th.palette.primary.main, 0.16) : 'background.paper',
               }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 700, color: on ? 'primary.darker' : 'text.primary' }}>{t(label)}</Typography>
-                <Typography variant="body2" sx={{ color: on ? 'primary.dark' : 'text.secondary', lineHeight: 1.3 }}>{t(sub)}</Typography>
+                <Typography variant="body2" sx={{ color: on ? 'primary.darker' : 'text.secondary', lineHeight: 1.3 }}>{t(sub)}</Typography>
               </ButtonBase>
             );
           })}
         </Box>
-        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: '14px', bgcolor: 'background.neutral' }}>
+        <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: '14px', bgcolor: 'grey.50' }}>
           <BadgeRoundedIcon sx={{ fontSize: 20, color: 'text.secondary', flexShrink: 0 }} />
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" component="div">{t("You'll sign in as")}</Typography>
@@ -1129,8 +1152,8 @@ export function MobileLogin() {
         </Stack>
         {!online && <Alert severity="warning" sx={{ mb: 1.5 }}>{t('No connection. Check your internet, then log in.')}</Alert>}
         <Button type="submit" fullWidth size="large" variant="contained" disabled={!online} sx={{ height: 52, fontSize: 16 }}>{t('Log in')}</Button>
+        <Typography variant="caption" color="text.secondary" component="p" sx={{ textAlign: 'center', mt: 2 }}>{t('Bangladesh Land Port Authority · Test build, no password needed')}</Typography>
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mt: 'auto', pt: 3 }}>{t('Bangladesh Land Port Authority · Test build, no password needed')}</Typography>
     </Box>
   );
 }

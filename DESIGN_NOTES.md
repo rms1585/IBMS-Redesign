@@ -1492,3 +1492,7 @@ they differ.
 - The headline is about a quarter smaller (3.25rem at its widest, was 4.25rem) and the "Bangladesh Land Port Authority" line above it shrank to match, so the title no longer competes with the login card.
 - Under the title: "Developed by" and the SELISE digital platforms logo, 44px tall. Left-aligned on desktop, centred on phones like the rest of the title.
 - The logo is `src/assets/selise-logo.png`, cut from the supplied SVG (which only wrapped a PNG) at twice its display size, 18 KB.
+
+## Mobile app login: redesign, smaller title, "Developed by SELISE" (2026-12-22)
+- Ships the 21 Dec redesign that had been waiting uncommitted (Figma "Mobile / Sign in"): the port illustration small at the bottom, fading into the artwork's own sky gradient up the screen; the BLPA logo instead of the green "IBMS" box; a see-through card with a hairline border; the test-build note moved inside the card.
+- Same change as the desktop login: "Land Port Services" drops from h5 to h6, and "Developed by" plus the SELISE logo (32px tall) sits under the subtitle.
