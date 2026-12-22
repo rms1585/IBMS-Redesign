@@ -9,9 +9,9 @@ import {
   Invoice01Icon, LockIcon, Menu01Icon, Moon02Icon, MoreHorizontalIcon, MoreVerticalIcon, Notification01Icon, Notification03Icon,
   SmartPhone01Icon, Camera01Icon, IdentityCardIcon, Call02Icon,
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
-  Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
+  Tick02Icon, Train01Icon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
   ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
-  AnchorIcon, AuctionIcon, Calendar03Icon, Car01Icon, Copy01Icon, FileEditIcon, FileNotFoundIcon, Files01Icon, Flag02Icon, LaborIcon, LeftToRightListNumberIcon, Logout03Icon, MapsIcon, Megaphone01Icon, PackageIcon, PassportIcon, PencilEdit02Icon, UserCheck01Icon, UserMultipleIcon, WorkHistoryIcon,
+  AnchorIcon, AuctionIcon, Calendar03Icon, Car01Icon, Copy01Icon, FileEditIcon, FileNotFoundIcon, Files01Icon, Flag02Icon, LaborIcon, LeftToRightListNumberIcon, Logout03Icon, MapsIcon, Megaphone01Icon, PackageIcon, PassportIcon, PencilEdit02Icon, UserCheck01Icon, UserMultipleIcon, WorkHistoryIcon, Task01Icon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -124,8 +124,9 @@ export const CloudOffRoundedIcon = createIcon(WifiDisconnected01Icon, 'CloudOffR
 export const FullscreenRoundedIcon = createIcon(FullScreenIcon, 'FullscreenRoundedIcon');
 export const TranslateRoundedIcon = createIcon(TranslateIcon, 'TranslateRoundedIcon');
 export const ShieldRoundedIcon = createIcon(Shield01Icon, 'ShieldRoundedIcon');
-// Posting and holding area tabs (2026-12-15).
-export const AssignPostingIcon = createIcon(ClipboardListIcon, 'AssignPostingIcon');
+// Posting and holding area tabs (2026-12-15). Task01 rather than ClipboardList: that one draws its clipboard as a
+// filled shape, so it looked bolder than every other line icon (product owner, 2026-12-22).
+export const AssignPostingIcon = createIcon(Task01Icon, 'AssignPostingIcon');
 // Every journey at once on the Dashboard: an overview of tiles, unused elsewhere so it means only that.
 export const AllJourneysIcon = createIcon(DashboardCircleIcon, 'AllJourneysIcon');
 export const ProposedIcon = createIcon(SentIcon, 'ProposedIcon');

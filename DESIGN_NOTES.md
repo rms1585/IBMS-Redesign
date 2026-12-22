@@ -1485,3 +1485,5 @@ they differ.
   the label (the theme's default for tabs). The icons live in `components/icons.jsx` as `…TabIcon`.
 - Left without icons on purpose: the second tab row inside Warehousing's Aging and auction, which sits under a
   first-level row and would compete with it, and SegmentedTabs (second level).
+- **Assign posting icon** (same day): swapped from Hugeicons ClipboardList to Task01. ClipboardList draws its clipboard
+  as a filled shape, so it looked bolder than every other line icon. No other tab icon has a filled shape.
