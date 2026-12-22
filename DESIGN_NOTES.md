@@ -1499,4 +1499,4 @@ they differ.
 
 ## Sidebar foot: "Developed by SELISE" replaces the demo card (2026-12-22)
 - The green "Benapole · BNSW live / Demo data. Reset from the user menu." card at the foot of the desktop sidebar is gone. BNSW-down mode is still announced by the banner at the top of every screen, and Reset demo is still in the user menu.
-- In its place: a white box with a hairline border, "Developed by" and the SELISE logo (32px tall). It stays at the foot of the sidebar because only the menu above it scrolls. Hidden when the sidebar is collapsed.
+- In its place: a white box, no border, "Developed by" and the SELISE logo (24px tall), 8px from the bottom edge. It stays at the foot of the sidebar because only the menu above it scrolls. Hidden when the sidebar is collapsed.
