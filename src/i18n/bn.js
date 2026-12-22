@@ -2281,6 +2281,7 @@ const bn = {
   'open': 'চলমান',
   'Assigned': 'নিয়োগ হয়েছে',
   'At the port': 'বন্দরে',
+  'Expected': 'আসছে',
   'Awaiting release': 'ছাড়ের অপেক্ষায়',
   'Delivering': 'ডেলিভারি চলছে',
   'Trucks right now': 'এখনকার ট্রাক',

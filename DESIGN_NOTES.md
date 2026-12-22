@@ -1331,6 +1331,9 @@ they differ.
   agent per Bill of Entry, changes it, gives it more Bills of Entry, or removes it. An agent is locked once Customs
   releases the goods and cannot be removed, only changed, while they are at the port. The importer pays any of its
   bills, not only delivery-request ones. The demo importer picker is gone.
+- **C&F Trucks table has a Status column** (2026-12-22): Expected (grey), At the port (amber), Left the port (green),
+  the same three the Status filter offers, so a filtered list explains itself. It sorts in that order, and sits before
+  Last step, which still names the exact step.
 - **Each tab has its own address** (`/cf-portal/bills`, `/trader-portal/manifests/<number>`), so the browser's Back works.
 - **Kept on the desktop only:** Download the record, the Track timeline, sortable columns, and tying a truck that
   arrived before its manifest.

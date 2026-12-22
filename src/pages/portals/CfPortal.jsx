@@ -176,6 +176,11 @@ export function CfManifests() {
 
 // ----- Trucks -----
 
+const STAGE_LABEL = Object.fromEntries(STATUS_OPTIONS.map((o) => [o.value, o.label]));
+const STAGE_ORDER = { expected: 0, port: 1, left: 2 };
+// Amber while the truck is inside, green once it has left; blue and green on their own would echo the Foreign and Inland tags.
+const STAGE_COLOR = { expected: 'default', port: 'warning', left: 'success' };
+
 export function CfTrucksPage() {
   const t = useT();
   const open = useOpenManifest();
@@ -215,6 +220,8 @@ export function CfTrucksPage() {
             label: 'Manifest', nowrap: true,
             render: (x) => <><Id>{x.mid}</Id>{x.boes.length > 0 && <Typography variant="caption" color="text.secondary" component="div">{x.boes[0]}{x.boes.length > 1 ? ` +${x.boes.length - 1}` : ''}</Typography>}</>,
           },
+          // The same three stages the Status filter offers, so a filtered list explains itself (product owner, 2026-12-22).
+          { label: 'Status', nowrap: true, sortValue: (x) => STAGE_ORDER[x.stage], render: (x) => <Label color={STAGE_COLOR[x.stage]}>{t(STAGE_LABEL[x.stage])}</Label> },
           { label: 'Last step', render: (x) => { const { Icon } = x.chip; return <Label startIcon={<Icon sx={{ fontSize: 16 }} />}>{t(x.chip.label)}</Label>; } },
           {
             label: 'Details', sortable: false,
