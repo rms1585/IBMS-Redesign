@@ -24,6 +24,9 @@ const loadLocal = () => {
       // A record saved before the ten posting-queue trucks existed gets them added once (2026-12-01).
       // and the ten Warehousing trucks (2026-12-01).
       const saved = JSON.parse(raw);
+      // The demo's times are set relative to when it was seeded, so a record from an earlier day shows yesterday's
+      // trucks and empty "today" lists. Start each day from fresh demo data (product owner, 2026-12-22).
+      if (!saved.seededAt || dayKey(saved.seededAt) !== dayKey()) return createSeed();
       for (const demo of [postingDemo(), warehouseDemo(), transshipDemo()]) {
         const has = new Set((saved.visits ?? []).map((v) => v.id));
         if (saved.visits && !demo.visits.every((v) => has.has(v.id))) {

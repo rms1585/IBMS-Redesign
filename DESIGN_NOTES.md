@@ -1469,3 +1469,10 @@ they differ.
   greys them out and says why. A line at the foot of the pop-up confirms what changed.
 - **Left out on purpose:** a Direction column (every border-gate entry is an incoming foreign truck, so it would say
   Import on every row).
+
+## Demo data starts fresh each day (2026-12-22)
+
+- The demo's times are set relative to the moment it was created, and the record is kept in the browser. A record
+  from an earlier day therefore showed yesterday's trucks and empty "today" lists (Border gate, Today's entries).
+- Now the first visit on a new day (Bangladesh time) starts from fresh demo data. Changes made the same day survive
+  reloads as before; changes from an earlier day are cleared. Reset demo in the user menu still works any time.
