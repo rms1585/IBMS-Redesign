@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AllManifestsTabIcon, OpenRecordsTabIcon } from '../components/icons';
 import { Card, Stack, Tab, Tabs } from '@mui/material';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader, SearchField } from '../components/common';
@@ -25,8 +26,8 @@ function ManifestList() {
     <>
       <PageHeader title={t('Manifest tracking')} />
       <Tabs value={tab} onChange={(_, v) => setParams(v === 'all' ? {} : { tab: v })} aria-label={t('Manifest tracking')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="all" label={t('All manifests')} />
-        <Tab value="open" label={`${t('Open records')} (${openCount})`} />
+        <Tab value="all" icon={<AllManifestsTabIcon fontSize="small" />} label={t('All manifests')} />
+        <Tab value="open" icon={<OpenRecordsTabIcon fontSize="small" />} label={`${t('Open records')} (${openCount})`} />
       </Tabs>
       <Card sx={{ p: { xs: 1.5, sm: 3 } }}>
         <SearchField value={q} onChange={setQ} placeholder="Search manifest, plate, Bill of Entry or alias" sx={{ width: '100%', mb: 3 }} />

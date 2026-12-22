@@ -11,6 +11,7 @@ import {
   Plug01Icon, Route01Icon, ScanIcon, Search01Icon, SignpostIcon, SlidersHorizontalIcon, StopWatchIcon, Store01Icon, Sun03Icon,
   Tick02Icon, Train01Icon, ClipboardListIcon, SentIcon, SquareParkingIcon, FilterIcon, Tv01Icon, Logout01Icon, InformationCircleIcon, Alert02Icon, WifiDisconnected01Icon, FullScreenIcon, TranslateIcon, Shield01Icon, UnavailableIcon, UserGroupIcon, UserShield01Icon, Video01Icon, WarehouseIcon, WeightScaleIcon,
   ArrowUpDownIcon, ViewIcon, ViewOffSlashIcon, ReceiptDollarIcon, FolderOpenIcon, File01Icon, SortingAZ01Icon, SortingZA01Icon, SortingOneNineIcon, SortingNineOneIcon,
+  AnchorIcon, AuctionIcon, Calendar03Icon, Car01Icon, Copy01Icon, FileEditIcon, FileNotFoundIcon, Files01Icon, Flag02Icon, LaborIcon, LeftToRightListNumberIcon, Logout03Icon, MapsIcon, Megaphone01Icon, PackageIcon, PassportIcon, PencilEdit02Icon, UserCheck01Icon, UserMultipleIcon, WorkHistoryIcon,
 } from '@hugeicons/core-free-icons';
 
 // Icons follow the IBMS Figma design system: Hugeicons, Stroke Rounded, 1.5px stroke.
@@ -151,3 +152,43 @@ export const VisibilityOffRoundedIcon = createIcon(ViewOffSlashIcon, 'Visibility
 export const PhotoCameraRoundedIcon = createIcon(Camera01Icon, 'PhotoCameraRoundedIcon');
 export const BadgeRoundedIcon = createIcon(IdentityCardIcon, 'BadgeRoundedIcon');
 export const PhoneRoundedIcon = createIcon(Call02Icon, 'PhoneRoundedIcon');
+
+// First-level tabs everywhere get an icon, like Posting, Billing and the Dashboard (product owner, 2026-12-22).
+export const AllManifestsTabIcon = createIcon(Files01Icon, 'AllManifestsTabIcon');
+export const OpenRecordsTabIcon = createIcon(FolderOpenIcon, 'OpenRecordsTabIcon');
+export const ManageTabIcon = createIcon(ArrowDataTransferHorizontalIcon, 'ManageTabIcon');
+export const HistoryTabIcon = createIcon(WorkHistoryIcon, 'HistoryTabIcon');
+export const WarehouseManageTabIcon = createIcon(WarehouseIcon, 'WarehouseManageTabIcon');
+export const WarehouseViewTabIcon = createIcon(MapsIcon, 'WarehouseViewTabIcon');
+export const AuctionTabIcon = createIcon(AuctionIcon, 'AuctionTabIcon');
+export const HoldsTabIcon = createIcon(LockIcon, 'HoldsTabIcon');
+export const WeightFlagsTabIcon = createIcon(WeightScaleIcon, 'WeightFlagsTabIcon');
+export const CoApprovalsTabIcon = createIcon(UserCheck01Icon, 'CoApprovalsTabIcon');
+export const ReweighTabIcon = createIcon(Flag02Icon, 'ReweighTabIcon');
+export const TrucksTabIcon = createIcon(DeliveryTruck01Icon, 'TrucksTabIcon');
+export const PassengersTabIcon = createIcon(UserGroupIcon, 'PassengersTabIcon');
+export const TariffTabIcon = createIcon(Invoice01Icon, 'TariffTabIcon');
+export const ProductsTabIcon = createIcon(PackageIcon, 'ProductsTabIcon');
+export const VehicleTypesTabIcon = createIcon(Car01Icon, 'VehicleTypesTabIcon');
+export const AgenciesTabIcon = createIcon(Briefcase01Icon, 'AgenciesTabIcon');
+export const TradersTabIcon = createIcon(Store01Icon, 'TradersTabIcon');
+export const HolidaysTabIcon = createIcon(Calendar03Icon, 'HolidaysTabIcon');
+export const PortsTabIcon = createIcon(AnchorIcon, 'PortsTabIcon');
+export const ActiveTabIcon = createIcon(CheckmarkCircle02Icon, 'ActiveTabIcon');
+export const WaitingTabIcon = createIcon(Clock01Icon, 'WaitingTabIcon');
+export const DraftsTabIcon = createIcon(PencilEdit02Icon, 'DraftsTabIcon');
+export const EquipmentTabIcon = createIcon(ForkliftIcon, 'EquipmentTabIcon');
+export const LabourTabIcon = createIcon(LaborIcon, 'LabourTabIcon');
+export const AllRolesTabIcon = createIcon(UserMultipleIcon, 'AllRolesTabIcon');
+export const TemplatesTabIcon = createIcon(Copy01Icon, 'TemplatesTabIcon');
+export const LocalRolesTabIcon = createIcon(Location01Icon, 'LocalRolesTabIcon');
+export const DeclarationsTabIcon = createIcon(Megaphone01Icon, 'DeclarationsTabIcon');
+export const FormRangesTabIcon = createIcon(LeftToRightListNumberIcon, 'FormRangesTabIcon');
+export const BackEntryTabIcon = createIcon(FileEditIcon, 'BackEntryTabIcon');
+export const MissingFormsTabIcon = createIcon(FileNotFoundIcon, 'MissingFormsTabIcon');
+export const ExceptionsTabIcon = createIcon(Alert02Icon, 'ExceptionsTabIcon');
+export const ExitReviewTabIcon = createIcon(Logout03Icon, 'ExitReviewTabIcon');
+export const ReportTabIcon = createIcon(Analytics01Icon, 'ReportTabIcon');
+export const BusDeskTabIcon = createIcon(Bus01Icon, 'BusDeskTabIcon');
+export const CheckPointTabIcon = createIcon(PassportIcon, 'CheckPointTabIcon');
+export const ReconcileTabIcon = createIcon(Cash01Icon, 'ReconcileTabIcon');

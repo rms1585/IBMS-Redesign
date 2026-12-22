@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, ButtonBase, Card, IconButton, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography } from '@mui/material';
 import FormDrawer from '../components/FormDrawer';
 import { BlockView } from './VehicleTerminal';
-import { CheckCircleRoundedIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon } from '../components/icons';
+import { AuctionTabIcon, CheckCircleRoundedIcon, HistoryTabIcon, KeyboardArrowDownRoundedIcon, ScanRoundedIcon, WarehouseManageTabIcon, WarehouseViewTabIcon } from '../components/icons';
 import { useSearchParams } from 'react-router-dom';
 import Auction from './Auction';
 import WarehouseView, { CargoMoveRequest, slotText } from './WarehouseView';
@@ -684,7 +684,7 @@ function TruckHistory() {
   );
 }
 
-const PAGES = [['manage', 'Warehouse management'], ['map', 'Warehouse view'], ['aging', 'Aging and auction'], ['history', 'Warehouse history']];
+const PAGES = [['manage', 'Warehouse management', WarehouseManageTabIcon], ['map', 'Warehouse view', WarehouseViewTabIcon], ['aging', 'Aging and auction', AuctionTabIcon], ['history', 'Warehouse history', HistoryTabIcon]];
 
 export default function Warehousing() {
   const t = useT();
@@ -698,7 +698,7 @@ export default function Warehousing() {
         title={t('Warehousing')}
       />
       <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Warehousing')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        {PAGES.map(([value, label]) => <Tab key={value} value={value} label={t(label)} />)}
+        {PAGES.map(([value, label, Icon]) => <Tab key={value} value={value} icon={<Icon fontSize="small" />} label={t(label)} />)}
       </Tabs>
       {page === 'manage' && <WarehouseBench onDone={setMsg} />}
       {page === 'map' && <WarehouseView onDone={setMsg} />}

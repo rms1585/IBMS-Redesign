@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { BackEntryTabIcon, DeclarationsTabIcon, ExceptionsTabIcon, ExitReviewTabIcon, FormRangesTabIcon, MissingFormsTabIcon, ReportTabIcon } from '../components/icons';
 import { Alert, Box, Button, Card, Checkbox, FormControlLabel, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
@@ -409,13 +410,13 @@ export default function Outage() {
         action={<Label color={phaseLabel[1]}>{tr(phaseLabel[0])}</Label>}
       />
       <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="declare" label={tr('Declarations')} />
-        <Tab value="ranges" label={tr('Form ranges')} />
-        <Tab value="entry" label={tr('Back-entry')} />
-        <Tab value="missing" label={tr('Missing forms')} />
-        <Tab value="cases" label={tr('Exceptions')} />
-        <Tab value="exits" label={tr('Exit review')} />
-        <Tab value="report" label={tr('Reconciliation report')} />
+        <Tab value="declare" icon={<DeclarationsTabIcon fontSize="small" />} label={tr('Declarations')} />
+        <Tab value="ranges" icon={<FormRangesTabIcon fontSize="small" />} label={tr('Form ranges')} />
+        <Tab value="entry" icon={<BackEntryTabIcon fontSize="small" />} label={tr('Back-entry')} />
+        <Tab value="missing" icon={<MissingFormsTabIcon fontSize="small" />} label={tr('Missing forms')} />
+        <Tab value="cases" icon={<ExceptionsTabIcon fontSize="small" />} label={tr('Exceptions')} />
+        <Tab value="exits" icon={<ExitReviewTabIcon fontSize="small" />} label={tr('Exit review')} />
+        <Tab value="report" icon={<ReportTabIcon fontSize="small" />} label={tr('Reconciliation report')} />
       </Tabs>
       {tab === 'declare' && <Declarations data={data} counts={counts} />}
       {tab === 'ranges' && <Ranges data={data} />}

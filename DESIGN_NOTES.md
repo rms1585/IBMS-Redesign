@@ -1476,3 +1476,12 @@ they differ.
   from an earlier day therefore showed yesterday's trucks and empty "today" lists (Border gate, Today's entries).
 - Now the first visit on a new day (Bangladesh time) starts from fresh demo data. Changes made the same day survive
   reloads as before; changes from an earlier day are cleared. Reset demo in the user menu still works any time.
+
+## Icons on every first-level tab (2026-12-22)
+
+- Every first-level tab bar now has an icon on each tab, as Posting, Billing, the Dashboard and the portals already
+  did: Manifest tracking, Warehousing, Transshipment, Customs workspace (and the BGB and Immigration views), Platform
+  setup, Storage rules, Equipment, Roles, Outage and back-entry, and Passenger. Hugeicons Stroke Rounded, 20px, before
+  the label (the theme's default for tabs). The icons live in `components/icons.jsx` as `…TabIcon`.
+- Left without icons on purpose: the second tab row inside Warehousing's Aging and auction, which sits under a
+  first-level row and would compete with it, and SegmentedTabs (second level).

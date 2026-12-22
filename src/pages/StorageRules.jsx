@@ -8,7 +8,7 @@ import FormDrawer from '../components/FormDrawer';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
 import { storageRules } from '../data/mock';
-import { AddRoundedIcon, UploadFileRoundedIcon } from '../components/icons';
+import { ActiveTabIcon, AddRoundedIcon, DraftsTabIcon, UploadFileRoundedIcon, WaitingTabIcon } from '../components/icons';
 import { useStoredState } from '../demo/PortStore';
 import { tr } from '../i18n/LanguageContext';
 
@@ -82,6 +82,8 @@ function FormatDialog({ open, onClose }) {
   );
 }
 
+const RULE_TAB_ICON = { Active: ActiveTabIcon, 'Waiting for approval': WaitingTabIcon, Draft: DraftsTabIcon };
+
 export default function StorageRules() {
   const [rules, setRules] = useStoredState('storageRules', storageRules);
   const [tab, setTab] = useState('Active');
@@ -103,8 +105,8 @@ export default function StorageRules() {
         }
       />
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>
-        {['Active', 'Waiting for approval', 'Draft'].map((s) => (
-          <Tab key={s} value={s} label={s === 'Draft' ? 'Drafts' : s} />
+        {Object.entries(RULE_TAB_ICON).map(([s, Icon]) => (
+          <Tab key={s} value={s} icon={<Icon fontSize="small" />} label={s === 'Draft' ? 'Drafts' : s} />
         ))}
       </Tabs>
       <DataTable

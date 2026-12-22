@@ -6,7 +6,7 @@ import {
 import { PageHeader, KpiCard, AssumptionNote, formatBDT } from '../components/common';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
-import { AddRoundedIcon } from '../components/icons';
+import { AddRoundedIcon, BusDeskTabIcon, CheckPointTabIcon, PassengersTabIcon, ReconcileTabIcon } from '../components/icons';
 import bkashLogo from '../assets/payment/bkash.png';
 import nagadLogo from '../assets/payment/nagad.png';
 import upayLogo from '../assets/payment/upay.png';
@@ -288,10 +288,10 @@ export default function Passenger() {
         <Grid size={{ xs: 12, sm: 6 }}><KpiCard title={tr("Buses today")} value={buses.length} caption={formatBDT(buses.length * BUS_TERMINAL_CHARGE)} color="info" /></Grid>
       </Grid>
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>
-        <Tab value="fees" label={tr("Passengers")} />
-        <Tab value="buses" label={tr("Bus desk")} />
-        <Tab value="check" label={tr("Check point")} />
-        <Tab value="reconcile" label={tr("Daily reconciliation")} />
+        <Tab value="fees" icon={<PassengersTabIcon fontSize="small" />} label={tr("Passengers")} />
+        <Tab value="buses" icon={<BusDeskTabIcon fontSize="small" />} label={tr("Bus desk")} />
+        <Tab value="check" icon={<CheckPointTabIcon fontSize="small" />} label={tr("Check point")} />
+        <Tab value="reconcile" icon={<ReconcileTabIcon fontSize="small" />} label={tr("Daily reconciliation")} />
       </Tabs>
       {dialog && tab === 'fees' && (
         <PassengerForm

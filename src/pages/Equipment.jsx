@@ -5,7 +5,7 @@ import FormDrawer, { useFreshForm } from '../components/FormDrawer';
 import { useStoredState } from '../demo/PortStore';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
-import { AddRoundedIcon, UploadFileRoundedIcon } from '../components/icons';
+import { AddRoundedIcon, EquipmentTabIcon, LabourTabIcon, UploadFileRoundedIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
 import { SortHeadCell, useTableSort } from '../components/tableSort';
 
@@ -137,8 +137,8 @@ export default function Equipment() {
       />
       <Alert severity="info" sx={{ mb: 3 }}>{tr('Use is recorded on warehouse and transshipment jobs and read by billing: machine use is charged by the equipment category, manual work by the labour category. IBMS does not record which labourer did which job.')}</Alert>
       <Tabs value={tab} onChange={(e, v) => switchTab(v)} sx={{ mb: 3 }}>
-        <Tab value="equipment" label={tr('Equipment categories')} />
-        <Tab value="labour" label={tr('Labour categories')} />
+        <Tab value="equipment" icon={<EquipmentTabIcon fontSize="small" />} label={tr('Equipment categories')} />
+        <Tab value="labour" icon={<LabourTabIcon fontSize="small" />} label={tr('Labour categories')} />
       </Tabs>
       {uploading && (
         <UploadPanel

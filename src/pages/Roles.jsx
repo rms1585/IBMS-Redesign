@@ -7,7 +7,7 @@ import { PageHeader } from '../components/common';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
 import { roles, modulesCatalog, ports, roleAccess, users } from '../data/mock';
-import { AddRoundedIcon, CheckRoundedIcon } from '../components/icons';
+import { AddRoundedIcon, AllRolesTabIcon, CheckRoundedIcon, LocalRolesTabIcon, TemplatesTabIcon } from '../components/icons';
 import { useStoredState } from '../demo/PortStore';
 import { tr } from '../i18n/LanguageContext';
 
@@ -239,9 +239,9 @@ export default function Roles() {
         action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setOpen(true)}>{tr("Create role")}</Button>}
       />
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 3 }}>
-        <Tab value="all" label={tr("All")} />
-        <Tab value="templates" label={tr("Templates")} />
-        <Tab value="local" label={tr("Local roles")} />
+        <Tab value="all" icon={<AllRolesTabIcon fontSize="small" />} label={tr("All")} />
+        <Tab value="templates" icon={<TemplatesTabIcon fontSize="small" />} label={tr("Templates")} />
+        <Tab value="local" icon={<LocalRolesTabIcon fontSize="small" />} label={tr("Local roles")} />
       </Tabs>
       <DataTable
         rows={rows}

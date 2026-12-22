@@ -10,7 +10,7 @@ import { TARIFF } from '../demo/seed';
 import DataTable from '../components/DataTable';
 import Label from '../components/Label';
 import { ports, products, vehicleTypes, agencies, traders, holidays, tariffLines } from '../data/mock';
-import { AddRoundedIcon, UploadFileRoundedIcon } from '../components/icons';
+import { AddRoundedIcon, AgenciesTabIcon, HolidaysTabIcon, PortsTabIcon, ProductsTabIcon, TariffTabIcon, TradersTabIcon, UploadFileRoundedIcon, VehicleTypesTabIcon } from '../components/icons';
 import { tr } from '../i18n/LanguageContext';
 
 function BulkImport({ open, onClose, what }) {
@@ -279,8 +279,8 @@ function DraftOrder({ order, onSend }) {
 }
 
 const tabs = [
-  ['tariff', 'Tariff orders'], ['products', 'Products'], ['vehicles', 'Vehicle types'], ['agencies', 'C&F agencies'],
-  ['traders', 'Importers & exporters'], ['holidays', 'Public holidays'], ['ports', 'Ports'],
+  ['tariff', 'Tariff orders', TariffTabIcon], ['products', 'Products', ProductsTabIcon], ['vehicles', 'Vehicle types', VehicleTypesTabIcon], ['agencies', 'C&F agencies', AgenciesTabIcon],
+  ['traders', 'Importers & exporters', TradersTabIcon], ['holidays', 'Public holidays', HolidaysTabIcon], ['ports', 'Ports', PortsTabIcon],
 ];
 
 export default function PlatformSetup() {
@@ -322,7 +322,7 @@ export default function PlatformSetup() {
         }
       />
       <Tabs value={tab} onChange={(e, v) => setTab(v)} variant="scrollable" sx={{ mb: 3 }}>
-        {tabs.map(([v, l]) => <Tab key={v} value={v} label={l} />)}
+        {tabs.map(([v, l, Icon]) => <Tab key={v} value={v} icon={<Icon fontSize="small" />} label={l} />)}
       </Tabs>
 
       {tab === 'tariff' && (

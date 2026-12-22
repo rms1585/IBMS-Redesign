@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Box, Card, IconButton, Stack, Tab, Tabs, Tooltip, Typography } from '@mui/material';
 import { useSearchParams } from 'react-router-dom';
-import { LocalShippingRoundedIcon, ScanRoundedIcon } from '../components/icons';
+import { HistoryTabIcon, LocalShippingRoundedIcon, ManageTabIcon, ScanRoundedIcon } from '../components/icons';
 import { PageHeader, SearchField } from '../components/common';
 import { useRole } from '../RoleContext';
 import { useStoredState } from '../demo/PortStore';
@@ -352,8 +352,8 @@ export default function Transshipment() {
     <>
       <PageHeader title={t('Transshipment')} />
       <Tabs value={page} onChange={(_, v) => setParams(v === 'manage' ? {} : { view: v })} aria-label={t('Transshipment')} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        <Tab value="manage" label={t('Transshipment management')} />
-        <Tab value="history" label={t('Transshipment history')} />
+        <Tab value="manage" icon={<ManageTabIcon fontSize="small" />} label={t('Transshipment management')} />
+        <Tab value="history" icon={<HistoryTabIcon fontSize="small" />} label={t('Transshipment history')} />
       </Tabs>
       {page === 'manage' ? <TransshipBench onDone={setMsg} /> : <TransshipHistory />}
       <Confirmation text={msg} onClose={() => setMsg('')} />

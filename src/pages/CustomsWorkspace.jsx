@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CoApprovalsTabIcon, HoldsTabIcon, PassengersTabIcon, ReweighTabIcon, TrucksTabIcon, WeightFlagsTabIcon } from '../components/icons';
 import { Alert, Box, Button, Card, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
@@ -201,6 +202,7 @@ export default function CustomsWorkspace() {
   const customs = body === 'Customs';
   const tabs = customs ? ['Holds', 'Weight flags', 'Co-approvals', 'Re-weigh flags', 'Trucks'] : ['Trucks', 'Passengers', 'Holds'];
   const current = tabs[tab] ?? tabs[0];
+  const TAB_ICON = { Holds: HoldsTabIcon, 'Weight flags': WeightFlagsTabIcon, 'Co-approvals': CoApprovalsTabIcon, 'Re-weigh flags': ReweighTabIcon, Trucks: TrucksTabIcon, Passengers: PassengersTabIcon };
   return (
     <>
       <PageHeader
@@ -213,7 +215,7 @@ export default function CustomsWorkspace() {
       />
       {!customs && <Alert severity="info" sx={{ mb: 2 }}>{tr("No immigration status is held in IBMS. Passenger records from the fee counter are on the Passengers tab.")}</Alert>}
       <Tabs value={tab} onChange={(_, v) => setTab(v)} aria-label={customs ? t('Customs workspace') : `${body} view`} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 3 }}>
-        {tabs.map((x) => <Tab key={x} label={t(x)} />)}
+        {tabs.map((x) => { const Icon = TAB_ICON[x]; return <Tab key={x} icon={<Icon fontSize="small" />} label={t(x)} />; })}
       </Tabs>
       <Card sx={{ p: 3 }}>
         {current === 'Holds' && <Holds body={body} onDone={setMsg} />}
