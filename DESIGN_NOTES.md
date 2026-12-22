@@ -1458,5 +1458,8 @@ they differ.
   Plates typed by hand that the portal did not know are in it too. Search (plate, manifest, operator) and the filter
   icon (all, read by the camera, typed by hand, no manifest yet) are the same bar as the other lists, and every
   column sorts.
+- **Status and Action** (same day): the last columns are Status (where the truck is now: Admitted, Weighed, Posted…)
+  and Action, a ⋮ button per row. Its menu offers only what works today: Open manifest (greyed out as "No manifest
+  yet" for a truck without one) and Copy plate, which says "Copied <plate>" at the foot of the pop-up.
 - **Left out on purpose:** a Direction column (every border-gate entry is an incoming foreign truck, so it would say
-  Import on every row) and a row action menu (nothing to do from it yet).
+  Import on every row).

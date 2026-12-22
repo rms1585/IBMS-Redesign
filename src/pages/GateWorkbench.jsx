@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+import { MoreVertRoundedIcon } from '../components/icons';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
 import { BlankCapture, CaptureButtons, CaptureCamera, ManualEntry, plateValid, samePlate } from '../demo/capture';
@@ -46,7 +48,29 @@ function useTodaysEntries(gate) {
 
 const NOW_COLOR = { Admitted: 'success', 'Manifest not yet available': 'warning', 'Not in the system': 'warning', Exited: 'default' };
 
+// The options behind each entry's ⋮ button: only what works today (product owner, 2026-12-22).
+function EntryActions({ entry, onCopied }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const [anchor, setAnchor] = useState(null);
+  const close = () => setAnchor(null);
+  return (
+    <>
+      <IconButton size="small" aria-label={`${t('Options for')} ${entry.plate}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
+        <MoreVertRoundedIcon fontSize="small" />
+      </IconButton>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
+        <MenuItem disabled={!entry.manifest} onClick={() => { close(); navigate(`/manifests/${encodeURIComponent(entry.manifest)}`); }}>
+          {t(entry.manifest ? 'Open manifest' : 'No manifest yet')}
+        </MenuItem>
+        <MenuItem onClick={() => { close(); navigator.clipboard?.writeText(entry.plate); onCopied(entry.plate); }}>{t('Copy plate')}</MenuItem>
+      </Menu>
+    </>
+  );
+}
+
 function TodaysEntries({ gate, open, onClose, entries }) {
+  const [copied, setCopied] = useState('');
   const t = useT();
   const [q, setQ] = useState('');
   const [view, setView] = useState('all');
@@ -71,11 +95,13 @@ function TodaysEntries({ gate, open, onClose, entries }) {
             { label: 'Source', render: (e) => t(e.source) },
             { label: 'Manifest', nowrap: true, render: (e) => (e.manifest ? <Id>{e.manifest}</Id> : <Typography variant="body2" color="text.secondary">{t('Not yet')}</Typography>) },
             { label: 'Operator', render: (e) => e.by },
-            { label: 'Where now', render: (e) => <Label color={NOW_COLOR[e.now] ?? 'info'}>{t(e.now)}</Label> },
+            { label: 'Status', sortValue: (e) => e.now, render: (e) => <Label color={NOW_COLOR[e.now] ?? 'info'}>{t(e.now)}</Label> },
+            { label: 'Action', align: 'right', sortable: false, render: (e) => <EntryActions entry={e} onCopied={setCopied} /> },
           ]}
         />
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+      <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="text.secondary" role="status">{copied ? `${t('Copied')} ${copied}` : ''}</Typography>
         <Button variant="outlined" color="inherit" onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
     </Dialog>

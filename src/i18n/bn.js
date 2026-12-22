@@ -2893,6 +2893,10 @@ const bn = {
   'No entry matches these filters.': 'এই ফিল্টারে কোনো প্রবেশ মেলেনি।',
   'No truck has entered at this gate today.': 'আজ এই গেট দিয়ে কোনো ট্রাক ঢোকেনি।',
   'All entries': 'সব প্রবেশ',
+  'Options for': 'অপশন:',
+  'Open manifest': 'ম্যানিফেস্ট খুলুন',
+  'Copy plate': 'প্লেট কপি করুন',
+  'Copied': 'কপি হয়েছে',
 };
 
 export default bn;
