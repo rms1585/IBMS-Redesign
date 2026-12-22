@@ -1496,3 +1496,7 @@ they differ.
 ## Mobile app login: redesign, smaller title, "Developed by SELISE" (2026-12-22)
 - Ships the 21 Dec redesign that had been waiting uncommitted (Figma "Mobile / Sign in"): the port illustration small at the bottom, fading into the artwork's own sky gradient up the screen; the BLPA logo instead of the green "IBMS" box; a see-through card with a hairline border; the test-build note moved inside the card.
 - Same change as the desktop login: "Land Port Services" drops from h5 to h6, and "Developed by" plus the SELISE logo (32px tall) sits under the subtitle.
+
+## Sidebar foot: "Developed by SELISE" replaces the demo card (2026-12-22)
+- The green "Benapole · BNSW live / Demo data. Reset from the user menu." card at the foot of the desktop sidebar is gone. BNSW-down mode is still announced by the banner at the top of every screen, and Reset demo is still in the user menu.
+- In its place: a white box with a hairline border, "Developed by" and the SELISE logo (32px tall). It stays at the foot of the sidebar because only the menu above it scrolls. Hidden when the sidebar is collapsed.

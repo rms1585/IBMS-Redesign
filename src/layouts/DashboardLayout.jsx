@@ -19,6 +19,7 @@ import { formatDateTime } from '../demo/format';
 import { useLanguage, useT } from '../i18n/LanguageContext';
 import { useSession } from '../SessionContext';
 import Logo from '../components/Logo';
+import seliseLogo from '../assets/selise-logo.png';
 import { DEFAULT_JOURNEY } from '../pages/operations/journeys';
 import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, LogoutRoundedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, SearchRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 
@@ -361,7 +362,7 @@ function StatusStrips() {
 
 function NavContent({ mini, onToggle }) {
   const theme = useTheme();
-  const { state } = usePort();
+  const t = useT();
   const { canOpen, role } = useRole();
   const { moduleOff } = usePort();
   // Screens of a module switched off for the port drop out of the menu (Port setup, step 2); the super admin still
@@ -395,14 +396,13 @@ function NavContent({ mini, onToggle }) {
           <NavGroup key={g.subheader} group={g} mini={mini} />
         ))}
       </Box>
+      {/* Stays at the foot of the sidebar: only the menu above it scrolls. */}
       {!mini && (
-        <Box sx={{ p: 2.5, pt: 0 }}>
-          <Box sx={{ p: 2, borderRadius: 2, bgcolor: alpha(theme.palette.primary.main, 0.08) }}>
-            <Typography variant="subtitle2" sx={{ color: 'primary.main' }}>
-              Benapole · {state.bnswDown ? 'BNSW-down mode' : 'BNSW live'}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">Demo data. Reset from the user menu.</Typography>
-          </Box>
+        <Box sx={{ p: 2.5, pt: 1 }}>
+          <Stack direction="row" alignItems="center" justifyContent="center" spacing={1.25} sx={{ px: 2, py: 1.25, borderRadius: 2, bgcolor: 'background.paper', border: 1, borderColor: 'divider' }}>
+            <Typography variant="caption" color="text.secondary">{t('Developed by')}</Typography>
+            <Box component="img" src={seliseLogo} alt="SELISE digital platforms" sx={{ height: 32, width: 'auto', display: 'block' }} />
+          </Stack>
         </Box>
       )}
     </>
