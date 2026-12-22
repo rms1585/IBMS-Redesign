@@ -1458,6 +1458,8 @@ they differ.
   Plates typed by hand that the portal did not know are in it too. Search (plate, manifest, operator) and the filter
   icon (all, read by the camera, typed by hand, no manifest yet) are the same bar as the other lists, and every
   column sorts.
+- **The pop-up keeps one height** (up to 800px, never taller than the screen) with one entry or fifty, so it does not
+  jump as the list grows or a search empties it; a long list scrolls inside.
 - **Status and Action** (same day): the last columns are Status (where the truck is now: Admitted, Weighed, Posted…)
   and Action, a ⋮ button per row with **Correct plate** and **Reverse admit**. Correct plate opens a small form
   (the plate must be valid, different, and not on another open visit). Reverse admit asks first, then puts the truck

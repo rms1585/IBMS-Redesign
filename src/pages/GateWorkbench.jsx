@@ -134,8 +134,10 @@ function TodaysEntries({ gate, open, onClose, entries }) {
   const k = searchKey(q);
   const inView = (e) => ENTRY_VIEWS.find((x) => x[0] === view)[2](e);
   const rows = entries.filter((e) => inView(e) && (!k || [e.plate, e.manifest, e.by].some((x) => searchKey(x).includes(k))));
+  // The same size however many entries there are, so the pop-up does not jump as the list grows or a filter empties
+  // it (product owner, 2026-12-22). A long list scrolls inside.
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" aria-labelledby="todays-entries-title">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" aria-labelledby="todays-entries-title" PaperProps={{ sx: { height: 'min(800px, calc(100vh - 64px))' } }}>
       <DialogTitle id="todays-entries-title">{t("Today's entries")} · {t(gate)}</DialogTitle>
       <DialogContent>
         <Box sx={{ mb: 2 }}>
