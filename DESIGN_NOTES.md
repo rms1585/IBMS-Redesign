@@ -1487,3 +1487,8 @@ they differ.
   first-level row and would compete with it, and SegmentedTabs (second level).
 - **Assign posting icon** (same day): swapped from Hugeicons ClipboardList to Task01. ClipboardList draws its clipboard
   as a filled shape, so it looked bolder than every other line icon. No other tab icon has a filled shape.
+
+## Login: smaller title, "Developed by SELISE" (2026-12-22)
+- The headline is about a quarter smaller (3.25rem at its widest, was 4.25rem) and the "Bangladesh Land Port Authority" line above it shrank to match, so the title no longer competes with the login card.
+- Under the title: "Developed by" and the SELISE digital platforms logo, 44px tall. Left-aligned on desktop, centred on phones like the rest of the title.
+- The logo is `src/assets/selise-logo.png`, cut from the supplied SVG (which only wrapped a PNG) at twice its display size, 18 KB.

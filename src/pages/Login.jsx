@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, FormControlLabel, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import logo from '../assets/blpa-logo.png';
+import seliseLogo from '../assets/selise-logo.png';
 import portView from '../assets/login-port-illustration.svg';
 import { KeyboardArrowDownRoundedIcon, VisibilityOffRoundedIcon, VisibilityRoundedIcon } from '../components/icons';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -79,16 +80,20 @@ export default function Login() {
         spacing={{ xs: 4, md: 6 }}
         sx={{ width: '100%', maxWidth: 1680, mb: { md: '8vh' } }}
       >
-        <Box sx={{ alignSelf: { md: 'flex-start' }, mt: { md: '-4vh' }, textAlign: { xs: 'center', md: 'left' }, maxWidth: 720 }}>
-          <Typography sx={{ color: 'primary.dark', fontWeight: 500, fontSize: { xs: '1rem', md: '1.375rem' }, mb: { xs: 1, md: 2 } }}>
+        <Box sx={{ alignSelf: { md: 'flex-start' }, mt: { md: '-4vh' }, textAlign: { xs: 'center', md: 'left' }, maxWidth: 600 }}>
+          <Typography sx={{ color: 'primary.dark', fontWeight: 500, fontSize: { xs: '0.9375rem', md: '1.125rem' }, mb: { xs: 1, md: 1.5 } }}>
             {t('Bangladesh Land Port Authority')}
           </Typography>
           <Typography
             component="h1"
-            sx={{ color: 'primary.darker', fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.01em', fontSize: { xs: '2rem', sm: '2.75rem', md: '3rem', lg: '3.5rem', xl: '4.25rem' } }}
+            sx={{ color: 'primary.darker', fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.01em', fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.5rem', lg: '2.75rem', xl: '3.25rem' } }}
           >
             {t('Integrated Border Management System')}
           </Typography>
+          <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mt: { xs: 2, md: 3 }, justifyContent: { xs: 'center', md: 'flex-start' } }}>
+            <Typography variant="body2" sx={{ color: 'primary.dark' }}>{t('Developed by')}</Typography>
+            <Box component="img" src={seliseLogo} alt="SELISE digital platforms" sx={{ height: 44, width: 'auto', display: 'block' }} />
+          </Stack>
         </Box>
         <Card component="form" noValidate onSubmit={submit} sx={{ width: '100%', maxWidth: 400, p: 4, flexShrink: 0, boxShadow: 24 }}>
           <Stack alignItems="center" sx={{ mb: 3, textAlign: 'center' }}>
