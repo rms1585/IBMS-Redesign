@@ -2894,9 +2894,18 @@ const bn = {
   'No truck has entered at this gate today.': 'আজ এই গেট দিয়ে কোনো ট্রাক ঢোকেনি।',
   'All entries': 'সব প্রবেশ',
   'Options for': 'অপশন:',
-  'Open manifest': 'ম্যানিফেস্ট খুলুন',
-  'Copy plate': 'প্লেট কপি করুন',
-  'Copied': 'কপি হয়েছে',
+  'Correct plate': 'প্লেট সংশোধন',
+  'Reverse admit': 'প্রবেশ বাতিল',
+  'Already past the gate, so the entry can no longer change.': 'ট্রাক গেট পার হয়ে গেছে, তাই এই প্রবেশ আর বদলানো যাবে না।',
+  'Recorded as': 'যা লেখা আছে:',
+  'Save plate': 'প্লেট সংরক্ষণ',
+  'This is the plate already recorded.': 'এই প্লেটই আগে থেকে লেখা আছে।',
+  'This plate already has an open visit.': 'এই প্লেটের একটি চলমান ভিজিট আছে।',
+  "The entry is taken off today's list.": 'প্রবেশটি আজকের তালিকা থেকে সরানো হবে।',
+  'The truck goes back to Expected, so it can be admitted again, and its entry charge is removed.': 'ট্রাকটি আবার প্রত্যাশিত তালিকায় যাবে, আবার প্রবেশ করানো যাবে, এবং প্রবেশ মাশুল বাদ যাবে।',
+  'Plate corrected': 'প্লেট সংশোধিত',
+  'Admission reversed': 'প্রবেশ বাতিল হয়েছে',
+  'Enter the plate as written on the truck.': 'ট্রাকে যেভাবে লেখা, সেভাবে প্লেট লিখুন।',
 };
 
 export default bn;

@@ -582,7 +582,26 @@ export function PortProvider({ children }) {
           const m = n.manifests.find((x) => x.id === record);
           const agencies = [...new Set((m?.lines ?? []).map((l) => lineAgency(m, l)).filter(Boolean))];
           log(n.bnswDown ? `Arrival of ${v.plate} queued for BNSW (request 2); sent when BNSW returns` : `Arrival of ${v.plate} sent to BNSW (request 2)`, record, 'IBMS', { name: 'IBMS', role: 'System' });
-          if (agencies.length) log(`Alert to ${agencies.map((ain) => agencyName(ain)).join(', ')}: truck ${v.plate} admitted at Border gate 1`, record, 'IBMS', { name: 'IBMS', role: 'System' });
+          if (agencies.length) log(`Alert to ${agencies.map((ain) => agencyName(ain)).join(', ')}: truck ${v.plate} admitted at ${gate}`, record, 'IBMS', { name: 'IBMS', role: 'System' });
+        }),
+
+      // Today's entries, ⋮ menu (product owner, 2026-12-22). Both only while the truck has not moved on from the gate.
+      correctBorderPlate: (visitId, plate) =>
+        change((n, { log }) => {
+          const v = n.visits.find((x) => x.id === visitId);
+          const was = v.plate;
+          v.plate = plate;
+          log(`Plate corrected at ${v.gateIn?.gate ?? 'the border gate'}: ${was} to ${plate}`, v.manifests[0] ?? v.carPassManifest, 'Typed by hand');
+        }),
+
+      reverseBorderAdmit: (visitId) =>
+        change((n, { log }) => {
+          const v = n.visits.find((x) => x.id === visitId);
+          const gate = v.gateIn?.gate ?? 'the border gate';
+          v.gateIn = null;
+          v.stage = 'Expected';
+          v.charges = [];
+          log(`Admission of ${v.plate} at ${gate} reversed; the truck is expected again and its entry charge is removed`, v.manifests[0] ?? v.carPassManifest, 'Typed by hand');
         }),
 
       exitAtBorder: (visitId) =>

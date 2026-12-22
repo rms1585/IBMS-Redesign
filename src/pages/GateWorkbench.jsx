@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
 import { MoreVertRoundedIcon } from '../components/icons';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
@@ -40,37 +39,95 @@ function useTodaysEntries(gate) {
     key: v.id, at: v.gateIn.at, plate: v.plate, source: v.gateIn.typedReason ? 'Typed by hand' : 'Camera',
     manifest: v.manifests[0] ?? null, by: v.gateIn.by, now: v.stage,
   }));
-  const typed = manualLog.filter((e) => (e.gate ?? GATES[0].gate) === gate && dayKey(e.at) === today).map((e, i) => ({
-    key: `typed-${i}-${e.at}`, at: e.at, plate: e.plate, source: 'Typed by hand', manifest: null, by: e.by ?? '–', now: 'Not in the system',
+  const typed = manualLog.map((e, i) => ({ ...e, i })).filter((e) => (e.gate ?? GATES[0].gate) === gate && dayKey(e.at) === today).map((e) => ({
+    key: `typed-${e.i}-${e.at}`, typedIndex: e.i, at: e.at, plate: e.plate, source: 'Typed by hand', manifest: null, by: e.by ?? '–', now: 'Not in the system',
   }));
   return [...known, ...typed].sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 
 const NOW_COLOR = { Admitted: 'success', 'Manifest not yet available': 'warning', 'Not in the system': 'warning', Exited: 'default' };
 
-// The options behind each entry's ⋮ button: only what works today (product owner, 2026-12-22).
-function EntryActions({ entry, onCopied }) {
+// The options behind each entry's ⋮ button (product owner, 2026-12-22): fix a misread plate, or undo an admission.
+// Both only while the truck is still at the gate: once it is weighed, other records carry the plate.
+const AT_GATE = ['Admitted', 'Manifest not yet available', 'Not in the system'];
+
+function EntryActions({ entry, onCorrect, onReverse }) {
   const t = useT();
-  const navigate = useNavigate();
   const [anchor, setAnchor] = useState(null);
   const close = () => setAnchor(null);
+  const locked = !AT_GATE.includes(entry.now);
   return (
     <>
       <IconButton size="small" aria-label={`${t('Options for')} ${entry.plate}`} aria-haspopup="menu" onClick={(e) => setAnchor(e.currentTarget)}>
         <MoreVertRoundedIcon fontSize="small" />
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={close} anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }} transformOrigin={{ vertical: 'top', horizontal: 'right' }}>
-        <MenuItem disabled={!entry.manifest} onClick={() => { close(); navigate(`/manifests/${encodeURIComponent(entry.manifest)}`); }}>
-          {t(entry.manifest ? 'Open manifest' : 'No manifest yet')}
-        </MenuItem>
-        <MenuItem onClick={() => { close(); navigator.clipboard?.writeText(entry.plate); onCopied(entry.plate); }}>{t('Copy plate')}</MenuItem>
+        <MenuItem disabled={locked} onClick={() => { close(); onCorrect(entry); }}>{t('Correct plate')}</MenuItem>
+        <MenuItem disabled={locked} onClick={() => { close(); onReverse(entry); }}>{t('Reverse admit')}</MenuItem>
+        {locked && <MenuItem disabled sx={{ typography: 'caption', whiteSpace: 'normal', maxWidth: 240 }}>{t('Already past the gate, so the entry can no longer change.')}</MenuItem>}
       </Menu>
     </>
   );
 }
 
+function CorrectPlate({ entry, onClose, onSave, taken }) {
+  const t = useT();
+  const [plate, setPlate] = useState('');
+  const [tried, setTried] = useState(false);
+  const value = plate.trim().toUpperCase();
+  const why = !plateValid(value) ? 'Enter the plate as written on the truck.' : samePlate(value, entry?.plate ?? '') ? 'This is the plate already recorded.' : taken(value) ? 'This plate already has an open visit.' : '';
+  return (
+    <Dialog open={Boolean(entry)} onClose={onClose} fullWidth maxWidth="xs" TransitionProps={{ onEnter: () => { setPlate(entry?.plate ?? ''); setTried(false); } }} aria-labelledby="correct-plate-title">
+      <DialogTitle id="correct-plate-title">{t('Correct plate')}</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t('Recorded as')} {entry?.plate}</Typography>
+        <TextField autoFocus fullWidth label={t('Plate')} value={plate} onChange={(e) => setPlate(e.target.value)} error={tried && Boolean(why)} helperText={tried && why ? t(why) : ' '} />
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
+        <Button variant="contained" onClick={() => { setTried(true); if (!why) onSave(entry, value); }}>{t('Save plate')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ReverseAdmit({ entry, onClose, onConfirm }) {
+  const t = useT();
+  return (
+    <Dialog open={Boolean(entry)} onClose={onClose} fullWidth maxWidth="xs" aria-labelledby="reverse-admit-title">
+      <DialogTitle id="reverse-admit-title">{t('Reverse admit')} {entry?.plate}?</DialogTitle>
+      <DialogContent>
+        <Typography variant="body2" color="text.secondary">
+          {t(entry?.typedIndex != null ? 'The entry is taken off today\'s list.' : 'The truck goes back to Expected, so it can be admitted again, and its entry charge is removed.')}
+        </Typography>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="outlined" color="inherit" onClick={onClose}>{t('Cancel')}</Button>
+        <Button variant="contained" color="error" onClick={() => onConfirm(entry)}>{t('Reverse admit')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 function TodaysEntries({ gate, open, onClose, entries }) {
-  const [copied, setCopied] = useState('');
+  const p = usePort();
+  const [, setManualLog] = useStoredState('gateManualEntries', NO_LIST);
+  const [note, setNote] = useState('');
+  const [correcting, setCorrecting] = useState(null);
+  const [reversing, setReversing] = useState(null);
+  const taken = (plate) => p.state.visits.some((x) => x.id !== correcting?.key && samePlate(x.plate, plate) && x.gateIn && x.stage !== 'Exited');
+  const saveplate = (e, plate) => {
+    if (e.typedIndex != null) setManualLog((l) => l.map((x, i) => (i === e.typedIndex ? { ...x, plate } : x)));
+    else p.correctBorderPlate(e.key, plate);
+    setNote(`${tr('Plate corrected')}: ${e.plate} → ${plate}`);
+    setCorrecting(null);
+  };
+  const reverse = (e) => {
+    if (e.typedIndex != null) setManualLog((l) => l.filter((_, i) => i !== e.typedIndex));
+    else p.reverseBorderAdmit(e.key);
+    setNote(`${tr('Admission reversed')}: ${e.plate}`);
+    setReversing(null);
+  };
   const t = useT();
   const [q, setQ] = useState('');
   const [view, setView] = useState('all');
@@ -96,14 +153,16 @@ function TodaysEntries({ gate, open, onClose, entries }) {
             { label: 'Manifest', nowrap: true, render: (e) => (e.manifest ? <Id>{e.manifest}</Id> : <Typography variant="body2" color="text.secondary">{t('Not yet')}</Typography>) },
             { label: 'Operator', render: (e) => e.by },
             { label: 'Status', sortValue: (e) => e.now, render: (e) => <Label color={NOW_COLOR[e.now] ?? 'info'}>{t(e.now)}</Label> },
-            { label: 'Action', align: 'right', sortable: false, render: (e) => <EntryActions entry={e} onCopied={setCopied} /> },
+            { label: 'Action', align: 'right', sortable: false, render: (e) => <EntryActions entry={e} onCorrect={setCorrecting} onReverse={setReversing} /> },
           ]}
         />
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
-        <Typography variant="body2" color="text.secondary" role="status">{copied ? `${t('Copied')} ${copied}` : ''}</Typography>
+        <Typography variant="body2" color="text.secondary" role="status">{note}</Typography>
         <Button variant="outlined" color="inherit" onClick={onClose}>{t('Close')}</Button>
       </DialogActions>
+      <CorrectPlate entry={correcting} onClose={() => setCorrecting(null)} onSave={saveplate} taken={taken} />
+      <ReverseAdmit entry={reversing} onClose={() => setReversing(null)} onConfirm={reverse} />
     </Dialog>
   );
 }

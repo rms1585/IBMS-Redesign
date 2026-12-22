@@ -1459,7 +1459,11 @@ they differ.
   icon (all, read by the camera, typed by hand, no manifest yet) are the same bar as the other lists, and every
   column sorts.
 - **Status and Action** (same day): the last columns are Status (where the truck is now: Admitted, Weighed, Posted…)
-  and Action, a ⋮ button per row. Its menu offers only what works today: Open manifest (greyed out as "No manifest
-  yet" for a truck without one) and Copy plate, which says "Copied <plate>" at the foot of the pop-up.
+  and Action, a ⋮ button per row with **Correct plate** and **Reverse admit**. Correct plate opens a small form
+  (the plate must be valid, different, and not on another open visit). Reverse admit asks first, then puts the truck
+  back to Expected so it can be admitted again and removes its entry charge; a plate typed by hand that the portal
+  did not know is taken off the list. Both are logged on the manifest. Both work only while the truck is still at
+  the gate (Admitted, or waiting for its manifest): once it is weighed, other records carry the plate, so the menu
+  greys them out and says why. A line at the foot of the pop-up confirms what changed.
 - **Left out on purpose:** a Direction column (every border-gate entry is an incoming foreign truck, so it would say
   Import on every row).
