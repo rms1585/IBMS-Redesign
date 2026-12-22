@@ -1445,3 +1445,18 @@ they differ.
   HQ management shows all ports, and "All ports" left the port dropdown, which is switched off meanwhile; going back reopens the
   port that was open before. It changes the view, not the signed-in role. The real Port in-charge role has no picker (Annex 24.9).
   `PageHeader` takes `beside` for a choice next to the title.
+
+## Border gate: gate switcher and today's entries (2026-12-22)
+
+- **The title is the gate.** "Border gate 1 ⌄" opens a menu of the port's border gates (Benapole: 1 and 2). The choice
+  is remembered on this device, the camera shows that gate's lane (Gate 1: Lane 2, Gate 2: Lane 3), and every
+  admission records the chosen gate and lane (before, every truck was written as Border gate 1). Switching gates
+  starts an empty record. The title menu is a `titleMenu` option on the shared `PageHeader`, so the Inland gate or
+  the weighbridges can use it too.
+- **Today's entries · N** sits under the lane camera. It opens a pop-up table of every truck admitted at this gate
+  today, newest first: time, plate, source (camera or typed by hand), manifest, operator, and where the truck is now.
+  Plates typed by hand that the portal did not know are in it too. Search (plate, manifest, operator) and the filter
+  icon (all, read by the camera, typed by hand, no manifest yet) are the same bar as the other lists, and every
+  column sorts.
+- **Left out on purpose:** a Direction column (every border-gate entry is an incoming foreign truck, so it would say
+  Import on every row) and a row action menu (nothing to do from it yet).

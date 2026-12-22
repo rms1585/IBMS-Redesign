@@ -1,18 +1,41 @@
 import { useState } from 'react';
 import {
-  Box, Stack, Typography, Breadcrumbs, Link, Card, CardActionArea, InputAdornment, TextField, Avatar, Button,
+  Box, Stack, Typography, Breadcrumbs, Link, Card, CardActionArea, InputAdornment, TextField, Avatar, Button, ButtonBase,
+  Menu, MenuItem,
 } from '@mui/material';
 import { Dialog, DialogTitle, DialogContent, DialogActions } from '../demo/InPlace';
 import { alpha, useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
-import { InboxOutlinedIcon, SearchRoundedIcon, TrendingDownRoundedIcon, TrendingUpRoundedIcon } from './icons';
+import { InboxOutlinedIcon, KeyboardArrowDownRoundedIcon, SearchRoundedIcon, TrendingDownRoundedIcon, TrendingUpRoundedIcon } from './icons';
 import Label from './Label';
 import { StatusPill } from '../demo/ui';
 import { useWall } from './WallDensity';
 import { tr } from '../i18n/LanguageContext';
 
 // `beside` sits next to the title: a choice that changes what the whole page is about.
-export function PageHeader({ title, links = [], action, beside, sx }) {
+// A page title that switches between places of the same kind, such as Border gate 1 and 2 (product owner, 2026-12-22).
+// The heading stays the page's one h1; the button inside it opens the list.
+function TitleMenu({ title, options, onChange, label }) {
+  const [anchor, setAnchor] = useState(null);
+  return (
+    <>
+      <ButtonBase
+        onClick={(e) => setAnchor(e.currentTarget)} aria-haspopup="menu" aria-expanded={Boolean(anchor)} aria-label={`${title}. ${tr(label)}`}
+        sx={(th) => ({ font: 'inherit', gap: 0.5, borderRadius: 1, mx: -0.5, px: 0.5, '&:hover': { bgcolor: th.palette.action.hover }, '&.Mui-focusVisible': { outline: `2px solid ${th.palette.primary.main}`, outlineOffset: 2 } })}
+      >
+        {title}
+        <KeyboardArrowDownRoundedIcon fontSize="small" />
+      </ButtonBase>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {options.map((o) => (
+          <MenuItem key={o} selected={tr(o) === title} onClick={() => { onChange(o); setAnchor(null); }}>{tr(o)}</MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+}
+
+export function PageHeader({ title, links = [], action, beside, titleMenu, sx }) {
   // Shared pieces translate their own text, so every screen gets Bangla headings and labels (audit M3).
   title = tr(title);
   links = links.map((l) => ({ ...l, name: tr(l.name) }));
@@ -25,7 +48,7 @@ export function PageHeader({ title, links = [], action, beside, sx }) {
         {/* The page title is the page's one h1, styled as h4 (audit m4) at 24px on every page (product owner, 2026-11-30). */}
         <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={3} rowGap={1.5}>
           <Typography variant="h4" component="h1" gutterBottom={links.length > 0} sx={(th) => ({ fontSize: `${24 + (th.tvFontBump ?? 0)}px`, lineHeight: (32 + (th.tvFontBump ?? 0)) / (24 + (th.tvFontBump ?? 0)) })}>
-            {title}
+            {titleMenu ? <TitleMenu title={title} {...titleMenu} /> : title}
           </Typography>
           {beside}
         </Stack>

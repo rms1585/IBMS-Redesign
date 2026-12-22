@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
 import { PageHeader } from '../components/common';
 import Label from '../components/Label';
 import { BlankCapture, CaptureButtons, CaptureCamera, ManualEntry, plateValid, samePlate } from '../demo/capture';
 import { agencyName, importerName, usePort, useStoredState } from '../demo/PortStore';
-import { formatDuration, formatKg } from '../demo/format';
+import { dayKey, formatDuration, formatKg, formatTime, searchKey } from '../demo/format';
 import { usePortRules } from '../demo/portRules';
-import { ActionFoot, Bench, Confirmation, DetailCard, HoldRow, Plate, SectionTitle, SourceMarker, useKeyAction } from '../demo/ui';
+import { ActionFoot, Bench, Confirmation, DetailCard, HoldRow, Id, Plate, ResponsiveTable, SectionTitle, SourceMarker, useKeyAction } from '../demo/ui';
+import { FilterBar } from './portals/shared';
 import { useT, tr } from '../i18n/LanguageContext';
 
 // M-03 Border gate, entry lane. Flow (product owner, 2026-11-30): no queue and no checks list. The record starts empty.
@@ -17,6 +18,69 @@ import { useT, tr } from '../i18n/LanguageContext';
 const NO_LIST = [];
 const NO_MAP = {};
 const MANUAL_REASONS = ['System or camera is down', 'Vehicle is not in the system', 'Plate cannot be read'];
+// The port's border gates and the lane each one's camera watches. The officer picks the gate from the page title
+// (product owner, 2026-12-22); every admission records it.
+const GATES = [{ gate: 'Border gate 1', lane: 'Lane 2' }, { gate: 'Border gate 2', lane: 'Lane 3' }];
+const ENTRY_VIEWS = [
+  ['all', 'All entries', () => true],
+  ['camera', 'Read by the camera', (e) => e.source === 'Camera'],
+  ['hand', 'Typed by hand', (e) => e.source === 'Typed by hand'],
+  ['nomanifest', 'No manifest yet', (e) => !e.manifest],
+];
+
+// Every truck admitted at this gate today, newest first: visits the portal knows, plus plates typed by hand that it
+// did not know (kept in the manual log until the Single Window check).
+function useTodaysEntries(gate) {
+  const p = usePort();
+  const [manualLog] = useStoredState('gateManualEntries', NO_LIST);
+  const today = dayKey();
+  const known = p.state.visits.filter((v) => v.gateIn && v.gateIn.gate === gate && dayKey(v.gateIn.at) === today).map((v) => ({
+    key: v.id, at: v.gateIn.at, plate: v.plate, source: v.gateIn.typedReason ? 'Typed by hand' : 'Camera',
+    manifest: v.manifests[0] ?? null, by: v.gateIn.by, now: v.stage,
+  }));
+  const typed = manualLog.filter((e) => (e.gate ?? GATES[0].gate) === gate && dayKey(e.at) === today).map((e, i) => ({
+    key: `typed-${i}-${e.at}`, at: e.at, plate: e.plate, source: 'Typed by hand', manifest: null, by: e.by ?? '–', now: 'Not in the system',
+  }));
+  return [...known, ...typed].sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+
+const NOW_COLOR = { Admitted: 'success', 'Manifest not yet available': 'warning', 'Not in the system': 'warning', Exited: 'default' };
+
+function TodaysEntries({ gate, open, onClose, entries }) {
+  const t = useT();
+  const [q, setQ] = useState('');
+  const [view, setView] = useState('all');
+  const k = searchKey(q);
+  const inView = (e) => ENTRY_VIEWS.find((x) => x[0] === view)[2](e);
+  const rows = entries.filter((e) => inView(e) && (!k || [e.plate, e.manifest, e.by].some((x) => searchKey(x).includes(k))));
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="lg" aria-labelledby="todays-entries-title">
+      <DialogTitle id="todays-entries-title">{t("Today's entries")} · {t(gate)}</DialogTitle>
+      <DialogContent>
+        <Box sx={{ mb: 2 }}>
+          <FilterBar
+            query={q} onQuery={setQ} placeholder="Plate, manifest or operator" view={view} onView={setView} count={rows.length}
+            views={ENTRY_VIEWS.map(([value, label, test]) => ({ value, label, count: entries.filter(test).length }))}
+          />
+        </Box>
+        <ResponsiveTable
+          rowKey={(e) => e.key} rows={rows} empty={entries.length ? t('No entry matches these filters.') : t('No truck has entered at this gate today.')}
+          columns={[
+            { label: 'Time', nowrap: true, sortValue: (e) => e.at, render: (e) => formatTime(e.at) },
+            { label: 'Plate', nowrap: true, render: (e) => <Plate>{e.plate}</Plate> },
+            { label: 'Source', render: (e) => t(e.source) },
+            { label: 'Manifest', nowrap: true, render: (e) => (e.manifest ? <Id>{e.manifest}</Id> : <Typography variant="body2" color="text.secondary">{t('Not yet')}</Typography>) },
+            { label: 'Operator', render: (e) => e.by },
+            { label: 'Where now', render: (e) => <Label color={NOW_COLOR[e.now] ?? 'info'}>{t(e.now)}</Label> },
+          ]}
+        />
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <Button variant="outlined" color="inherit" onClick={onClose}>{t('Close')}</Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
 
 function TruckTitle({ plate, sub, chip }) {
   return (
@@ -40,7 +104,10 @@ function cargoOf(lines) {
   return lines.map((l) => `${l.goods} ${formatKg(l.declaredKg)}`).join(', ');
 }
 
-function EntryBench({ onDone }) {
+function EntryBench({ gate, onDone }) {
+  const { lane } = GATES.find((g) => g.gate === gate);
+  const entries = useTodaysEntries(gate);
+  const [showEntries, setShowEntries] = useState(false);
   const p = usePort();
   const t = useT();
   const queue = p.state.visits.filter((v) => v.stage === 'Expected');
@@ -96,15 +163,15 @@ function EntryBench({ onDone }) {
       const reason = manual.note.trim() ? `${manual.reason}: ${manual.note.trim()}` : manual.reason;
       // A plate the portal knows keeps its visit; any other is logged for the BNSW check.
       const known = queue.find((x) => samePlate(x.plate, plate));
-      if (known) p.admitAtBorder(known.id, { typedReason: reason });
-      else setManualLog((l) => [...l, { plate, reason, at: new Date().toISOString() }]);
+      if (known) p.admitAtBorder(known.id, { typedReason: reason, gate, lane });
+      else setManualLog((l) => [...l, { plate, reason, gate, by: p.actor.name, at: new Date().toISOString() }]);
       onDone({ text: `Admitted ${plate}. Entered by hand (${tr(manual.reason).toLowerCase()})` });
     } else {
-      if (!v.demo) p.admitAtBorder(v.id, {});
+      if (!v.demo) p.admitAtBorder(v.id, { gate, lane });
       onDone({ text: v.late ? `Admitted ${v.plate}. Manifest not yet available; it goes to weighing, then the holding area` : `Admitted ${v.plate}` });
     }
     clear();
-  }, [ready, v, manual, queue, p, onDone, setManualLog]);
+  }, [ready, v, manual, queue, p, onDone, setManualLog, gate, lane]);
   useKeyAction('a', admit, ready);
 
   const lines = v ? p.linesOfVisit(v.demo ? template : v) : NO_LIST;
@@ -166,7 +233,10 @@ function EntryBench({ onDone }) {
       center={center}
       right={(
         <>
-          <CaptureCamera lane="Lane 2">
+          <CaptureCamera lane={lane}>
+            <Button fullWidth variant="outlined" color="inherit" sx={{ mt: 2 }} onClick={() => setShowEntries(true)}>
+              {t("Today's entries")} · {entries.length}
+            </Button>
             {manual ? (
               <ManualEntry form={manual} onChange={setManual} tried={tried} reasons={MANUAL_REASONS} />
             ) : (
@@ -176,6 +246,7 @@ function EntryBench({ onDone }) {
           <Box sx={{ mt: 'auto' }}>
             <ActionFoot checks={checks} label={t('Admit truck')} onClick={admit} disabled={!v && !manual} secondary={v || manual ? { label: tr('Cancel'), onClick: clear } : undefined} />
           </Box>
+          <TodaysEntries gate={gate} open={showEntries} onClose={() => setShowEntries(false)} entries={entries} />
         </>
       )}
     />
@@ -186,10 +257,12 @@ export default function GateWorkbench() {
   const t = useT();
   const [msg, setMsg] = useState(null);
   const close = useCallback(() => setMsg(null), []);
+  const [gate, setGate] = useStoredState('borderGate', GATES[0].gate);
   return (
     <>
-      <PageHeader title={t('Border gate')} />
-      <EntryBench onDone={setMsg} />
+      <PageHeader title={t(gate)} titleMenu={{ options: GATES.map((g) => g.gate), onChange: setGate, label: 'Switch border gate' }} />
+      {/* A new gate is a new lane: start its record empty. */}
+      <EntryBench key={gate} gate={gate} onDone={setMsg} />
       <Confirmation text={msg?.text ?? ''} severity={msg?.severity} onClose={close} />
     </>
   );

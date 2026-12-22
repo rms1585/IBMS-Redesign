@@ -570,13 +570,13 @@ export function PortProvider({ children }) {
         }),
 
       // Gates (M-03, M-10)
-      admitAtBorder: (visitId, { typedReason } = {}) =>
+      admitAtBorder: (visitId, { typedReason, gate = 'Border gate 1', lane = 'Lane 2' } = {}) =>
         change((n, { log }) => {
           const v = n.visits.find((x) => x.id === visitId);
-          v.gateIn = { at: new Date().toISOString(), gate: 'Border gate 1', lane: 'Lane 2', by: actor.name, typedReason };
+          v.gateIn = { at: new Date().toISOString(), gate, lane, by: actor.name, typedReason };
           v.stage = v.late ? 'Manifest not yet available' : 'Admitted';
           v.charges = [{ what: 'Entry gate, foreign truck', qty: 1, rate: effectiveTariff(n).rates.gateEntry.rate }];
-          log(v.late ? `Truck ${v.plate} admitted on plate and Car Pass ${v.carPass}; manifest not yet available` : `Truck ${v.plate} admitted at Border gate 1, Lane 2`, v.manifests[0] ?? v.carPassManifest, typedReason ? 'Typed by hand' : 'Device');
+          log(v.late ? `Truck ${v.plate} admitted on plate and Car Pass ${v.carPass}; manifest not yet available` : `Truck ${v.plate} admitted at ${gate}, ${lane}`, v.manifests[0] ?? v.carPassManifest, typedReason ? 'Typed by hand' : 'Device');
           // BG-3: the arrival goes to BNSW (request 2) and the tagged C&F agency is alerted.
           const record = v.manifests[0] ?? v.carPassManifest;
           const m = n.manifests.find((x) => x.id === record);

@@ -2881,6 +2881,18 @@ const bn = {
   'No trucks here now.': 'এখন এখানে কোনো ট্রাক নেই।',
   'Summary': 'সারাংশ',
   'Loading the map…': 'মানচিত্র লোড হচ্ছে…',
+  // Border gate: gate switcher and today's entries (2026-12-22)
+  "Today's entries": 'আজকের প্রবেশ',
+  'Switch border gate': 'বর্ডার গেট বদলান',
+  'Border gate 2': 'বর্ডার গেট ২',
+  'Read by the camera': 'ক্যামেরায় পড়া',
+  'No manifest yet': 'এখনো ম্যানিফেস্ট নেই',
+  'Plate, manifest or operator': 'প্লেট, ম্যানিফেস্ট বা অপারেটর',
+  'Where now': 'এখন কোথায়',
+  'Not in the system': 'সিস্টেমে নেই',
+  'No entry matches these filters.': 'এই ফিল্টারে কোনো প্রবেশ মেলেনি।',
+  'No truck has entered at this gate today.': 'আজ এই গেট দিয়ে কোনো ট্রাক ঢোকেনি।',
+  'All entries': 'সব প্রবেশ',
 };
 
 export default bn;

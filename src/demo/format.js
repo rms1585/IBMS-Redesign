@@ -19,6 +19,9 @@ export function formatDateTime(iso) {
   return ymd(d) === dayKey() ? `Today ${hm(d)}` : `${ymd(d)} ${hm(d)}`;
 }
 
+// "14:05", Bangladesh time: for lists that only hold today's events.
+export const formatTime = (iso) => (iso ? hm(toBdt(iso)) : '–');
+
 export const formatDate = (iso) => (iso ? ymd(toBdt(iso)) : '–');
 
 // Durations in hours and minutes.
