@@ -80,7 +80,16 @@ export default function Login() {
         spacing={{ xs: 4, md: 6 }}
         sx={{ width: '100%', maxWidth: 1680, mb: { md: '8vh' } }}
       >
-        <Box sx={{ alignSelf: { md: 'flex-start' }, mt: { md: '-4vh' }, textAlign: { xs: 'center', md: 'left' }, maxWidth: 600 }}>
+        {/* The illustration's flag fills roughly the left 13% of the window, about a third of the way down, so
+            the title starts past it: 13vw from the window edge, less the row's own side margin. Padding and a
+            relative offset, not margins: Stack resets its children's margins. */}
+        <Box
+          sx={{
+            '--flag-clearance': { md: 'max(0px, calc(13vw - 48px))', lg: 'max(0px, calc(13vw - max(120px, (100vw - 1680px) / 2)))' },
+            alignSelf: { md: 'flex-start' }, textAlign: { xs: 'center', md: 'left' }, maxWidth: { xs: 600, md: 'calc(600px + var(--flag-clearance))' },
+            pl: { md: 'var(--flag-clearance)' }, position: 'relative', top: { md: '-8vh' },
+          }}
+        >
           <Typography sx={{ color: 'primary.dark', fontWeight: 500, fontSize: { xs: '0.9375rem', md: '1.125rem' }, mb: { xs: 1, md: 1.5 } }}>
             {t('Bangladesh Land Port Authority')}
           </Typography>

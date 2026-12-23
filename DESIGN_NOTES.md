@@ -1510,3 +1510,8 @@ palms and the brick wall). It was made with an image generator from a reference 
 bottom), so the sky sits behind the title and the card. Known limits: the login card covers most of the English
 sign on 1440-wide screens, and the image is slightly soft on screens 1920px and wider. The mobile login keeps
 `login-port-illustration.svg`.
+
+The picture's flag fills about the left 13% of the window, a third of the way down, and the title was sitting on
+it. On desktop the title block now starts 13% of the window width in (left padding, net of the row's side margin) and
+sits 8vh higher (a relative offset), so the text and the SELISE logo stay on plain sky. Margins can't do this:
+`Stack` resets its children's margins, which is also why the old `mt: -4vh` never took effect.
