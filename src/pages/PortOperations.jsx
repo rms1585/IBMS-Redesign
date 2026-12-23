@@ -123,10 +123,13 @@ export default function PortOperations({ tv = false }) {
                 {PILOT_PORTS.map((pp) => <MenuItem key={pp.code} value={pp.code}>{pp.name}</MenuItem>)}
               </TextField>
             )}
-            {/* The live map has no period: it is always now. The control keeps its place, switched off. */}
-            <ToggleButtonGroup size="small" exclusive disabled={isLive} value={isLive ? 'today' : state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
-              {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key} sx={{ whiteSpace: 'nowrap' }}>{t(pd.label)}</ToggleButton>)}
-            </ToggleButtonGroup>
+            {/* The live map has no period: it is always now. The controls are right-aligned, so leaving it out
+                moves nothing on the left: tabs and content stay put. */}
+            {!isLive && (
+              <ToggleButtonGroup size="small" exclusive value={state.period} onChange={(_, v) => v && state.setPeriod(v)} aria-label={t('Period')}>
+                {Object.entries(PERIODS).map(([key, pd]) => <ToggleButton key={key} value={key} sx={{ whiteSpace: 'nowrap' }}>{t(pd.label)}</ToggleButton>)}
+              </ToggleButtonGroup>
+            )}
             {tv ? (
               <Button variant="outlined" color="inherit" startIcon={<LogoutRoundedIcon />} onClick={() => navigate(`/operations?${state.search}`)} aria-label={t('Exit TV display')} sx={{ minWidth: 40, whiteSpace: 'nowrap' }}>
                 <span className="tv-label">{t('Exit TV')}</span>
