@@ -1506,7 +1506,9 @@ they differ.
 The desktop login background is now `src/assets/login-gate-illustration.jpg`: a flat, illustrated view of the
 Benapole Land Port gate (English and Bangla signs, setting sun, a decorated truck, trucks queueing at the barriers,
 palms and the brick wall). It was made with an image generator from a reference the designer supplied, at
-1536×864, and saved as a JPEG (quality 82) to keep the page light. It still fills the page (`cover`, anchored at the
+1536×864, and saved as a JPEG (quality 82) to keep the page light. The generator misspelled কার্গো on the Bangla
+sign, so that sign was repainted afterwards in the sign's own blue with both lines (বেনাপোল ল্যান্ড পোর্ট /
+কার্গো ইয়ার্ড) set in Kohinoor Bangla Semibold. It still fills the page (`cover`, anchored at the
 bottom), so the sky sits behind the title and the card. Known limits: the login card covers most of the English
 sign on 1440-wide screens, and the image is slightly soft on screens 1920px and wider. The mobile login keeps
 `login-port-illustration.svg`.
