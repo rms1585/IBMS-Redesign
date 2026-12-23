@@ -1500,3 +1500,13 @@ they differ.
 ## Sidebar foot: "Developed by SELISE" replaces the demo card (2026-12-22)
 - The green "Benapole · BNSW live / Demo data. Reset from the user menu." card at the foot of the desktop sidebar is gone. BNSW-down mode is still announced by the banner at the top of every screen, and Reset demo is still in the user menu.
 - In its place: a white box, no border, "Developed by" and the SELISE logo (24px tall), 8px from the bottom edge. It stays at the foot of the sidebar because only the menu above it scrolls. Hidden when the sidebar is collapsed.
+
+## Login: Benapole gate illustration (2026-12-23)
+
+The desktop login background is now `src/assets/login-gate-illustration.jpg`: a flat, illustrated view of the
+Benapole Land Port gate (English and Bangla signs, setting sun, a decorated truck, trucks queueing at the barriers,
+palms and the brick wall). It was made with an image generator from a reference the designer supplied, at
+1536×864, and saved as a JPEG (quality 82) to keep the page light. It still fills the page (`cover`, anchored at the
+bottom), so the sky sits behind the title and the card. Known limits: the login card covers most of the English
+sign on 1440-wide screens, and the image is slightly soft on screens 1920px and wider. The mobile login keeps
+`login-port-illustration.svg`.

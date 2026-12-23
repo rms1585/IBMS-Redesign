@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Card, Checkbox, FormControlLabel, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import logo from '../assets/blpa-logo.png';
 import seliseLogo from '../assets/selise-logo.png';
-import portView from '../assets/login-port-illustration.svg';
+import portView from '../assets/login-gate-illustration.jpg';
 import { KeyboardArrowDownRoundedIcon, VisibilityOffRoundedIcon, VisibilityRoundedIcon } from '../components/icons';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useSession } from '../SessionContext';
