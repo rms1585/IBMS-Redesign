@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Alert, Box, Button, Stack, Typography, IconButton, Tooltip, Badge, ListSubheader, ButtonBase, Divider,
-  Menu, MenuItem, ListItemIcon, ListItemText, Collapse, Drawer, Paper, TextField, useMediaQuery,
+  Menu, MenuItem, ListItemIcon, ListItemText, Collapse, Drawer, Paper, useMediaQuery,
   Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
@@ -21,7 +21,7 @@ import { useSession } from '../SessionContext';
 import Logo from '../components/Logo';
 import seliseLogo from '../assets/selise-logo.png';
 import { DEFAULT_JOURNEY } from '../pages/operations/journeys';
-import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, LogoutRoundedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, SearchRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
+import { CheckRoundedIcon, ChevronLeftRoundedIcon, ChevronRightRoundedIcon, CloudOffRoundedIcon, DarkModeOutlinedIcon, FullscreenRoundedIcon, InfoOutlinedIcon, LightModeOutlinedIcon, LogoutRoundedIcon, MenuRoundedIcon, NotificationsNoneRoundedIcon, TranslateRoundedIcon, WarningAmberRoundedIcon } from '../components/icons';
 
 const NAV_WIDTH = 280;
 const NAV_MINI = 88;
@@ -137,48 +137,7 @@ function NavGroup({ group, mini }) {
   );
 }
 
-// Lookup on every screen: plate, manifest, Bill of Entry, pass number or the port's alias (Annex 24.3).
-function Lookup() {
-  const navigate = useNavigate();
-  const phoneHeader = useMediaQuery(useTheme().breakpoints.down('sm'));
-  const { lookup } = usePort();
-  const t = useT();
-  const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
-  const results = lookup(q);
-  const go = (r) => { setQ(''); setOpen(false); navigate(r.to); };
-  return (
-    <Box sx={{ position: 'relative', width: { xs: 160, sm: 240, lg: 300 } }}>
-      <TextField
-        size="small"
-        fullWidth
-        value={q}
-        // The full hint does not fit a phone's header, so phones show just "Search" (audit m8).
-        placeholder={phoneHeader ? t('Search') : t('Plate, manifest, Bill of Entry or pass')}
-        inputProps={{ 'aria-label': t('Lookup') }}
-        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) go(results[0]); if (e.key === 'Escape') setOpen(false); }}
-        InputProps={{ startAdornment: <SearchRoundedIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} aria-hidden /> }}
-      />
-      {open && q.trim().length >= 3 && (
-        <Paper sx={{ position: 'absolute', top: 44, left: 0, right: 0, zIndex: 1300, boxShadow: 8, py: 0.5 }}>
-          {results.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ px: 1.5, py: 1 }}>{t('Nothing matches')}. Try the plate without spaces, or the manifest number.</Typography>}
-          {results.map((r) => (
-            <MenuItem key={`${r.kind}-${r.label}`} onMouseDown={() => go(r)} sx={{ display: 'block', whiteSpace: 'normal' }}>
-              <Typography variant="caption" color="text.secondary" component="div">{t(r.kind)}</Typography>
-              <Typography variant="subtitle2" sx={{ whiteSpace: 'nowrap' }}>{r.label}</Typography>
-              <Typography variant="caption" color="text.secondary">{r.sub}</Typography>
-            </MenuItem>
-          ))}
-        </Paper>
-      )}
-    </Box>
-  );
-}
-
-// Top bar: menu, lookup and port on the left | bell, full screen and user on the right. The Beta tag sits by the logo.
+// Top bar: menu and port on the left | bell, full screen and user on the right. The Beta tag sits by the logo.
 function Header({ navWidth, onOpenNav }) {
   const theme = useTheme();
   const navigate = useNavigate();
@@ -216,13 +175,12 @@ function Header({ navWidth, onOpenNav }) {
       {onOpenNav && (
         <IconButton onClick={onOpenNav} aria-label="Open navigation" edge="start"><MenuRoundedIcon /></IconButton>
       )}
-      {/* Lookup and port on the left; language, bell, full screen and user on the right, in M2's order (Annex 24.3).
-          The left placement is the product owner's decision of 2026-11-25. */}
-      <Lookup />
+      {/* Port on the left; language, bell, full screen and user on the right. The top-bar lookup was removed at the
+          product owner's request (2026-12-27): each module has its own search. */}
       {/* The port name must not shrink: a squeezed nowrap label spills past its box. Every Dashboard tab has its own
           Port picker, so the label would repeat it there. */}
       {!onDashboard && <Typography variant="subtitle2" sx={{ display: { xs: 'none', md: 'block' }, whiteSpace: 'nowrap', flexShrink: 0 }}>{t('Port')}: Benapole</Typography>}
-      {/* A page's own control beside Lookup (InTopBar): the Dashboard's Port in-charge / HQ management switch. */}
+      {/* A page's own control in the top bar (InTopBar): the Dashboard's Port in-charge / HQ management switch. */}
       <Box id={TOP_BAR_SLOT} sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }} />
       <Box sx={{ flex: 1 }} />
       <Button

@@ -1518,3 +1518,12 @@ The picture's flag fills about the left 13% of the window, a third of the way do
 it. On desktop the title block now starts 13% of the window width in (left padding, net of the row's side margin) and
 sits 8vh higher (a relative offset), so the text and the SELISE logo stay on plain sky. Margins can't do this:
 `Stack` resets its children's margins, which is also why the old `mt: -4vh` never took effect.
+
+## Top bar: lookup removed (2026-12-27)
+
+- The "Plate, manifest, Bill of Entry or pass" lookup is gone from the top bar on every desktop screen, at the product
+  owner's request. Each module keeps its own search (Manifest tracking, Border gate, Posting, Warehousing, Billing…).
+- This departs from the interface standard's "lookup on every screen" (Annex 24.3) and the 2026-11-25 placement
+  ruling above; the port label and the page's own top-bar control (the Dashboard's view switch) now lead the bar.
+- The store's cross-record `lookup()` went with it, since nothing else used it.
+
